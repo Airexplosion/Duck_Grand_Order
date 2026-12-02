@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时缝之战 · 轮抓与建卡</title>
+<style>/* 时缝之战 · 轮抓
+   概念：深色牌桌 + 纸质卡牌。只有游戏里真实存在的东西（能力卡、角色卡）是纸，其余界面退到桌面里。
+   桌面 #1b1517 · 卡纸 #efe8dc · 朱印 #b8352a（唯一的主操作色）· 烫金 #c6a04b（只给★卡的边）
+   宋体用于名字与标题，正文用系统黑体。 */
+:root{
+  --table:#1b1517;--table2:#221a1c;--table3:#2b2123;
+  --line:rgba(236,228,214,.11);--line2:rgba(236,228,214,.2);
+  --text:#ece4d6;--muted:#a59689;--dim:#6e615a;
+  --paper:#efe8dc;--paper2:#e6ddce;--pink:#2a2220;--pmuted:#7d6d62;--pline:rgba(42,34,32,.14);
+  --seal:#b8352a;--seal2:#cf4537;--gilt:#c6a04b;
+  /* 牌色：纸上用印刷色，桌面上用亮一点的 */
+  --red:#b2342a;--blue:#2c5a96;--green:#3b7a4c;--black:#2a2626;--white:#cfc8bb;--yellow:#c9a21c;
+  --redL:#e2735f;--blueL:#7ea3e2;--greenL:#77b98a;
+  --ok:#86b88f;--warn:#d9b25f;--err:#e2735f;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--table);color:var(--text);font:14px/1.65 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--text)}
+::selection{background:rgba(184,53,42,.5)}
+:focus-visible{outline:2px solid var(--gilt);outline-offset:2px}
+
+/* 顶栏：一条线，不做容器 */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:baseline;gap:34px;padding:16px 40px 0;background:var(--table);border-bottom:1px solid var(--line)}
+.brand{font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:4px;white-space:nowrap;padding-bottom:14px}
+.brand span{display:none}
+.tabs{display:flex;gap:26px;flex:1;overflow-x:auto}
+.tab{background:none;border:0;padding:0 0 13px;color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;font-size:14px}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);border-bottom-color:var(--seal)}
+.conn{font-size:12px;color:var(--dim);white-space:nowrap;padding-bottom:14px}
+.conn i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--dim);margin-right:7px;vertical-align:2px}
+.conn.on i{background:var(--ok)}
+main{max-width:1380px;margin:0 auto;padding:34px 40px 80px}
+@media(max-width:700px){.top{padding:12px 16px 0;gap:16px}main{padding:22px 16px 60px}.brand{font-size:17px}}
+
+h2{font-family:var(--serif);font-size:24px;font-weight:700;margin:0;letter-spacing:1px}
+h3{font-family:var(--serif);font-size:16px;font-weight:700;margin:0 0 12px;color:var(--text);letter-spacing:1px}
+.sub{color:var(--muted);font-size:13px;margin:6px 0 26px;max-width:72ch}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:30px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:48px;align-items:start}
+@media(max-width:1000px){.split,.grid2{grid-template-columns:1fr}}
+.sp{flex:1}
+/* panel 不再是盒子，只是一段 */
+.panel{padding:0;background:none;border:0}
+.panel.col{gap:14px}
+.muted{color:var(--muted)}.dim{color:var(--dim)}.ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}
+.small{font-size:12px}
+hr.sep{border:0;border-top:1px solid var(--line);margin:44px 0 34px}
+
+/* 按钮：普通按钮是文字+细线，主操作是朱印 */
+.btn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--line2);border-radius:3px;padding:7px 14px;cursor:pointer;white-space:nowrap;color:var(--text);font-size:13px}
+.btn:hover{border-color:var(--text)}
+.btn.pri{background:var(--seal);border-color:var(--seal);color:#fff4ec;font-family:var(--serif);font-weight:700;letter-spacing:2px;padding:9px 20px;font-size:14px}
+.btn.pri:hover{background:var(--seal2);border-color:var(--seal2)}
+.btn.ghost{border-color:transparent;color:var(--muted);padding-left:6px;padding-right:6px}
+.btn.ghost:hover{color:var(--text)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn.danger:hover{border-color:var(--err);color:var(--err)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.kbd{font-size:11px;opacity:.7;font-family:var(--sans);letter-spacing:0;font-weight:400}
+
+input[type=text],input[type=number],input[type=password],select,textarea{background:transparent;border:0;border-bottom:1px solid var(--line2);border-radius:0;padding:6px 2px;outline:none;color:var(--text)}
+select{background:var(--table)}
+input:focus,select:focus,textarea:focus{border-color:var(--gilt)}
+textarea{width:100%;min-height:120px;resize:vertical;line-height:1.6;border:1px solid var(--line2);padding:8px 10px}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+label.f>input,label.f>select,label.f>textarea{font-size:14px;color:var(--text)}
+label.chk{display:inline-flex;gap:7px;align-items:center;cursor:pointer;font-size:13px}
+input[type=checkbox],input[type=radio]{accent-color:var(--seal)}
+
+/* 标签：安静的小字，不画框 */
+.pill{font-size:12px;color:var(--muted);white-space:nowrap}
+.pill.hr{color:var(--gilt)}
+.pill.noble,.pill.skill,.pill.open,.pill.dark,.pill.loc{color:var(--muted)}
+.pill.loc{color:#d59a78}
+.pill+.pill::before{content:"／";color:var(--dim);margin-right:2px}
+
+/* ========= 卡牌（纸） ========= */
+.c-red{color:var(--red);font-weight:700}.c-blue{color:var(--blue);font-weight:700}.c-green{color:var(--green);font-weight:700}
+.c-black{color:#000;font-weight:700}.c-white{color:#8a8172;font-weight:700}.c-yellow{color:#9a7a0c;font-weight:700}
+.c-rainbow{background:linear-gradient(90deg,var(--red),var(--green),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+.kw{color:#6b4e8a}.cost{color:#8a5a14;font-weight:600}
+/* 桌面上的文字里出现时用亮色 */
+.ondark .c-red{color:var(--redL)}.ondark .c-blue{color:var(--blueL)}.ondark .c-green{color:var(--greenL)}.ondark .kw{color:#c7b3e6}.ondark .cost{color:#e3b56a}.ondark .c-black{color:#cfc8bb}
+
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 16px;align-content:start}
+.card{position:relative;background:var(--paper);color:var(--pink);border-radius:6px;cursor:pointer;display:flex;flex-direction:column;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 8px 18px -10px rgba(0,0,0,.7);transition:transform .14s ease,box-shadow .14s ease}
+.card.mini{aspect-ratio:5/7;padding:12px 12px 10px 16px;overflow:hidden}
+.card.mini .nm{margin-top:14px}
+.card .ex{font-size:11px;line-height:1.55;color:#6a5d55;margin-top:8px;flex:1;overflow:hidden;white-space:pre-wrap;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.card .ex .c-red,.card .ex .c-blue,.card .ex .c-green{font-weight:600}
+.card.mini:hover{transform:translateY(-4px);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 16px 26px -12px rgba(0,0,0,.8)}
+.card .edge{position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:6px 0 0 6px;background:var(--cc,transparent)}
+.card.hrc{box-shadow:0 0 0 2px var(--gilt),0 8px 18px -10px rgba(0,0,0,.7)}
+.card.sel,.card.mini.sel:hover{transform:translateY(-8px);box-shadow:0 0 0 3px var(--seal),0 18px 30px -12px rgba(0,0,0,.85)}
+.card.hrc.sel,.card.mini.hrc.sel:hover{box-shadow:0 0 0 2px var(--gilt),0 0 0 5px var(--seal),0 18px 30px -12px rgba(0,0,0,.85)}
+.card.illegal{opacity:.35;cursor:not-allowed}
+.card.illegal:hover{transform:none}
+.card .ct{display:flex;justify-content:space-between;font-size:11px;color:var(--pmuted);letter-spacing:1px}
+.card .ct .star{color:#a67c1c;font-weight:700}
+.card .nm{font-family:var(--serif);font-weight:700;font-size:16px;line-height:1.3;margin-bottom:3px;word-break:break-all}
+.card.mini .nm{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .who{font-size:12px;color:var(--pmuted);line-height:1.4}
+.card .foot{font-size:11px;color:var(--pmuted);border-top:1px solid var(--pline);margin-top:8px;padding-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .chk{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--pline);display:grid;place-items:center;font-size:12px;color:transparent;background:var(--paper)}
+.card.sel .chk{background:var(--seal);border-color:var(--seal);color:#fff}
+.card .lock{position:absolute;inset:auto 0 0 0;text-align:center;font-size:11px;background:var(--pink);color:var(--paper);padding:3px}
+/* 读卡：完整的一张大卡 */
+.card.full{padding:22px 22px 20px 28px;cursor:default}
+.card.full .nm{font-size:22px;margin:10px 0 2px}
+.card.full .who{font-size:13px}
+.card.full .tags{font-size:12px;color:var(--pmuted);margin:10px 0 0}
+.card.full .body{font-size:13.5px;line-height:1.75;white-space:pre-wrap;border-top:1px solid var(--pline);margin-top:14px;padding-top:12px}
+.reader{position:sticky;top:90px;display:flex;flex-direction:column;gap:16px}
+.reader .hint{color:var(--dim);font-size:13px;border:1px dashed var(--line2);border-radius:6px;padding:40px 24px;text-align:center;font-family:var(--serif)}
+/* 素材库里的卡用中等尺寸，显示前几行正文 */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card.lib{padding:14px 14px 12px 20px;min-height:170px}
+.card.lib .nm{margin-top:6px}
+.card.lib .body{font-size:12px;line-height:1.6;color:#4d423d;white-space:pre-wrap;margin-top:8px;max-height:96px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent)}
+
+/* ========= 轮抓头部 ========= */
+.dhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:36px;margin-bottom:30px}
+@media(max-width:900px){.dhead{grid-template-columns:1fr}}
+.pickno{font-family:var(--serif);font-weight:700;line-height:1;white-space:nowrap}
+.pickno b{font-size:64px;letter-spacing:2px}
+.pickno span{font-size:16px;color:var(--muted);margin-left:10px;font-weight:400}
+.dstat{color:var(--muted);font-size:13px;padding-bottom:6px}
+.dstat b{color:var(--text);font-weight:600}
+.seats{display:flex;flex-wrap:wrap;gap:4px 0;align-items:center;font-size:13px;padding-bottom:6px}
+.seat{display:inline-flex;align-items:center;gap:6px;color:var(--muted);padding:2px 4px}
+.seat .d{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--dim)}
+.seat.ready .d{background:var(--ok);border-color:var(--ok)}
+.seat.me{color:var(--text);font-weight:600}
+.seat .c{color:var(--dim);font-size:11px}
+.seat .n{white-space:nowrap}
+.arrow{color:var(--dim);padding:0 6px;font-size:12px}
+.ring{display:flex;flex-wrap:wrap;align-items:center}
+.notice{border-left:3px solid var(--gilt);padding:10px 16px;margin:0 0 26px;color:var(--text);background:rgba(198,160,75,.07)}
+.notice.red{border-color:var(--seal);background:rgba(184,53,42,.08)}
+.notice b{font-family:var(--serif)}
+
+/* 列表：只靠行距和细线 */
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.li:last-child{border-bottom:0}
+.li .no{color:var(--dim);font-size:11px;width:16px;text-align:right;font-variant-numeric:tabular-nums}
+.li .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li.hrl .t{color:var(--gilt)}
+.li[data-a]{cursor:pointer}.li[data-a]:hover .t{text-decoration:underline;text-underline-offset:3px}
+
+.banner{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;padding:0 0 22px;margin-bottom:26px;border-bottom:1px solid var(--line)}
+.banner .big{font-family:var(--serif);font-size:28px;font-weight:700;letter-spacing:1px;line-height:1.2}
+.banner.warnb .big{color:var(--warn)}
+
+/* 设置页 */
+.stat{font-family:var(--serif);margin:0 0 20px}
+.stat b{font-size:40px;line-height:1}
+.stat span{color:var(--muted);font-size:14px;margin-left:8px}
+.grp{margin-bottom:34px}
+.grp>.gh{display:flex;align-items:baseline;gap:12px;padding:0 0 12px;cursor:pointer;user-select:none}
+.grp>.gh b{font-family:var(--serif);font-size:18px}
+
+.modal-bg{position:fixed;inset:0;background:rgba(10,7,8,.72);display:grid;place-items:center;z-index:100;padding:20px}
+.modal{background:var(--table2);border:1px solid var(--line2);border-radius:6px;padding:26px 28px;width:min(860px,100%);max-height:90vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.modal h2{margin-bottom:4px}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--pink);padding:10px 20px;border-radius:4px;z-index:200;box-shadow:0 12px 30px rgba(0,0,0,.5);max-width:80vw;font-size:13px}
+.toast.e{background:var(--seal);color:#fff4ec}
+
+/* 建卡 */
+.attr{display:grid;grid-template-columns:52px 34px minmax(0,1fr) 96px;align-items:center;gap:12px;padding:5px 0}
+.attr>b:first-child{font-family:var(--serif);font-weight:700}
+.attr>b:nth-child(2){font-family:var(--serif);color:var(--gilt)!important;font-size:16px}
+.lv{display:flex;gap:2px}
+.lv i{flex:1;height:26px;display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--dim);cursor:pointer;background:var(--table2);border-bottom:2px solid transparent}
+.lv i:hover{color:var(--text)}
+.lv i.on{background:var(--table3);color:var(--text);border-bottom-color:var(--seal)}
+.stepper{display:inline-flex;align-items:center;gap:2px}
+.stepper button{background:var(--table2);border:0;width:28px;height:28px;cursor:pointer;color:var(--text)}
+.stepper button:hover{background:var(--table3)}
+.stepper span{min-width:30px;text-align:center;font-family:var(--serif);font-size:17px;font-weight:700}
+.cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:2px}
+.cls{padding:8px 10px;cursor:pointer;background:var(--table2);border-left:3px solid transparent}
+.cls:hover{background:var(--table3)}
+.cls.on{border-left-color:var(--seal);background:var(--table3)}
+.cls.taken{opacity:.45}
+.cls b{display:block;font-size:13px;font-weight:600}.cls span{font-size:11px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar3{display:flex;height:6px;overflow:hidden;background:var(--table2)}
+.bar3 i{display:block}
+pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-family:var(--sans);font-size:12.5px;max-height:520px;overflow:auto;margin:0}
+.empty{padding:60px 20px;text-align:center;color:var(--muted);font-family:var(--serif);font-size:16px}
+.ondark{color:#d8cfc0}
+
+/* ========= 角色卡（纸） ========= */
+.sheet{display:grid;grid-template-columns:220px minmax(0,1fr);gap:34px;background:var(--paper);color:var(--pink);border-radius:4px;padding:38px 42px;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
+@media(max-width:760px){.sheet{grid-template-columns:1fr;padding:24px}}
+.sheet .pic{width:100%;aspect-ratio:3/4;border:1px dashed rgba(42,34,32,.3);display:grid;place-items:center;color:var(--pmuted);background:var(--paper2) center/cover no-repeat;cursor:pointer;position:relative;overflow:hidden;text-align:center;font-size:13px;font-family:var(--serif)}
+.sheet .pic.has{border:0}
+.sheet .pic input{display:none}
+.sheet .btn{color:var(--pink);border-color:var(--pline)}
+.sheet .ttl{font-family:var(--serif);font-size:36px;font-weight:700;letter-spacing:3px;line-height:1.1;margin-bottom:6px}
+.sheet .ttl.ph{color:#b3a596}
+.sheet .sub2{color:var(--seal);font-size:13px;margin-bottom:20px;font-family:var(--serif)}
+.sheet dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:0 0 8px;font-size:13.5px}
+.sheet dt{color:var(--pmuted)}.sheet dd{margin:0;white-space:pre-wrap}
+.sheet .empty-v{color:#b3a596}
+.sheet .att{display:flex;flex-direction:column;margin:0 0 6px}
+.sheet .att div{display:flex;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid var(--pline);font-size:13px}
+.sheet .att span{color:var(--pmuted);width:40px}.sheet .att b{font-family:var(--serif);font-size:17px;color:var(--pink)}.sheet .att em{font-style:normal;margin-left:auto}
+.sheet h4{font-family:var(--serif);margin:26px 0 12px;font-size:16px;letter-spacing:3px;color:var(--pink);padding-bottom:6px;border-bottom:2px solid var(--pink)}
+.sheet .ab{margin-bottom:16px}
+.sheet .ab .an{font-family:var(--serif);font-weight:700;font-size:15px}
+.sheet .ab .bd{white-space:pre-wrap;font-size:13px;color:#463b37;line-height:1.75;margin-top:3px}
+.sheet .bar3{background:var(--paper2);height:8px}
+.sheet .bar3 i:nth-child(1){background:var(--red)!important}.sheet .bar3 i:nth-child(2){background:var(--blue)!important}.sheet .bar3 i:nth-child(3){background:var(--green)!important}
+.sheet .small{color:var(--pmuted)}
+
+/* 素材库：行 */
+.rows{display:flex;flex-direction:column}
+.lrow{display:grid;grid-template-columns:4px minmax(140px,220px) 40px minmax(0,1fr) 120px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+.lrow:hover{background:rgba(236,228,214,.03)}
+.lrow:hover .ln{text-decoration:underline;text-underline-offset:3px}
+.lrow .edge2{height:18px;border-radius:2px}
+.lrow .ln{font-family:var(--serif);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .star{font-style:normal;color:var(--gilt);margin-left:6px;font-size:12px}
+.lrow .lt{color:var(--muted);font-size:12px}
+.lrow .lx{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lm{color:var(--dim);font-size:12px;text-align:right;white-space:nowrap}
+@media(max-width:800px){.lrow{grid-template-columns:4px minmax(0,1fr) 40px}.lrow .lx,.lrow .lm{display:none}}
+@media(max-width:700px){.top{flex-wrap:wrap;row-gap:8px}.tabs{order:3;flex-basis:100%;gap:20px}.conn{display:none}.brand{padding-bottom:0}.pickno b{font-size:44px}.hand{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card .chk~.ct{padding-right:24px}
+.card .chk~.ct .star{font-size:0}.card .chk~.ct .star::before{content:"★";font-size:12px}
+
+/* 读卡区：桌面在右侧；手机变成底部抽屉 */
+.rcard{display:flex;flex-direction:column;gap:14px}
+.rclose{display:none}
+.mob{display:none}
+@media(max-width:1000px){
+  .reader{position:static}
+  .desk{display:none}.mob{display:block;margin-top:26px}
+  .rcard .hint{display:none}
+  .rcard.has{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--table2);padding:12px 14px calc(14px + env(safe-area-inset-bottom));max-height:62vh;overflow:auto;box-shadow:0 -14px 34px rgba(0,0,0,.65);border-top:1px solid var(--line2)}
+  .rcard.has .card.full{padding:16px 16px 14px 22px}
+  .rcard.has .card.full .nm{font-size:19px;margin-top:4px}
+  .rcard.has .btn.pri{width:100%;justify-content:center;min-height:46px}
+  .rclose{display:block;align-self:flex-end;background:none;border:0;color:var(--muted);font-size:13px;padding:2px 4px;cursor:pointer}
+  .split:has(.rcard.has) .hand{margin-bottom:60vh}
+  .card.mini:hover{transform:none}
+}
+@media(max-width:700px){.dhead{gap:10px;margin-bottom:20px}.dstat{padding-bottom:0}.card.mini{padding:10px 10px 8px 14px}.card .nm{font-size:15px}}
+@media(max-width:1000px){.kbd{display:none}}
+</style></head>
+<body><header class="top" id="top"></header><main id="main"></main>
+<script id="seed-library" type="application/json">{"cards":{"m001":{"id":"m001","name":"燧发枪","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2]备战环节，你可以对\"燧发枪\"进行装填2枚燧发枪子弹（上限为8）。每当你进行普通攻击时，你可以同步消耗1枚子弹，令此次攻击消耗MP-1且具有1点增伤。","kind":["CD2"],"file":"0b9548c4.txt"},"m002":{"id":"m002","name":"缎带之网","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2]备战环节，你可以对\"缎带束缚\"进行装填，装填2枚缎带弹（上限为6）。每当你进行攻击时，你可以同步消耗1枚缎带弹，令本次攻击转变为[红色]。","kind":["CD2"],"file":"0b9548c4.txt"},"m003":{"id":"m003","name":"枪械华尔兹","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"A027","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]每当你任意种类的非通用子弹归零时，你抽一张牌。","kind":["被动"],"file":"0b9548c4.txt"},"m004":{"id":"m004","name":"前辈的从容","hr":false,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你消耗你的最后一枚子弹进行攻击时，此次攻击伤害基准+4。","kind":["被动"],"file":"0b9548c4.txt"},"m005":{"id":"m005","name":"Tiro Finale","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"noble","code":"B013","location":"","pool":"dark","pools":["dark","open"],"body":"[红色][卡牌1]\n战斗阶段使用，对一名其他组角色进行一次[红色]攻击，造成[伤害基准*1]点伤害并具有2X点增伤，响应难度2。X为本局游戏中你使用【Tiro Finale】的次数-1。\n[被动]你每消耗6枚子弹，便将于弃牌堆中的此牌洗入牌堆。","kind":["卡牌1","被动"],"file":"0b9548c4.txt"},"m006":{"id":"m006","name":"魔弹的帷幕","hr":false,"character":"巴麻美","source":"魔法少女小圆","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD1]\u003c1行动点+3MP>行动阶段，你可以对\"魔弹的帷幕\"进行装填，装填2枚帷幕弹（上限为4）。\n[CD3]战斗阶段，你可以消耗X枚帷幕弹（X至多为3），对当前地点所有其他组角色（aoe）各进行X次[无色]攻击，造成[伤害基准*1]点伤害。","kind":["CD1"],"file":"0b9548c4.txt"},"m007":{"id":"m007","name":"勇者之证","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]战斗阶段开始时，你每有一项等级不高于D的属性，直至该次战斗阶段结束，你的伤害基准+1。","kind":["被动"],"file":"13853eba.txt"},"m008":{"id":"m008","name":"勇者之拳","hr":false,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c1MP+1牌>对目标进行一次[无色]攻击，若该次攻击被响应则使目标随机弃置一张普通牌。如果你当前HP少于50%HP上限，则效果改为被指定为该次攻击的目标在响应前，随机弃置一张普通牌。","kind":["CD3"],"file":"13853eba.txt"},"m009":{"id":"m009","name":"精灵加护","hr":false,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]当你即将受到大于你的25%HP上限的伤害时，使该次伤害降至你25%（向上取整）HP上限。（优先结算减伤/AC）","kind":["被动"],"file":"13853eba.txt"},"m010":{"id":"m010","name":"如果有麻烦就商量","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]当你受到你自身无法响应的攻击时，抽1张牌。\n[被动]当你受到你自身无法响应的攻击时，你的纂者无法以任何方法协助或替你响应。\n——勇者部五条款之四：如果有麻烦就自己憋着。","kind":["被动"],"file":"13853eba.txt"},"m011":{"id":"m011","name":"满开/大满开","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"noble","code":"B015","location":"","pool":"dark","pools":["dark","open"],"body":"[CD1]\u003c-/5层散华>\n一段解放：直至该次战斗阶段结束，你的伤害基准+3，动作+1。该次战斗阶段结束时，使你一个随机属性下降2级，然后获得一层[散华]\n*可突破下限，突破下限的表现为每减少1级，对应数值便减少1（HP上限特殊地减少5）。\n二段解放：恢复因该宝具一段解放下降的属性，且该轮次内你的下次普通攻击不消耗动作，响应难度+1。该次战斗阶段结束时不会因一段解放的效果下降属性及获得[散华]。\n[散华]：无效果，不能因除该宝具外的任何效果影响增减层数。","kind":["CD1"],"file":"13853eba.txt"},"m012":{"id":"m012","name":"封印之仪","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"noble","code":"B016","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌1][无色]\n攻击使用时须额外消耗2MP，无法选择纂者为目标，若目标HP低于50%HP上限，该牌的响应难度+2，造成[伤害基准*2]点贯穿伤害。\n[被动]每个目标限一次，当一个目标因你造成的伤害使HP低于50%HP上限时，若手卡中没有此卡，则立刻从牌堆或弃牌堆中检索此卡加入手卡。","kind":["卡牌1","被动"],"file":"13853eba.txt"},"m013":{"id":"m013","name":"心宿","hr":false,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"A009","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌2][红色]\n攻击使用时，可额外指定当前地点1名其他角色为目标。命中后令目标获得1层[螯刺]。\n[螯刺]：上限1。持有者获得来源为你的状态时，层数额外+1。回合结束时移除。","kind":["卡牌2"],"file":"2c8f46c9.txt"},"m014":{"id":"m014","name":"房宿","hr":false,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"A010","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌2][红色]\n攻击命中后令目标获得3层[蝎毒]。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["卡牌2"],"file":"2c8f46c9.txt"},"m015":{"id":"m015","name":"尾宿","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[卡牌3][万色]\n[被动]根据你本回合内使用过的不同名特殊牌数量，你的【尾宿】牌获得以下效果：\n不小于2：攻击使用后，令目标获得1层[螯刺]。\n不小于3：攻击使用后，令目标获得3层[蝎毒]。\n不小于5：攻击使用时，响应难度+1。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。\n[螯刺]：上限1。持有者获得来源为你的状态时，层数额外+1。回合结束时移除。","kind":["卡牌3","被动"],"file":"2c8f46c9.txt"},"m016":{"id":"m016","name":"蜜卡艾露","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你的攻击被响应后，令响应者获得1层[蝎毒]。\n[CD3]\u003c1MP>备战环节或战斗阶段，令当前地点一名其他组角色获得X层[蝎毒]，X为你的伤害基准。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["被动","CD3"],"file":"2c8f46c9.txt"},"m017":{"id":"m017","name":"不幸的诅咒","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2][被动]你受到伤害后，当前地点所有其他角色（包括你的御主）各弃置1张手牌；其中每名其他组角色，获得3层[蝎毒]。若此次弃置的牌包含了三种不同颜色，则你抽一张牌。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["被动","CD2"],"file":"2c8f46c9.txt"},"m018":{"id":"m018","name":"天蝎座箭雨","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你解锁[卫星]。\n[被动]你获得[远距射击]；若你已拥有[远距射击]，则你在行动阶段的普通攻击额外令目标获得1层[蝎毒]。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。\n*[卫星]：上限9。你每次使用特殊牌进行攻击便获得1点。达到上限时，清空[卫星]，然后你可以将弃牌堆中至多X张来源为阳夏木蜜柑的特殊牌加入手牌，X为你拥有的来源为阳夏木蜜柑的技能与宝具数量。","kind":["被动"],"file":"2c8f46c9.txt"},"m019":{"id":"m019","name":"目醒","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"A017","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]你免疫令你动作减少或失去动作的效果。\n[被动]若你当前HP不大于上限的一半，你具有2点增伤。","kind":["被动"],"file":"2c98b8ee.txt"},"m020":{"id":"m020","name":"Ene的电脑纪行","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"A","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]你每进行一次临格移动，你抽一张牌。\n[CD3]\u003c2行动点>你可以移动到任意相邻地点，无视通行路径，不占用相邻移动次数。","kind":["被动","CD3"],"file":"2c98b8ee.txt"},"m021":{"id":"m021","name":"跨屏入侵","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3][自由]\u003c1MP>战斗阶段，查看当前地点一名其他组角色的1张随机手牌，该角色本轮无法使用或消耗那张牌。","kind":["CD3","自由"],"file":"2c98b8ee.txt"},"m022":{"id":"m022","name":"恶性弹窗·耳机演绎者","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c1MP>备战环节，当前地点所有其他组角色在战斗阶段首轮动作-1。","kind":["CD3"],"file":"2c98b8ee.txt"},"m023":{"id":"m023","name":"神圣梦魇","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD5]\u003c3MP+3蓝>战斗阶段，对当前地点一名其他组角色连续进行三次[蓝色]攻击，响应难度依次为1、2、3。每有一次未命中，令下一次攻击具有2点增伤。","kind":["CD5"],"file":"2c98b8ee.txt"},"m024":{"id":"m024","name":"电子之躯","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每局游戏限一次，你即将死亡时，防止之，你的HP回复至8，并进入[电子体]直至游戏结束。\n*[电子体]：你无法替换下本宝具；你自动响应红色普通攻击；你的伤害基准-2；你无法吸收残灵。","kind":["被动"],"file":"2c98b8ee.txt"},"m025":{"id":"m025","name":"夜天之书","hr":true,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"A021","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]该技能不可替换，游戏开始时于公屏展示。\n[被动]轮抓阶段，每当一个轮抓包经过你手中传递给下一位玩家时，你可以[记录]其中一项仍留在包内的技能/连携技能。仅当你最终保留本技能时，这些[记录]生效。\n[被动]你可以随时获知所[记录]的能力的当前持有者。","kind":["被动"],"file":"31ac6ffc.txt"},"m026":{"id":"m026","name":"无主的魔导书","hr":true,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]游戏开始时，若你的技能组中高稀有度的技能/连携技能不超过3个，你获得4点属性加点。\n[被动]若本技能在轮抓结束时被丢入场内，则[夜天之书]的持有者获得以下效果：[自由]每局游戏限一次，无需满足条件且无需支付消耗，使用一项曾记录过名称的技能/连携技能。主动技能视为使用一次；被动技能获得其效果直至回合结束。","kind":["被动","自由"],"file":"31ac6ffc.txt"},"m027":{"id":"m027","name":"蒐集","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每回合结束时，若你本回合参加过战斗，你可以额外记录一项本次战斗已公开信息中的技能/连携技能名称。\n[CD2][被动]当其他组角色使用了一项你曾记录过名称的技能/连携技能时，你获悉其角色与地点，并摸一张牌。","kind":["被动","CD2"],"file":"31ac6ffc.txt"},"m028":{"id":"m028","name":"守护骑士报告","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3][反制]本组角色即将受到伤害时使用：此次伤害-3，然后你对伤害来源进行一次无消耗的蓝色普通攻击。","kind":["CD3","反制"],"file":"31ac6ffc.txt"},"m029":{"id":"m029","name":"拉格纳洛克","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD4]\u003c2MP+2牌>备战阶段或战斗阶段，对当前地点所有其他组角色进行一次[蓝色]攻击，响应难度2，造成[伤害基准*1]点伤害。对每名目标，此次攻击具有X点增伤，X为该目标当前装备的能力中你曾记录过名称的数量。","kind":["CD4"],"file":"31ac6ffc.txt"},"m030":{"id":"m030","name":"夜天之王","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD5][自由]\u003c3MP>选择一项已记录的技能/连携技能（不包含不可替换的技能/连携技能），获得其效果直至本回合结束；若其为主动技能，你可以立即使用一次（仍需支付其消耗）。","kind":["CD5","自由"],"file":"31ac6ffc.txt"},"m031":{"id":"m031","name":"夺取圆环之理","hr":false,"character":"晓美焰","source":"叛逆的物语","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c3牌+3MP>进行一次黑色普通攻击。\n[被动]每轮限2次，每当你的攻击命中时，赋予目标随机一张手牌[临时]。\n[被动]你所在地点的所有角色无法消耗/使用具有[临时]的卡牌。","kind":["被动","CD3"],"file":"6a34283d.txt"},"m032":{"id":"m032","name":"满开、希望之种","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"A013","location":"","pool":"dark","pools":["dark","open"],"body":"[CD2]\u003c3MP+3红>\n对当前地点所有其他组角色各进行一次响应难度为2的[红色]攻击，造成[伤害基准*2]的伤害。\n每使用一次后，便选择一项效果获得之（不可重复选择）：\n1.使用后，返还1点MP。\n2.使用后，返还1张红牌。","kind":["CD2"],"file":"7c34dfbd.txt"},"m033":{"id":"m033","name":"因果编织","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"A014","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]备战环节，你将一张手牌[临时]变为[无色]，然后抽一张牌，将其[临时]变为[红色]。","kind":["CD3"],"file":"7c34dfbd.txt"},"m034":{"id":"m034","name":"故事未终","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"IA形态|[被动]于能力替换阶段，若你未替换任何能力，则抽3张牌，然后将其中任意张牌弃置。然后将该技能切换至B形态。\nIB形态|[被动]于能力替换阶段，若你未替换任何能力，则选择一项CD不小于3的能力，使其当前CD-1。然后将该技能切换至A形态。","kind":["被动"],"file":"7c34dfbd.txt"},"m035":{"id":"m035","name":"终章创世纪","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每当你使用消耗不小于3点MP 的能力\n时，你获得1层[白]；每当你使用消耗不小于3张牌的能力时，你获得一层[黑]\n[白]：每层白使你的MP上限+1，上限3层，持续3回合。\n[黑]：每层黑使你的手牌上限+1，上限3层，持续3回合。\n*每层[白]/[黑]单独计算持续时间，超出上限时失去最先获得的层数。","kind":["被动"],"file":"7c34dfbd.txt"},"m036":{"id":"m036","name":"祈愿之矢","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"noble","code":"B007","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c3 牌+3MP>将三张具有[临时][抹消]的牌加入你的手中，他们的颜色随机从[红色]、[白色]、[无色]中选择。\n若三张颜色全一致/全不一致，你额外选择一张加入你的手牌。","kind":["CD3"],"file":"7c34dfbd.txt"},"m037":{"id":"m037","name":"圆环之理","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[卡牌1][颜色不明]\nIA形态|该卡牌获得白色，响应使用时令本次攻击响应难度-1。然后重洗你的牌堆。\n[自由]\u003c3MP>行动阶段开始时或战斗阶段内，将该卡牌切换为B形态。\nIB 形态|该卡牌获得黑色，攻击使用后重洗你的牌堆。\n[自由]\u003c3牌>行动阶段开始时或战斗阶段内，将该卡牌切换为 A形态。","kind":["卡牌1","自由"],"file":"7c34dfbd.txt"},"m038":{"id":"m038","name":"库洛之书","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]本技能不可替换。\n[被动]游戏开始时，将6张库洛牌依次随机替换你的牌堆中的六张牌。\n》》库洛牌·X\n[卡牌6][万色]\n以下效果在其对应时机使用时额外生效：\n[风]攻击命中后，目标本轮动作-1。\n[跳]响应成功后，你本轮和下一轮获得1点[临时]动作。\n[剑]攻击使用时，伤害基准+2。\n[飞]行动阶段消耗1行动点使用：移动至任一相邻地点，无视单向与无法通行。\n[水]攻击使用后，目标下一次响应需额外支付1张牌。\n[镜]响应成功后，消耗1MP立刻对攻击者进行一次与此次攻击同色的普通攻击。","kind":["卡牌6","被动"],"file":"a456e2ab.txt"},"m039":{"id":"m039","name":"收服","hr":false,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[自由][充能12/24]选择一张你的手牌替换为指定库洛牌。\n[被动]每当你成功响应一次攻击，本技能充能+1；每当你所在组击杀一名其他组角色，本技能充能+12。","kind":["被动","充能","自由"],"file":"a456e2ab.txt"},"m040":{"id":"m040","name":"星之杖共鸣","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"A007","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]游戏开始时/替换上时于公屏展示。第12回合开始时，将你所有区域的【库洛牌】转化为小樱牌。没有库洛牌的场合改为将6张不同的【库洛牌】依次洗入你的牌堆中。\n》》小樱牌\n保留原库洛牌效果，不计入手牌上限。","kind":["被动"],"file":"a456e2ab.txt"},"m041":{"id":"m041","name":"封印兽与审判者的守护","hr":false,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"A008","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]备战环节，选择触发以下一项：\n① 太阳：你获得1点[临时]额外MP，且本回合内你的[红色]攻击具有1点增伤。\n② 月亮：你获得3[临时]AC，且本回合内你受到其他组[蓝色]攻击时具有1点减伤。","kind":["CD3"],"file":"a456e2ab.txt"},"m042":{"id":"m042","name":"隐藏着黑暗力量的钥匙啊——封印解除！","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"noble","code":"B003","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c2MP> 备战环节或战斗阶段使用，从牌堆中检索一张特殊牌加入手牌（若牌堆中没有，则改为摸一张牌）。","kind":["CD3"],"file":"a456e2ab.txt"},"m043":{"id":"m043","name":"以小樱之名命令你——库洛牌转换！","hr":true,"character":"木之本樱","source":"","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[自由][充能5]战斗阶段，将一张[光与暗（Light & Dark）加入手牌。\n》》光与暗（Light & Dark）\n[卡牌1][万色][临时][抹消]\n攻击使用时，响应难度+1；响应使用时可无视响应难度自动成功。\n[被动] 每当你使用一张特殊牌后，该宝具获得1点充能。","kind":["卡牌1","被动","充能","自由"],"file":"a456e2ab.txt"},"m044":{"id":"m044","name":"魔法☆蓝宝石","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"备战环节，若你的MP已满，你可以失去X点MP，直至回合结束：你接下来的X次蓝色普通攻击MP消耗-1且具有1点增伤，你获得X/2点[临时]AC（向下取整）。\n*若你同时持有[魔法☆红宝石]，只需失去一次MP，红蓝两者各获得X次效果。","kind":[],"file":"ff4882ef.txt"},"m045":{"id":"m045","name":"魔法☆红宝石","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"备战环节，若你的MP已满，你可以失去X点MP，直至回合结束：你接下来的X次红色普通攻击MP消耗-1且具有1点增伤，你获得X/2点[临时]AC（向下取整）。\n*若你同时持有[魔法☆蓝宝石]，只需失去一次MP，红蓝两者各获得X次效果。","kind":[],"file":"ff4882ef.txt"},"m046":{"id":"m046","name":"愉快型☆魔术礼装","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每项技能/宝具每回合限一次，主动使用时，你获得2点[临时]AC。（每回合最多触发3次）\n[CD1][被动]当你的AC不少于6点时，获得2点[临时]额外MP。","kind":["被动","CD1"],"file":"ff4882ef.txt"},"m047":{"id":"m047","name":"可疑的药","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"A004","location":"","pool":"dark","pools":["dark","open"],"body":"[CD2]\u003c2MP>宣言一色，抽两张牌，然后弃置其中不含你所宣言颜色的牌。\n*若你同时持有[魔法☆红宝石]与[魔法☆蓝宝石]，则你可以宣言红蓝双色。","kind":["CD2"],"file":"ff4882ef.txt"},"m048":{"id":"m048","name":"向着未来闪耀☆","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"noble","code":"B001","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c3额外MP>备战环节使用，直至回合结束：你在进行一次红色攻击后，可以[临时]额外赋予一张手牌[蓝色]。你在进行一次蓝色攻击后，可以[临时]额外赋予一张手牌[红色]。","kind":["CD3"],"file":"ff4882ef.txt"},"m049":{"id":"m049","name":"多元重奏饱和炮击","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"noble","code":"B002","location":"","pool":"dark","pools":["dark","open"],"body":"[CD4]\u003c3MP+3牌>备战环节使用，对当前地点所有其他组角色进行一次红色攻击，造成[伤害基准*2]点伤害，响应难度为你本回合已使用的技能/宝具数量（至多为3）。\n*若你同时持有[魔法☆红宝石]与[魔法☆蓝宝石]，此次攻击视为[红蓝双色]。","kind":["CD4"],"file":"ff4882ef.txt"},"m050":{"id":"m050","name":"地球轨道飘行","hr":true,"character":"名为“哈勃”的少女","source":"哈勃空间望远镜","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]仅在你击杀过两名或以上从这的情况下，可以替换本技能。\n[被动]替换上本技能时，你可丢弃所有手牌、重洗牌堆并对战术分布进行一次调整。\n[被动]替换上本技能时，将你牌堆中数量唯一最少的颜色对应的所有普通牌移除，而后将你牌堆中数量第二最多的颜色对应的所有普通牌转化为【万色】牌。（技能牌、宝具牌和礼装牌是特殊牌，其余牌为普通牌）","kind":["被动"],"file":"地点大奖池.txt"},"m051":{"id":"m051","name":"全杀的天才","hr":true,"character":"失井","source":"十二大战","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]战斗阶段，你具有[X-1]点增伤，X为该地点内其他组角色的数量，且：\n当X大于1时，你具有减伤1。\n当X大于2时，你的攻击可额外指定一个目标且无视规则中[普通攻击不可指定御主]的限制；\n当X大于4时，你的攻击无法被响应。","kind":["被动"],"file":"地点大奖池.txt"},"m052":{"id":"m052","name":"我永远地失去了你……","hr":true,"character":"“灵魂魔术师”","source":"","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]你的篡者死亡后，你仍以篡者正常存活状态下的规则进行游戏，但本连携技能的主动效果CD-1。\n[CD4][自由]你的篡者回复6HP、3MP并摸三张牌，若你的篡者已死亡，则你执行该效果。","kind":["被动","CD4","自由"],"file":"地点大奖池.txt"},"m053":{"id":"m053","name":"零之镇魂曲","hr":true,"character":"鲁鲁修","source":"叛逆的鲁鲁修","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]本连携技无法替换下，你获得[世界公敌]。\n[被动]每场游戏限一次。你受到致命伤害时可以使用，你无效此次致命伤害并回复8HP。\n[世界公敌]状态：公屏展示该连携技并始终公开你的位置，该状态下：\n①你的[蓝色]攻击响应难度+1，且你的[蓝色]普通攻击享有双倍增伤。\n②你受到所有伤害变为真实伤害，对你进行的所有攻击无视减伤和AC，且无法被防止。\n③其他组别之间相互造成的伤害具有2点减伤。","kind":["被动"],"file":"地点大奖池.txt"},"m054":{"id":"m054","name":"剑，荒，死，兽","hr":true,"character":"约翰","source":"时缝战争·幸福与不幸的祈愿","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[卡牌2][黑色]\n攻击使用时须额外消耗1牌+1MP+1额外MP，响应难度+1，造成[伤害基准*2]的伤害。\n若你的消耗牌中包含与本卡牌颜色完全相同的卡牌，则此次攻击额外造成[伤害基准*1]的真实伤害。","kind":["卡牌2"],"file":"地点大奖池.txt"},"m055":{"id":"m055","name":"超人类体能","hr":true,"character":"阿尔伯特·威斯克","source":"黎明杀机×生化危机","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]行动点+4。","kind":["被动"],"file":"地点大奖池.txt"},"m056":{"id":"m056","name":"射翼之箭","hr":true,"character":"养由基","source":"","type":"skill","code":"","location":"倒悬钟楼","pool":"open","pools":["open"],"body":"[被动]若目标可以使用手中的牌响应你的攻击，则其必须如此做。\n[被动]行动阶段，你具有2增伤。","kind":["被动"],"file":"地点大奖池.txt"},"m057":{"id":"m057","name":"“自由的探戈”","hr":true,"character":"塑心","source":"明日方舟","type":"skill","code":"","location":"倒悬钟楼","pool":"open","pools":["open"],"body":"[CD6]\u003c6MP+6牌>初始处于2点CD。\n战斗阶段开始时使用，若你处于交战，则本次战斗强制持续十三轮（仍会因为令咒等强制撤离效果而中断），持续时间内：\n①每轮结束时，当前地点内的每名其他组角色获得3层[凋亡]；\n②御主使用或消耗令咒后永久-2MP上限；\n③当前地点内的所有其他组角色受到的真实伤害+3；\n④当前地点内每有一名角色进行一次【无色】攻击，其获得4层[凋亡]。\n*[凋亡]：上限为[你的HP上限/4]的正整数部分且至少为2。每当本状态达到上限时，立即使你受到6点真实伤害并使你在本回合内造成的伤害-1，而后移除每层[凋亡]。","kind":["CD6"],"file":"地点大奖池.txt"},"m058":{"id":"m058","name":"错误-ffefddf被选择的命运齿轮","hr":true,"character":"法莎莉雅","source":"","type":"skill","code":"","location":"胃袋","pool":"open","pools":["open"],"body":"[卡牌2][颜色不明]\n该牌不占用手牌上限，将该牌加入至手牌时为其决定为红、蓝、绿中的一种颜色，该牌攻击使用时你可使该次攻击响应难度+1，若如此做，则该次攻击目标可以选择使用且仅用与该牌颜色相同的牌或战术风格来进行响应。该牌在进入弃牌堆时颜色重置。","kind":["卡牌2"],"file":"地点大奖池.txt"},"m059":{"id":"m059","name":"交易&结局","hr":true,"character":"保险调查员","source":"Return of the Obra Dinn","type":"skill","code":"","location":"楼梯间","pool":"open","pools":["open"],"body":"[被动]当你所在组没有令咒时，你具有全属性+1。\n[被动]每当你击杀一名从者后，你所在组回复1令咒（无法回复令咒的场合改为使你全属性+1）。","kind":["被动"],"file":"地点大奖池.txt"},"m060":{"id":"m060","name":"净水即生命","hr":true,"character":"缪尔赛思","source":"明日方舟","type":"skill","code":"","location":"时雨台","pool":"open","pools":["open"],"body":"[被动]替换上本技能时，你选择你的一项技能，本技能变为选择技能的复制品。","kind":["被动"],"file":"地点大奖池.txt"},"m061":{"id":"m061","name":"护身鎏金","hr":true,"character":"卢俊义[金色钥匙ver]","source":"","type":"skill","code":"","location":"雾岛","pool":"open","pools":["open"],"body":"[被动]你受到的任何伤害减少此伤害的50%，向下取整且至多减少3点。","kind":["被动"],"file":"地点大奖池.txt"},"m062":{"id":"m062","name":"连续黑闪","hr":true,"character":"乙骨忧太","source":"时缝战争·新宿决战","type":"skill","code":"","location":"旋转木马","pool":"open","pools":["open"],"body":"[被动][充能5]当你使用手牌进行攻击时，触发以下效果——该次攻击无法被卡牌响应且造成固定伤害，目标为幻身时，伤害类型从固定改为真实。\n[被动]每当你进行一次普通攻击后，本基础技能获得1点充能。","kind":["被动","充能"],"file":"地点大奖池.txt"},"m063":{"id":"m063","name":"必须开辟的……生路","hr":true,"character":"乌比尔安","source":"明日方舟","type":"noble","code":"","location":"海底","pool":"open","pools":["open"],"body":"[被动]替换上本宝具时，HP上限+48并回复48HP，伤害基准+3。忽略你具有的至多3点减伤，你受到的任何攻击响应难度+1。\n[被动]每当你受到一次响应难度不低于3的攻击后，你摸两张牌。","kind":["被动"],"file":"地点大奖池.txt"},"m064":{"id":"m064","name":"血腥夜愿·战车","hr":true,"character":"莉萝·艾","source":"血族Bloodline","type":"noble","code":"","location":"玻璃教堂","pool":"open","pools":["open"],"body":"[被动]你篡者的特殊牌不占用手牌上限（基础技能牌、连携技能牌和礼装牌是特殊牌），你篡者的战术风格使用次数+1。\n[CD2]\u003c4HP>[自由]展示你篡者的一张特殊牌，你获得此牌的复制牌（离开手牌时直接移除），但此牌的颜色转变为【万色】","kind":["被动","CD2","自由"],"file":"地点大奖池.txt"},"m065":{"id":"m065","name":"缠战不息","hr":true,"character":"十一圣王·辰夜","source":"圣杯杀传说DLC·呼啸山峰","type":"skill","code":"","location":"暗门","pool":"open","pools":["open"],"body":"[被动]战斗阶段每轮开始时，你将手牌摸至X张，X为当前轮数（手牌数不少于此数量时不进行摸取）。","kind":["被动"],"file":"地点大奖池.txt"},"m066":{"id":"m066","name":"誓之所祈乃三重高墙","hr":true,"character":"君士坦丁十一世","source":"","type":"noble","code":"","location":"独角戏台","pool":"open","pools":["open"],"body":"[被动]每当你从手中使用一张牌后，使本宝具CD-1。\n[被动]当你拥有[伤害免疫]时，该宝具CD无法减少。\n[CD10]你获得3层[伤害免疫]。\n*[伤害免疫]：每1层可防止你受到的一次伤害（包括0点伤害），上限3层。受到伤害时若有层数，则强制触发。","kind":["被动","CD10"],"file":"地点大奖池.txt"},"m067":{"id":"m067","name":"生物节律调整","hr":true,"character":"欧文//TR-06","source":"时缝战争·伦敦桥与死亡钟声","type":"noble","code":"","location":"医院","pool":"open","pools":["open"],"body":"[被动]你和你所在组篡者合用HP系统（HP和HP上限变为两者合计）。\n[被动]你具有1点增伤。","kind":["被动"],"file":"地点大奖池.txt"},"m068":{"id":"m068","name":"天眼反制","hr":true,"character":"二郎显圣真君","source":"黑神话：悟空","type":"skill","code":"","location":"循环走廊","pool":"open","pools":["open"],"body":"[被动]在你累计受到至少15点伤害的战斗轮内，你自动响应所有目标包含你的攻击。","kind":["被动"],"file":"地点大奖池.txt"},"m069":{"id":"m069","name":"肉身成圣","hr":true,"character":"二郎显圣真君","source":"黑神话：悟空","type":"skill","code":"","location":"游乐园","pool":"open","pools":["open"],"body":"[被动]战斗阶段开始时，你获得3点[临时]AC。你具有的[临时]AC可以将伤害降低至0。你获得的任何AC均变为[临时]AC。\n[被动][充能4]本阶段内，你进行的下一次普通攻击响应难度+2。\n[被动]每当你进行一次响应后，本技能获得1点充能且你获得1点[临时]AC。","kind":["被动","充能"],"file":"地点大奖池.txt"},"m070":{"id":"m070","name":"神眷的少女","hr":false,"character":"小樱","source":"翼·年代记","type":"skill","code":"A051","location":"","pool":"open","pools":["open"],"body":"[CD1][反制]\u003c1MP>当前地点有其他组角色抽牌时，你可以随机[揭示]其中至多两张，然后选择其中任意张弃置并使目标抽等量的牌。","kind":["CD1","反制"],"file":"混合编号池.txt"},"m071":{"id":"m071","name":"双叶·Impact","hr":true,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A055","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Impact]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Impact]变为[Vivid Impact]；[Vivid Impact]使用后变回[Naked Impact]，充能清零。\n》》[Naked Impact][卡牌1][蓝色] 响应成功后，你抽一张牌。\n》》[Vivid Impact][卡牌1][红蓝双色] 攻击使用时，响应难度+1，具有2点增伤。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m072":{"id":"m072","name":"抽奖！","hr":true,"character":"小丑","source":"出处","type":"noble","code":"B024","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003cX牌>备战环节使用，投掷1dX，你回复等同于骰值的MP。X为你本回合已消耗的MP数（至多为4）。\n[被动]若骰值不小于[头奖线]，你额外抽2张牌，并将[头奖线]重置为4；否则[头奖线]-1（至少为1）。\n*[头奖线]：初始为4。","kind":["被动","CD3"],"file":"混合编号池.txt"},"m073":{"id":"m073","name":"聆听万物之声","hr":true,"character":"小樱","source":"翼·年代记","type":"skill","code":"A050","location":"","pool":"open","pools":["open"],"body":"[被动]备战环节，你选择一名其他组角色，随机[揭示]其两张手牌。\n[被动]当前地点每有一张手牌失去[揭示]，你便获得1点[临时]AC。","kind":["被动"],"file":"混合编号池.txt"},"m074":{"id":"m074","name":"超越次元的力量","hr":true,"character":"小樱","source":"翼·年代记","type":"noble","code":"B025","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始/替换上该宝具时，于公屏展示该宝具，该宝具初始处于CD状态。\n\u003c1MP+1牌>你选择一名其他组角色，随机[揭示]其一张手牌。\n[被动]你所在地点每有一张卡牌失去[揭示]，该宝具的CD与MP消耗便-1，使用后重置为99。\n[CD99]\u003c99MP>你进行一次无色攻击，响应难度2，本次攻击仅可使用不具有[揭示]的卡牌进行响应，且结算过程中无法使用令咒与[自由]、[反制]能力，命中后目标立即死亡。","kind":["被动","CD99","自由","反制"],"file":"混合编号池.txt"},"m075":{"id":"m075","name":"示现引擎","hr":true,"character":"一色茜","source":"绯色战姬","type":"noble","code":"B028","location":"","pool":"open","pools":["open"],"body":"[被动]你使用来源为一色茜的特殊牌后，你恢复1MP，2HP。\n[被动]战斗阶段开始时，你所有一色茜的技能/宝具充能+1。\n[被动]你每回合首次受到伤害后，本宝具本回合失效。","kind":["被动"],"file":"混合编号池.txt"},"m076":{"id":"m076","name":"\"我并非孤身一人。\"","hr":false,"character":"立花响","source":"战姬绝唱Symphogear","type":"skill","code":"","location":"","pool":"open","pools":["open"],"body":"[被动]你的伤害基准+X，X为[圣咏槽]中不同颜色音符的数量-1。","kind":["被动"],"file":"混合编号池.txt"},"m077":{"id":"m077","name":"通往夹缝的门","hr":false,"character":"贝尔赛蒂亚","source":"","type":"skill","code":"A037","location":"","pool":"open","pools":["open"],"body":"[被动]每个回合结束时，随机消耗3张手牌，若手牌不足则无法发动，根据消耗牌的颜色不同触发对应效果：\n①三张牌均不同色：你受到4点固定伤害。\n②其中两张为同色：下回合开始时获得1点[临时]额外mp。\n③三张牌均为同色：你获得4AC。","kind":["被动"],"file":"混合编号池.txt"},"m078":{"id":"m078","name":"零と一·友情","hr":true,"character":"一色茜","source":"绯色战姬","type":"noble","code":"B027","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此宝具时，将[Naked Red]洗入牌堆；被替换下时移除这张牌。\n[充能4]你每使用一张Vivid牌，本宝具额外充能+1。充能满时，[Naked Red]变为[Vividred]；[Vividred]使用后变回[Naked Red]，充能清零。\n》》[Naked Red][卡牌1][红色] 攻击使用时，你的御主可以代你支付此次攻击的MP。\n》》[Vividred][卡牌1][万色] 攻击使用时，你的御主可以代你支付此次攻击的MP，造成[伤害基准*2]贯穿伤害。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m079":{"id":"m079","name":"一色·Rang","hr":true,"character":"一色茜","source":"绯色战姬","type":"skill","code":"","location":"","pool":"open","pools":["open"],"body":"[CD1][被动]你使用[红色]牌攻击或响应后，将一张[临时][红色]普通牌加入手牌（只能用于消耗）；你可以额外消耗至多2MP，每1MP多加入一张。","kind":["被动","CD1"],"file":"混合编号池.txt"},"m080":{"id":"m080","name":"游刃有余","hr":false,"character":"魂","source":"影之刃零","type":"skill","code":"A039","location":"","pool":"open","pools":["open"],"body":"[被动]解锁[杀气值]。\n[被动]你使用[切换武器]时，可以令杀气值+1。\n*[武器]同一时间仅能有一个武器词条的宝具生效，若你持有当前未生效的武器，获得衍生技能[切换武器]\n*[杀气值]：初始为0，每回合结束时归0，上下限为±3。你每进行一次攻击+1，每进行一次响应-1。杀气值为正数时你具有2点增伤，动作+1。杀气值为负数时，你受到伤害具有2增伤，手牌上限-1。","kind":["被动"],"file":"混合编号池.txt"},"m081":{"id":"m081","name":"长臂","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"skill","code":"A060","location":"","pool":"open","pools":["open"],"body":"[被动]仅轮抓中生效，抓取此技能时，你可以选择本包中的另一个技能/宝具，并将其[记录]。\n[CD3]\u003c2MP+2牌>行动阶段开始时，选择你的一个[记录]，将其消耗并于公屏展示此记录对应的技能/宝具，而后你令其失效至本回合结束。","kind":["被动","CD3"],"file":"混合编号池.txt"},"m082":{"id":"m082","name":"无明幽环","hr":false,"character":"贝尔赛蒂亚","source":"","type":"noble","code":"B018","location":"","pool":"open","pools":["open"],"body":"[充能3/4]战斗阶段使用，对一名其他组角色进行一次响应难度为2的[无色]攻击，该次攻击不造成伤害，改为在命中时赋予目标手中随机两张牌直至回合结束获得[护盾]\n[被动]每当你的HP减少时，该宝具获得1点充能。","kind":["被动","充能"],"file":"混合编号池.txt"},"m083":{"id":"m083","name":"和平","hr":false,"character":"终末鸟","source":"废墟图书馆","type":"skill","code":"A061","location":"","pool":"open","pools":["open"],"body":"[被动]回合结束时，若本回合内没有任何一组执行过备战环节，于公屏展示本技能，你令所有角色获得1点额外MP且你再获得1点额外MP。","kind":["被动"],"file":"混合编号池.txt"},"m084":{"id":"m084","name":"幸福熊熊","hr":false,"character":"小丑","source":"","type":"skill","code":"A","location":"","pool":"open","pools":["open"],"body":"\u003c1MP+1行动点>在当前地点放置一个[幸福熊熊]。其他组角色进入该地点时，你获悉之且可以[自由]将其摧毁。\n[幸福熊熊]：特殊装置，上限为4。可以被拆除据点行动摧毁。每个角色在每个地点最多存在2个[幸福熊熊]。被摧毁时对该地点随机角色进行一次无色攻击，响应难度为1，造成4点固定伤害。","kind":["自由"],"file":"混合编号池.txt"},"m085":{"id":"m085","name":"大怪兽","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"noble","code":"B029","location":"","pool":"open","pools":["open"],"body":"[被动-小喙]【小喙】在满足条件时额外提供1点减伤。\n[被动-巨目]【巨目】通过侦查进行[记录]时，改为随机展示三项并选择一项[记录]。\n[被动-长臂]【长臂】展示对应的技能/宝具时，额外公示其所属从者与其所在组据点当前位置。\n[被动]若以上三项效果全部激活，你的据点不再具有数量上限，且所有普通据点变更为[黑森林]。\n*黑森林：此据点所在的地点将持续于公屏展示，且其他组角色无法通过相同名称的卡牌进入。当你处于[黑森林]内部时，你造成的所有伤害变更为真实伤害（不可改变）。","kind":["被动"],"file":"混合编号池.txt"},"m086":{"id":"m086","name":"三枝·Blade","hr":false,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A056","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Blade]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Blade]变为[Vivid Blade]；[Vivid Blade]使用后变回[Naked Blade]，充能清零。\n》》[Naked Blade][卡牌1][绿色] 攻击命中后，恢复1动作。\n》》[Vivid Blade][卡牌1][红绿双色] 攻击使用时，无需消耗动作。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m087":{"id":"m087","name":"礼炮！","hr":true,"character":"小丑","source":"","type":"skill","code":"A048","location":"","pool":"open","pools":["open"],"body":"[被动]如果你没有[炮火阵列]（Launcher），则获得[炮火阵列]。若已拥有[炮火阵列]，则你的行动点+2。\n[被动]若你在行动阶段未造成高于0点的伤害，则你在战斗阶段具有1点[临时]增伤。","kind":["被动"],"file":"混合编号池.txt"},"m088":{"id":"m088","name":"Surprise！","hr":true,"character":"小丑","source":"","type":"skill","code":"A049","location":"","pool":"open","pools":["open"],"body":"[被动]当你的装置/据点被摧毁时，你获得1点[临时]额外MP。\n[CD4][自由]\u003c1MP>你的装置或据点被摧毁时使用：若你未处于宣战/迎战状态，若该地点未进入战斗阶段，你立刻移动至该地点，且你对摧毁者具有2点增伤，直至本回合结束。","kind":["被动","CD4","自由"],"file":"混合编号池.txt"},"m089":{"id":"m089","name":"哈皮！","hr":false,"character":"小丑","source":"","type":"skill","code":"A046","location":"","pool":"open","pools":["open"],"body":"[卡牌2][红色]\n使用或消耗后，你回复1点MP，且[临时]行动点+1。","kind":["卡牌2"],"file":"混合编号池.txt"},"m090":{"id":"m090","name":"薄暝","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"noble","code":"B030","location":"","pool":"open","pools":["open"],"body":"[CD5]\u003c5MP+2牌>对当前地点所有从者（包括自己）进行一次【红色】攻击，响应难度为X，造成[伤害基准*X]点伤害。X初始为1，此宝具每选中一名当前HP低于HP上限的50%的从者，X+1。\n[被动]若你装配有【和平】，仅对你而言，本宝具响应难度-7。","kind":["被动","CD5"],"file":"混合编号池.txt"},"m091":{"id":"m091","name":"命运的闭环","hr":true,"character":"小樱","source":"翼·年代记","type":"noble","code":"B026","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003c-/XMP/X牌>\n一段解放：备战环节，你选择一名角色，检视其弃牌堆。\n二段解放：然后选择其中至多X张卡牌使其获得[临时][揭示]，于本回合，目标在抽到这些卡牌时立即将其弃置然后再抽等量的牌。X初始为至多1，你每使用一次，便使X的上限+2。\n三段解放：直至本回合结束，至多X次，你在攻击时，可以令目标先随机弃置一张具有[揭示]的手牌。","kind":["CD3"],"file":"混合编号池.txt"},"m092":{"id":"m092","name":"我流・冲掌 Flash Impact","hr":true,"character":"立花响","source":"战姬绝唱Symphogear","type":"noble","code":"B021","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003c3MP+2牌>进行一次[红色]攻击，响应难度为2，造成[伤害基准*2]点钝性伤害。\n〖奏鸣-绿红红〗[被动]本宝具若未命中，返还2MP。\n*[圣咏槽]：你与篡者每使用/消耗一张牌,按其颜色记录一个音符。3个音符依次符合〖奏鸣〗排列时可以发动，而后清空。若达到上限未发动则按顺序顶替。（仅记录三色/黑色/无色）","kind":["被动","CD3"],"file":"混合编号池.txt"},"m093":{"id":"m093","name":"四宫·Collider","hr":false,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A057","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Collider]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Collider]变为[Vivid Collider]；[Vivid Collider]使用后变回[Naked Collider]，充能清零。\n》》[Naked Collider][卡牌1][无色] 攻击使用时，可以额外指定一个目标。\n》》[Vivid Collider][卡牌1][黄色] 攻击使用时，可以额外指定一个目标。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"}}}</script>
+<script>/* 圣杯杀·时缝之战 素材解析器：把GM粘贴的文本解析成卡牌条目
+ * 支持：角色文件（首行“角色（出处）”+ 技能/宝具 分段）、带编号文件（A051=技能 / B013=宝具）、
+ *       地点分段文件（——深渊—— 作为地点标签）。
+ */
+(function (root) {
+  const HR_RE = /[{｛]\s*高稀有度\s*[}｝]/;
+  const HEAD_RE = /^\s*【([^】]+)】/;
+  const SECTION_RE = /^\s*(技能|基础技能|宝具|礼装|连携技能?)\s*[:：]?\s*$/;
+  const ID_RE = /^\s*([AB])(\d{0,4})\s*$/i;
+  const LOC_RE = /^\s*[—\-]{2,}\s*(.+?)\s*[—\-]{2,}\s*$/;
+  const CHAR_LINE_RE = /^\s*([^【\[\]{}｛｝<>]{1,40}?)\s*[（(]([^）)]{1,40})[）)]\s*$/;
+
+  function splitCharSource(s) {
+    s = (s || '').trim().replace(/^[—\-\s]+/, '').trim();
+    if (!s) return { character: '', source: '' };
+    const m = s.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);
+    if (m) return { character: m[1].trim(), source: m[2].trim() };
+    return { character: s, source: '' };
+  }
+
+  function guessType(text) {
+    // 没有分段信息时的兜底：标注了[卡牌X]的仍可能是技能；只能保守地默认“技能”
+    return 'skill';
+  }
+
+  /**
+   * @param {string} text 原始文本
+   * @param {object} opt { pool:'dark'|'open', defaultCharacter, defaultSource, file }
+   * @returns {Array<object>} entries
+   */
+  function parse(text, opt = {}) {
+    const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let section = null; // 'skill' | 'noble'
+    let pendingId = null; // {type, code}
+    let location = '';
+    let defChar = opt.defaultCharacter || '';
+    let defSrc = opt.defaultSource || '';
+    let cur = null;
+
+    const flush = () => {
+      if (!cur) return;
+      cur.body = cur.bodyLines.join('\n').replace(/\s+$/g, '').replace(/^\n+/, '');
+      // 名字行被拆成两行的情况：【命运的闭环】\n{高稀有度}——小樱（翼·年代记）
+      const first = cur.body.split('\n')[0] || '';
+      if (!cur.character && /^\s*[{｛]?\s*(高稀有度)?\s*[}｝]?\s*[—]{1,2}/.test(first)) {
+        if (HR_RE.test(first)) cur.hr = true;
+        const cs = splitCharSource(first.replace(HR_RE, ''));
+        cur.character = cs.character; cur.source = cs.source;
+        cur.body = cur.body.split('\n').slice(1).join('\n');
+      }
+      if (!cur.character) { cur.character = defChar; cur.source = cur.source || defSrc; }
+      if (!cur.source && cur.character === defChar) cur.source = defSrc;
+      delete cur.bodyLines;
+      out.push(cur);
+      cur = null;
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const line = raw.trim();
+      if (!line) { if (cur) cur.bodyLines.push(''); continue; }
+
+      let m;
+      if ((m = line.match(LOC_RE))) { flush(); location = m[1]; section = null; continue; }
+      if ((m = line.match(SECTION_RE))) {
+        flush();
+        section = /宝具|礼装/.test(m[1]) ? 'noble' : 'skill';
+        continue;
+      }
+      if ((m = line.match(ID_RE)) && !HEAD_RE.test(line)) {
+        flush();
+        pendingId = { type: m[1].toUpperCase() === 'B' ? 'noble' : 'skill', code: m[1].toUpperCase() + (m[2] || '') };
+        continue;
+      }
+      if ((m = line.match(HEAD_RE))) {
+        flush();
+        const name = m[1].trim();
+        let rest = line.slice(line.indexOf('】') + 1);
+        const hr = HR_RE.test(rest);
+        rest = rest.replace(HR_RE, '');
+        const cs = splitCharSource(rest);
+        cur = {
+          name, hr,
+          character: cs.character, source: cs.source,
+          type: pendingId ? pendingId.type : (section || guessType()),
+          code: pendingId ? pendingId.code : '',
+          location,
+          pool: opt.pool || 'dark',
+          file: opt.file || '',
+          bodyLines: [],
+        };
+        pendingId = null;
+        continue;
+      }
+      // 角色标题行：只在还没有条目或刚刚分段时识别
+      if (!cur && (m = line.match(CHAR_LINE_RE))) {
+        defChar = m[1].trim(); defSrc = m[2].trim();
+        continue;
+      }
+      if (cur) cur.bodyLines.push(raw.replace(/\s+$/, ''));
+    }
+    flush();
+    // 高稀有度标记也可能写在正文首行
+    for (const e of out) {
+      if (!e.hr && HR_RE.test(e.body.split('\n')[0] || '')) e.hr = true;
+      e.kind = detectKind(e.body);
+    }
+    return out;
+  }
+
+  // 卡牌形态（便于显示）：被动 / 卡牌 / 主动 / 充能
+  function detectKind(body) {
+    const b = body || '';
+    const k = [];
+    const card = b.match(/\[卡牌(\d+)\]/);
+    if (card) k.push('卡牌' + card[1]);
+    if (/\[被动/.test(b)) k.push('被动');
+    if (/\[充能/.test(b)) k.push('充能');
+    const cd = b.match(/\[CD(\d+)\]/);
+    if (cd) k.push('CD' + cd[1]);
+    if (/\[自由\]/.test(b)) k.push('自由');
+    if (/\[反制\]/.test(b)) k.push('反制');
+    return k;
+  }
+
+  // 卡牌在轮抓中的特殊钩子（按名字识别）
+  const DRAFT_HOOKS = {
+    '夜天之书': 'yeTian',     // 每个包经过你时可[记录]包内一项技能
+    '长臂': 'longArm',        // 抓取时记录本包另一项
+    '无主的魔导书': 'grimoire',// 轮抓结束被丢入场内时给夜天之书持有者效果
+  };
+  function hookOf(e) { return DRAFT_HOOKS[e.name] || null; }
+
+  const api = { parse, splitCharSource, detectKind, hookOf, DRAFT_HOOKS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.SGParser = api;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>/* 由规则书 时缝之战 幻身车卡1.8 / 篡者车卡1.4 / 规则书1.6 提取 */
+(function(r){const RULES={"classes":[{"id":"Saber","label":"Saber（剑士）","zh":"剑士","abilities":[{"name":"辉煌之剑","text":"[CD1][自由]弃置两张手牌，无效一项正作用于自身所在组任意角色的其他组篡者效果或任一篡者使用的一次战术风格。"},{"name":"七骑之首","text":"[被动]车卡分配属性时，多获得2点用于分配的属性。"}]},{"id":"Lancer","label":"Lancer（枪兵）","zh":"枪兵","abilities":[{"name":"不屈枪势","text":"[被动]备战环节，你回复4HP，若你上回合内交战过，则你获得2点[临时]额外MP或摸两张牌。"},{"name":"背水一战","text":"[被动]每局游戏限一次，自身HP降低至低于0时，立即将HP调整至8（HP上限不足8时同步调整至8）。"}]},{"id":"Archer","label":"Archer（弓箭手）","zh":"弓箭手","abilities":[{"name":"千里眼","text":"[被动]侦查距离+1，行动点+1，行动阶段开始时，你可以执行一次侦查。"},{"name":"远距射击","text":"[被动]在侦查到其他组角色时可以弃置一张普通牌，而后视为对被侦查到的一名其他组角色进行一次与弃置牌同色的普通攻击。"}]},{"id":"Rider","label":"Rider（骑兵）","zh":"骑兵","abilities":[{"name":"冲阵急行","text":"[被动]每回合的首次移动结束时，若发生遭遇，则可视为你进行宣战且对方无条件迎战，而后跳过对方的备战环节（你所在组如常进入备战环节），若未发生遭遇，则你所在组回复1点行动力。"},{"name":"骑乘","text":"[自由]自身篡者可以将两张卡视为任一地点卡消耗或弃置（不可用于建立据点），以此法进行移动时视为使用了能力进行移动。"}]},{"id":"Caster","label":"Caster（魔术师）","zh":"魔术师","abilities":[{"name":"道具作成","text":"[被动]准备阶段结束时，你令自身摸两张牌再弃置一张牌，或令你的篡者摸一张牌。\n[被动]你的据点被破坏时，你令所在组任一角色摸一张牌。"},{"name":"阵地作成","text":"车卡时选择一项——\n①[被动]落地时，选定一处地点为据点，该据点不占用据点上限，该据点被破坏时，你可以感知并支付1MP转移该据点（不转移则失去该据点，若破坏该据点的是你，你无需消耗MP便可转移该据点）。\n②[被动]所在组据点上限+1，自身篡者可以将两张地点卡视为任一地点卡用于建立据点，以此法建造据点时视为使用了能力建造据点。"}]},{"id":"Assassin","label":"Assassin（暗杀者）","zh":"暗杀者","abilities":[{"name":"气息遮断","text":"[被动]所在组角色无法被侦查看到（与仅一不具有【气息遮断】的组互宣时，也不会被侦察得知此组处于宣战状态，而是告知为侦察状态），战术撤离时对方无法知道己方撤离目的地，逃离时无需公开所弃地点牌。\n每局游戏限一次，战斗阶段内的首轮结束时，你可以整组进行一次战术撤离。"},{"name":"敏锐感知","text":"[被动]当你侦查到其他组角色时，选择其中一名角色，获悉其当前HP与剩余令咒数量。\n每局游戏限一次，若选择的角色其HP低于HP上限的一半或令咒数量不大于1，且你有剩余行动点，则你可以立即执行一次移动。该效果在你完成一次击杀后恢复一次使用数。"}]},{"id":"Berserker","label":"Berserker（狂战士）","zh":"狂战士","abilities":[{"name":"狂化","text":"[被动]于车卡时选择一个颜色，进行对应颜色的普通攻击时，需额外支付1MP，使响应难度+1。"},{"name":"理智不清","text":"[被动]普通攻击消耗MP时可以改为消耗HP，比例1MP：3HP。"}]},{"id":"Avenger","label":"Avenger（复仇者）","zh":"复仇者","abilities":[{"name":"忘却补正","text":"[被动]你的HP上限+16，但你HP上限的一半无法用于补充HP（即这部分始终空置，向上取整，下同）；每当你击杀一名幻身后，你回复HP至上限。"},{"name":"自我回复（魔力）","text":"[被动]备战环节/战斗阶段首轮结束时，若你的当前HP不大于HP上限的一半，回复2点MP或获得2点[临时]额外MP。"}]},{"id":"Shielder","label":"Shielder（盾兵）","zh":"盾兵","abilities":[{"name":"决意之盾","text":"[被动]你具有1点减伤,且该减伤不可与其他减伤叠加。。\n[自由]同一地点内，你的篡者受到伤害和HP流失时，你可以承担其中一半（向上取整）。"},{"name":"坚毅之壁","text":"[被动]备战环节，你获得3点[临时]AC，若你或你的篡者HP不大于其HP上限的一半，则额外获得3点AC。"}]},{"id":"Foreigner","label":"Foreigner（降临者）","zh":"降临者","abilities":[{"name":"领域外的生命","text":"[被动]准备阶段结束时，将一张[临时][抹消]【无色】普通牌加入你的手中，第十回合开始后变为三张。"},{"name":"降临之神性","text":"[CD1][自由]<1MP/1无色>使自身将受到的伤害类型变为钝性伤害（伤害类型覆盖优先级最高）。每回合首次以此法消耗无色牌时，你摸一张牌并展示。以此法消耗无色牌时，返还本次技能CD。"}]},{"id":"Gunner","label":"Gunner（枪手）","zh":"枪手","abilities":[{"name":"快速装填","text":"[被动]行动阶段开始时，装填1枚[临时]通用子弹（击杀至少一名幻身后改为装填2枚），此通用子弹可以1枚当作1枚其他子弹使用（需要你有对应效果），也可以在你需要的时候当作一次无色的攻击（战斗阶段内需要消耗动作）。"},{"name":"滑步射击","text":"[被动]行动阶段内，若进行一次移动后你发生遭遇，则可以立即对其所在组进行一次攻击。\n[被动]每当一组其他组角色将要离开当前地点时，你可以立即对其所在组进行一次[自由]普通攻击。"}]},{"id":"Launcher","label":"Launcher（炮兵）","zh":"炮兵","abilities":[{"name":"炮火阵列","text":"<1MP+1牌>行动阶段，对指定地点内所有角色进行一次与消耗牌同色（无消耗时默认为无色）的攻击，而后使你在本阶段内具有1点增伤。"},{"name":"毁灭打击","text":"[被动]行动阶段内，你的攻击未产生命中时产生反馈，并摧毁攻击地点中所有据点和可触发装置。\n[被动]每当你摧毁一处地点内据点和/或可触发装置后，你在本回合内具有1点增伤。"}]},{"id":"Mooncell","label":"Mooncell（月之癌）","zh":"月之癌","abilities":[{"name":"未来管理","text":"[被动]战斗阶段的每轮开始和结束时，你可以秘密获悉当前地点一名其他角色的当前HP及HP上限，若当前地点仅一组其他角色，则你额外令其随机展示一张手牌，阿克夏之钥落地后改为两张。"},{"name":"月杯之权","text":"[被动]所在地点内有不少于两组其他角色时，其他组角色的攻击目标必须包含你且你具有6点增伤。"}]},{"id":"Player/Faker","label":"Player/Faker（玩家/伪者）","zh":"玩家/伪者","abilities":[{"name":"缺失补全","text":"[被动]游戏开始时，你进行一次不消耗次数的能力替换，此次替换提供三个基础技能/宝具选项。"},{"name":"构想之阶","text":"[被动]每局游戏限一次，阿克夏之钥落地时，你从当前地点中获取一项指定的地点大奖的复制品并进行一次不消耗次数的替换，此复制品若未用于替换，则不置入地图而是直接移除。"}]},{"id":"Gate Keeper","label":"Gate Keeper（门卫）","zh":"门卫","abilities":[{"name":"门之戍卫","text":"[被动]阿克夏之钥落地后，你的篡者额外具有3点增伤和2点减伤。"},{"name":"无限寰宇","text":"[被动]仅针对战斗阶段内首轮的行动顺序，你的敏捷等级视为无穷大。"}]},{"id":"Lostman","label":"Lostman（失落客）","zh":"失落客","abilities":[{"name":"失落行迹","text":"[被动]只要你存活，地图内的所有单向通行路径和无法通行路径对你所在组角色而言，视为双向通行路径。\n[被动]若地图内仅存在双向通行路径，则在游戏开始时，你选定其中两条路径，它们变为无法通行路径。"},{"name":"崩坏境界","text":"[被动]与你处于同一地点的其他组幻身的第二项职业能力失效（Saber、Caster、Beast会改为第一项能力，Alterego会改为其随机获得的第二项能力）。"}]},{"id":"Monster","label":"Monster（怪物）","zh":"怪物","abilities":[{"name":"怪异之心","text":"[被动]游戏开始时，将你战术风格中每种颜色各1/3的卡牌（向下取整）变为虚色卡牌，且它们仍是普通牌。"},{"name":"空无暴走","text":"[CD3]备战环节，直至本回合结束，你的具有颜色的攻击具有2点增伤，若此次攻击使用了虚色卡牌，则额外具有1点增伤且造成贯穿伤害。"}]},{"id":"Dragon Exile","label":"Dragon Exile（龙之流亡者）","zh":"龙之流亡者","abilities":[{"name":"龙心脉动","text":"[被动]你的充能类能力的充能上限翻倍（不改变充能消耗，例如，[充能4]会变为[充能4/8]）。"},{"name":"威压姿态","text":"[充能2/3]备战环节或战斗阶段使用，当前地点内所有其他组篡者各弃置一张手牌，你的篡者也可以弃置一张牌，若如此做，你摸一张牌。战斗阶段中每轮首次使用时无需消耗动作。\n[被动]备战环节，本基础技能获得3点充能。"}]},{"id":"Polyhedron","label":"Polyhedron（多面体）","zh":"多面体","abilities":[{"name":"多面能手","text":"[卡牌2][万色]\n用于消耗时，可额外视为消耗了一张指定颜色的牌。"},{"name":"能工巧匠","text":"[被动]你的具有至少两种颜色的卡牌（万色包含三种颜色）被弃置或被消耗后，你可以将之洗回你的牌堆，而后无论洗回多少，如果这是你本回合的首次洗回，你摸一张牌并展示。"}]},{"id":"Missflower","label":"Missflower（幼丽花）","zh":"幼丽花","abilities":[{"name":"繁生之花","text":"[被动]第四/九/十四回合结束时，选择以下一项，使自身所在组对应项内的相关数值+1（不可重复选择）：\n①MP上限和篡者MP上限；②伤害基准和篡者伤害基准；③行动点和每回合的相邻移动次数；④动作和据点上限；⑤手牌上限和篡者手牌上限。"},{"name":"初萌之芽","text":"[被动]你具有1点减伤与1点增伤，首名/第二名幻身离场后，本基础技能提供的减伤/增伤减少1点。"}]},{"id":"Strayer","label":"Strayer（迷踪者）","zh":"迷踪者","abilities":[{"name":"Data Lost","text":"[被动]每个行动阶段内，你所在组首次消耗多于1行动点后，立即回复2行动点。\n[被动]当你决定宣战/迎战时，你在本阶段内每有1行动点未执行，你在接下来的战斗阶段内伤害基准便+1，至多不超过当前存活幻身数。"},{"name":"默行迷途","text":"[被动]仅针对战斗阶段内的行动顺序，你的敏捷等级视为无穷小。\n[被动]动作+1，战斗阶段首轮额外+1。"}]},{"id":"BrokenRole","label":"BrokenRole（影角色）","zh":"影角色","abilities":[{"name":"构造崩坏","text":"[被动]游戏开始时，将三张【黑色】普通牌加入你的牌堆中。\n[被动]你的【黑色】牌不再额外占用手牌上限。"},{"name":"负向极化","text":"[CD3]战斗阶段开始时，你可以令你的伤害基准+3且手牌上限-2直至本阶段结束，在你所在组角色击杀一名幻身后，本基础技能额外使你回复6HP。"}]},{"id":"Another","label":"Another（异常者）","zh":"异常者","abilities":[{"name":"异常存在","text":"[被动]备战环节，你获得1层[临时][层数状态抗性]，在你击杀一名幻身后改为2层。\n*[层数状态抗性]：无上限。获得除[层数状态抗性]以外的层数状态时，可以移除任意层本状态，而后少获得等量层将获得的层数状态。"},{"name":"灵格压制","text":"[被动]每个战斗阶段内，当你第二次受到伤害后，你获得2层[临时][伤害免疫]。\n*[伤害免疫]：每1层可防止你受到的一次伤害（包括0点伤害），上限3层。受到伤害时若有层数，则强制触发。"}]},{"id":"Chaos","label":"Chaos（混沌）","zh":"混沌","abilities":[{"name":"对秩序","text":"[被动]战斗阶段每轮开始时，你可以先进行一次不消耗动作的普通攻击，以此法进行攻击后，若这是你本阶段内首次攻击使用该颜色的普通牌，你摸一张牌。"},{"name":"混沌量化","text":"[被动]在你进行过至少三次不同颜色攻击的回合内，你具有2点增伤。"}]},{"id":"Beast","label":"Beast（兽）","zh":"兽","abilities":[{"name":"兽之权能","text":"[被动]你吸取残灵所需行动点-1，你通过吸取残灵获得的属性分配可无视三项不同属性的限制（可以任意选择属性分配）。\n[被动]游戏开始时，你获得2点额外MP。"},{"name":"单独显现","text":"[被动]你所在组击杀一名幻身后，额外选择一项击杀奖励（你可为你和你的篡者分别选择同一项击杀奖励，也可以选择不同的击杀奖励）。\n[被动]你/你的篡者死亡后，你的篡者/你如常行动。"}]},{"id":"Eclipse","label":"Eclipse（消色者）","zh":"消色者","abilities":[{"name":"色彩消弭","text":"[被动]备战环节，在场所有其他从者随机揭示X张手牌，X为你直至目前连续参与的战斗次数（计入此次战斗，一回合未参与战斗后X-1，连续两回合未参与战斗后需重新计数），被展示的手牌直至下一阶段结束视为无色牌且不视为具有任何颜色。"},{"name":"无色奇点","text":"<1MP>丢弃一名幻身手牌中两张处于揭示的无色牌，并对其进行一次无色攻击。"}]},{"id":"Nonclass","label":"Nonclass","zh":"","abilities":[{"name":"最后轻语","text":"你造成的伤害无视2点减伤。"},{"name":"无尽之力","text":"你获得2伤害基准。"}]},{"id":"Alterego","label":"Alterego（他人格）","zh":"他人格","abilities":[{"name":"复合残灵","text":"[被动]获得此能力时，随机抽取自身以外的三个不同的职业的随机一项职业能力，并选择其中两项获得之。"},{"name":"“最后的救赎”","text":"[被动]仅一次机会，在【复合残灵】执行一次后，你可以前往公屏重新执行【复合残灵】（这会让所有人知道你随机到了什么，但至少你拥有了第二次机会），圣杯降落时，如你先前未使用此机会，你可执行此效果。"}]}],"archetypes":[{"name":"武术家","text":"武术槽位+1，法术槽位-1，伤害基准+1，战术风格使用次数+1，但用于替幻身支付色卡消耗时一次仅能视为一张，用于响应时仅视为支付了一张对应颜色卡牌。","desc":"通过武术效果和战术风格进行猛烈输出的类型，也可以针对攻击进行回避或反制。"},{"name":"法师","text":"武术槽位-1，法术槽位+1，MP上限+1，战术风格变为万色。","desc":"通过法术效果和自身MP为幻身提供支援的类型，有时候也具备消耗MP进行输出的能力。"},{"name":"现代人","text":"失去法术槽位，道具槽位+3，手牌上限+1，每回合的相邻地点移动次数+1，可以无视通行路径限制进行相邻地点移动（每局游戏限一次）。","desc":"擅长使用多种多样的道具，卡牌和移动是他们的看家本领。"},{"name":"异化者","text":"失去武术槽位，法术槽位+3，执念槽位+1，行动点+1。","desc":"为了追寻根源而走入执念的无药可救的法术师，可不要低估他们的行动力……更不要低估了他们执念的力量。"},{"name":"魔眼使","text":"失去战术风格，魔眼槽位+2，侦查范围+1，具有2点独立的用于自身行动的动作。","desc":"积蓄力量以魔眼为爆发能力，擅长侦查的同时也具备战斗能力。然而，也有一类魔眼使是以形态转换为主，使得自身的战术多变化。"},{"name":"人造物","text":"车卡时，从【7.人造物随机范型】列表中随机四项，选择其中两个组合为自身本局游戏范型效果并将其作为见面信息持续展示。","desc":"人造的作品，简称拼好御。"},{"name":"地脉守护者","text":"失去武术或法术槽位，解锁高等级属性，准备阶段获得1点额外MP，初始替换次数+1，幻身每次从地图中获取能力时额外获取1项作为备选。","desc":"守护地脉的领主，借助地脉的支持而拥有充足的魔力资源，同时可以从地图中快速获取大量能力，代价是自身的实力较为薄弱。"},{"name":"封印执行者","text":"失去道具槽位，解锁高等级属性，获得一个宝具级的能力。","desc":"多变的类型，取决于自身宝具级能力的倾向。"},{"name":"非法参战者","text":"无法获得/恢复秘钥，任一槽位+3，解锁高等级属性。","desc":"失去的秘钥化作了他们的力量，他们是戴着镣铐逃脱的狂战士，他们没有退路，唯有战胜所有对手。"},{"name":"圣堂代行者","text":"所在组击杀一名幻身后，获得1划秘钥，可以使用1秘钥反制指定同组角色的一次攻击（每局游戏限一次），解锁高等级属性。","desc":"强大的代行者始终如一地强大，他们不随环境变化，所以也无法再有更多的成长。"},{"name":"人理救世者","text":"每种槽位+1（不含执念槽和魔眼槽），每回合的相邻地点移动次数-1，将初始落地点给予的地点牌变为【人理的重压】。阿克夏之钥落地后，移除你区域内所有【人理的重压】并使你获得1划秘钥。\n>>【人理的重压】\n[卡牌1][颜色不明][地点牌][揭示]\n你不能使用或消耗本卡牌，本卡牌没有任何可行的攻击方式，本卡牌离开你的手牌时，你或你的幻身流失5HP。","desc":"他们的全面带来了另一种形式的压迫，或许，给予他们发育的空间，就能开始独当一面吧……"},{"name":"伽蓝人偶师","text":"据点上限+2，手牌上限+2，将初始落地点给予的地点牌和牌堆内的同名地点牌一同变为【伽蓝的丝线】。\n>>【伽蓝的丝线】\n[卡牌1][万色][地点牌]\n可作为任意地点牌使用或消耗，以此法建立据点时，获得1额外MP。\n游戏开始时，会公开每种范型的篡者数量（具体是谁不会进行公布）。","desc":"灵巧的人偶师擅长利用据点进行战斗，当然，失去了据点的他们，在战斗中会略显捉襟见肘。"}],"artificial":["武术槽位+1，法术槽位-1，伤害基准+1。","战术风格使用次数+1，但用于替幻身支付色卡消耗时一次仅能视为一张，用于响应时仅视为支付了一张对应颜色卡牌。","武术槽位-1，法术槽位+1，MP上限+1。","战术风格变为万色。","失去法术槽位，道具槽位+3，手牌上限+1。","每回合的相邻地点移动次数+1。","失去武术槽位，法术槽位+3，执念槽位+1。","行动点+1。","失去战术风格，魔眼槽位+2，侦查范围+1。","具有2点独立的用于自身行动的动作。","失去武术或法术槽位（不能与其他失去冲突），解锁高等级属性，准备阶段获得1点额外MP。","初始替换次数+1，幻身每次从地图中获取能力时额外获取1项作为备选。","失去道具槽位，任一槽位+3。","据点上限+2，手牌上限+2。"],"keywords":[{"k":"护盾","v":"[卡牌状态] 这张牌不计入手牌上限，但也无法被使用（响应除外）。"},{"k":"自由","v":"使用时不需要动作或行动点，且可以在自身的回合外使用。"},{"k":"迅捷","v":"使用时不需要动作或行动点。"},{"k":"反制","v":"具有该词条的能力仅可在满足条件时使用，以此法使用时无需消耗动作。"},{"k":"AC","v":"[伤害吸收值]可以将一次伤害中1点以外的伤害吸收，每1点AC吸收1点伤害。"},{"k":"无色","v":"[卡牌颜色] 可以被任一颜色响应，无法响应除无色以外颜色的攻击。如无说明，一张牌的默认颜色为无色。地点牌均为无色牌。"},{"k":"万色/虹色","v":"[卡牌颜色]声明并作为三种基础颜色（红、蓝、绿）中的任一颜色进行攻击、响应、消耗、弃置，但它本身仍具有万色/虹色性质（万色=虹色）。"},{"k":"揭示","v":"[卡牌状态] 被揭示的牌直到离开手牌将一直以明牌状态展示。"},{"k":"调度X","v":"[动作] 将X张牌返回牌堆，然后补充X张牌。"},{"k":"占星X","v":"[动作] 查看牌堆顶的X张牌。"},{"k":"抹消","v":"[卡牌状态] 使用后从牌堆、手牌、弃牌堆中移除。"},{"k":"临时","v":"[属性或卡牌状态] 单位在本回合结束时消失。优先消耗临时的单位（对于卡牌而言，它的“消失”是弃置而非移除，移除为词条抹消）。"},{"k":"特殊的，当[临时][抹消]组合到一起赋予卡牌时，额外获得","v":"离开手牌时，移除该卡牌。"}],"servantAttrs":{"levels":["E","D","C","B","A","A+","A++"],"points":16,"attrs":[{"k":"str","n":"筋力","d":"伤害基准","v":[1,2,3,4,5,6,7]},{"k":"end","n":"耐久","d":"HP","v":[25,30,35,40,45,50,55]},{"k":"agi","n":"敏捷","d":"动作","v":[2,3,3,4,4,5,6]},{"k":"mag","n":"魔力","d":"MP上限","v":[2,3,3,4,4,5,6]},{"k":"luk","n":"幸运","d":"手牌上限","v":[5,6,6,7,7,8,9]}]},"usurperAttrs":{"levels":["E","D","C","B","A","A+","A++"],"attrs":[{"k":"str","n":"筋力","d":"伤害基准","v":[0,1,2,3,4,5,6],"max":5},{"k":"end","n":"耐久","d":"HP","v":[20,25,30,35,40,45,50],"max":4},{"k":"mag","n":"魔力","d":"MP上限","v":[1,2,3,4,5,6,7],"max":5},{"k":"act","n":"行动力","d":"手牌上限","v":[1,2,3,4,5,6,7],"max":4}]},"tactic":{"total":24,"min":6},"slotBase":{"martial":2,"spell":2,"item":2,"eye":0,"obsess":0,"nobleLv":0},"archSlots":{"武术家":[["add","martial",1],["add","spell",-1]],"法师":[["add","martial",-1],["add","spell",1]],"现代人":[["zero","spell"],["add","item",3]],"异化者":[["zero","martial"],["add","spell",3],["add","obsess",1]],"魔眼使":[["add","eye",2]],"地脉守护者":[["loseChoice"]],"封印执行者":[["zero","item"],["add","nobleLv",1]],"非法参战者":[["anyChoice",3]],"圣堂代行者":[],"人理救世者":[["add","martial",1],["add","spell",1],["add","item",1]],"伽蓝人偶师":[],"人造物":[]},"artSlots":{"1":[["add","martial",1],["add","spell",-1]],"3":[["add","martial",-1],["add","spell",1]],"5":[["zero","spell"],["add","item",3]],"7":[["zero","martial"],["add","spell",3],["add","obsess",1]],"9":[["add","eye",2]],"11":[["loseChoice"]],"13":[["zero","item"],["anyChoice",3]]},"unlockArch":["地脉守护者","封印执行者","非法参战者","圣堂代行者"]};if(typeof module!=="undefined"&&module.exports)module.exports=RULES;else r.SGRules=RULES;})(typeof self!=="undefined"?self:this);
+</script>
+<script>/* 圣杯杀·时缝之战 轮抓引擎（浏览器 / Node 通用，纯数据，无DOM）
+ * 状态全部是可JSON序列化的普通对象；所有动作都通过 act(state, seat, action) 进入。
+ */
+(function (root) {
+  const Parser = (typeof module !== 'undefined' && module.exports) ? require('./parser.js') : root.SGParser;
+  const RULES = (typeof module !== 'undefined' && module.exports) ? require('./rules.js') : root.SGRules;
+
+  // ---------- 随机数（可复现） ----------
+  function rngFrom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // 把rng状态存在state里，保证同一个state可复现
+  function rand(state) {
+    const r = rngFrom(state.rngSeed);
+    const v = r();
+    state.rngSeed = (state.rngSeed * 1664525 + 1013904223 + Math.floor(v * 1e9)) >>> 0;
+    return v;
+  }
+  function shuffle(state, arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rand(state) * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  const uid = (() => { let n = 0; return (p = 'c') => p + Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6); })();
+
+  // ---------- 素材库 ----------
+  function cardKey(c) { return (c.name + '|' + (c.character || '')).replace(/\s+/g, ''); }
+
+  /** 把解析出的条目合并进素材库（同名同角色视为同一张，保留已有的、补全缺失字段） */
+  function mergeLibrary(lib, entries) {
+    lib = lib || { cards: {} };
+    const byKey = {};
+    for (const id in lib.cards) byKey[cardKey(lib.cards[id])] = id;
+    let added = 0, merged = 0;
+    for (const e of entries) {
+      const k = cardKey(e);
+      if (byKey[k]) {
+        const c = lib.cards[byKey[k]];
+        if (!c.code && e.code) c.code = e.code;
+        if (!c.source && e.source) c.source = e.source;
+        if (!c.location && e.location) c.location = e.location;
+        c.hr = c.hr || e.hr;
+        c.pools = Array.from(new Set([...(c.pools || [c.pool]), e.pool]));
+        merged++;
+      } else {
+        const id = uid('c');
+        lib.cards[id] = { id, name: e.name, hr: !!e.hr, character: e.character || '', source: e.source || '', type: e.type || 'skill', code: e.code || '', location: e.location || '', pool: e.pool || 'dark', pools: [e.pool || 'dark'], body: e.body || '', kind: e.kind || Parser.detectKind(e.body), file: e.file || '' };
+        byKey[k] = id; added++;
+      }
+    }
+    return { lib, added, merged };
+  }
+
+  // ---------- 配包 ----------
+  /**
+   * 生成卡包：HR尽量平均（同v3.5“平均分配稀有度”），同一角色的条目尽量分散到不同包
+   * @param cards Array<card>   选中的轮抓池
+   * @param seats 座位数  packSize 每包条数（默认 floor(总数/座位)）
+   */
+  function buildPacks(state, cards, seats, packSize, balance = true) {
+    const size = packSize || Math.floor(cards.length / seats);
+    const need = size * seats;
+    let pool = shuffle(state, cards.slice());
+    const overflow = pool.length > need ? pool.slice(need) : [];
+    pool = pool.slice(0, need);
+    const packs = Array.from({ length: seats }, () => []);
+    if (balance) {
+      const hr = pool.filter(c => c.hr), nm = pool.filter(c => !c.hr);
+      // 角色分散：按角色排序后轮流发，HR和普通分别轮发
+      const deal = (list, startAt) => {
+        list.sort((a, b) => (a.character > b.character ? 1 : -1));
+        // 角色内部保持随机，角色之间也随机
+        const groups = {};
+        for (const c of list) (groups[c.character] = groups[c.character] || []).push(c);
+        const order = shuffle(state, Object.keys(groups));
+        const flat = [];
+        for (const k of order) flat.push(...shuffle(state, groups[k]));
+        let p = startAt;
+        for (const c of flat) {
+          let tries = 0;
+          while (packs[p % seats].length >= size && tries < seats) { p++; tries++; }
+          packs[p % seats].push(c); p++;
+        }
+        return p;
+      };
+      const p = deal(hr, 0);
+      deal(nm, p);
+    } else {
+      pool.forEach((c, i) => packs[i % seats].push(c));
+    }
+    packs.forEach(pk => shuffle(state, pk));
+    return { packs: packs.map(pk => pk.map(c => c.id)), overflow: overflow.map(c => c.id), size };
+  }
+
+  // ---------- 轮抓状态 ----------
+  const DEFAULTS = { seats: 7, picks: 10, keep: 7, packSize: 0, passMode: 'left', hrRule: true, timer: 0, balance: true };
+
+  function newDraft(opts) {
+    const cfg = Object.assign({}, DEFAULTS, opts.config || {});
+    const state = {
+      v: 1,
+      id: opts.id || uid('d'),
+      rngSeed: (opts.seed != null ? opts.seed : Math.floor(Math.random() * 2 ** 31)) >>> 0,
+      config: cfg,
+      phase: 'lobby', // lobby → drafting → keeping → building → done
+      cards: {},
+      seats: [],
+      packs: [],
+      holder: [], // holder[seat] = pack index
+      round: 0, pickNo: 0,
+      field: [], overflow: [],
+      log: [], events: [],
+      updatedAt: Date.now(),
+    };
+    for (const c of opts.cards) state.cards[c.id] = JSON.parse(JSON.stringify(c));
+    for (let i = 0; i < cfg.seats; i++) {
+      const s = (opts.seatsInit && opts.seatsInit[i]) || {};
+      state.seats.push(emptySeat(i, s.name || ('座位' + (i + 1)), s.bot != null ? s.bot : true));
+    }
+    return state;
+  }
+  function emptySeat(i, name, bot) {
+    return { idx: i, name, bot: !!bot, picks: [], selection: null, pending: null, lastHR: false, records: [], kept: null, build: null, style: 'balanced' };
+  }
+
+  function log(state, msg, data) {
+    state.log.push({ t: Date.now(), msg, ...(data || {}) });
+    if (state.log.length > 500) state.log.shift();
+  }
+
+  function start(state) {
+    if (state.phase !== 'lobby') throw new Error('轮抓已经开始');
+    const cards = Object.values(state.cards);
+    const cfg = state.config;
+    if (cards.length < cfg.seats * cfg.picks) throw new Error(`轮抓池只有${cards.length}条，至少需要 ${cfg.seats}×${cfg.picks}=${cfg.seats * cfg.picks} 条`);
+    const { packs, overflow, size } = buildPacks(state, cards, cfg.seats, cfg.packSize, cfg.balance);
+    if (size < cfg.picks) throw new Error(`每包只有${size}条，少于抓取轮数${cfg.picks}`);
+    state.config.packSize = size;
+    state.packs = packs;
+    state.overflow = overflow;
+    state.holder = state.seats.map((_, i) => i);
+    state.phase = 'drafting';
+    state.pickNo = 1;
+    state.pickStartedAt = Date.now();
+    log(state, `轮抓开始：${cfg.seats}人 × 每包${size}条，抓${cfg.picks}轮，保留${cfg.keep}项`);
+    botsAct(state);
+    return state;
+  }
+
+  function packOf(state, seat) { return state.packs[state.holder[seat]] || []; }
+
+  /** 当前这一抓中，该座位可以抓哪些（处理高稀有度限制） */
+  function legalPicks(state, seat) {
+    const s = state.seats[seat];
+    const pack = packOf(state, seat);
+    if (!state.config.hrRule || !s.lastHR) return pack.slice();
+    const nonHR = pack.filter(id => !state.cards[id].hr);
+    return nonHR.length ? nonHR : pack.slice(); // 包里全是高稀有时只能抓高稀有
+  }
+
+  function holdsHook(state, seat, hook) {
+    const s = state.seats[seat];
+    const ids = s.picks.concat(s.selection ? [s.selection] : []);
+    return ids.some(id => Parser.hookOf(state.cards[id]) === hook);
+  }
+
+  // 抓取后需要处理的[记录]
+  function computePending(state, seat) {
+    const s = state.seats[seat];
+    const rest = packOf(state, seat).filter(id => id !== s.selection);
+    const queue = [];
+    const picked = state.cards[s.selection];
+    if (Parser.hookOf(picked) === 'longArm' && rest.length) queue.push({ via: 'longArm', options: rest.slice() });
+    if (holdsHook(state, seat, 'yeTian')) {
+      const skills = rest.filter(id => state.cards[id].type !== 'noble');
+      if (skills.length) queue.push({ via: 'yeTian', options: skills, optional: true });
+    }
+    s.pending = queue.length ? queue : null;
+  }
+
+  function act(state, seat, action) {
+    const s = state.seats[seat];
+    if (!s) throw new Error('没有这个座位');
+    switch (action.type) {
+      case 'pick': {
+        if (state.phase !== 'drafting') throw new Error('现在不是抓取阶段');
+        if (s.selection) throw new Error('这一抓你已经选过了');
+        const legal = legalPicks(state, seat);
+        if (!legal.includes(action.card)) {
+          if (packOf(state, seat).includes(action.card)) throw new Error('上一抓拿了高稀有度，这一抓不能主动抓取高稀有度');
+          throw new Error('这张不在你当前的包里');
+        }
+        s.selection = action.card;
+        computePending(state, seat);
+        break;
+      }
+      case 'record': {
+        if (!s.pending || !s.pending.length) throw new Error('没有需要[记录]的项');
+        const p = s.pending[0];
+        if (action.card == null) {
+          if (!p.optional) throw new Error('长臂的记录必须选择一项');
+        } else {
+          if (!p.options.includes(action.card)) throw new Error('只能记录仍留在包内的项');
+          s.records.push({ card: action.card, via: p.via, pickNo: state.pickNo, snapshot: snap(state.cards[action.card]) });
+        }
+        s.pending.shift();
+        if (!s.pending.length) s.pending = null;
+        break;
+      }
+      case 'unpick': {
+        if (state.phase !== 'drafting' || !s.selection) break;
+        // 撤回本抓的选择（记录也撤回）
+        s.records = s.records.filter(r => r.pickNo !== state.pickNo);
+        s.selection = null; s.pending = null;
+        break;
+      }
+      case 'keep': {
+        if (state.phase !== 'keeping') throw new Error('现在不是保留阶段');
+        const ids = Array.from(new Set(action.cards || []));
+        if (ids.length !== Math.min(state.config.keep, s.picks.length)) throw new Error(`需要恰好保留${state.config.keep}项`);
+        if (!ids.every(id => s.picks.includes(id))) throw new Error('只能保留自己抓到的项');
+        s.kept = ids;
+        break;
+      }
+      case 'build': {
+        if (state.phase !== 'building' && state.phase !== 'done') throw new Error('现在不是建卡阶段');
+        if (state.phase === 'done' && !action.submit) state.phase = 'building';
+        s.build = Object.assign({}, s.build || {}, action.build || {});
+        s.build.submitted = !!action.submit;
+        if (action.submit) {
+          const won = state.seats.find((x, i) => i !== seat && x.build && x.build.submitted && x.build.clsWon && x.build.cls === s.build.cls);
+          if (won) { s.build.submitted = false; throw new Error(`${s.build.cls} 已经被 ${won.name} roll点拿走了，请换一个职介`); }
+          const err = validateBuild(state, seat, s.build);
+          if (err.length) { s.build.submitted = false; throw new Error(err.join('；')); }
+        }
+        break;
+      }
+      case 'noop': break;
+      case 'profile': {
+        // 人设资料（性别、背景等）随时可改，不影响提交状态
+        if (state.phase !== 'building' && state.phase !== 'done') throw new Error('现在不是建卡阶段');
+        const pf = {};
+        for (const k of PROFILE_KEYS) if (action.profile && action.profile[k] != null) pf[k] = String(action.profile[k]).slice(0, 4000);
+        s.build = Object.assign({}, s.build || {}, pf);
+        state.updatedAt = Date.now();
+        return state;
+      }
+      default: throw new Error('未知动作 ' + action.type);
+    }
+    state.updatedAt = Date.now();
+    advance(state);
+    return state;
+  }
+
+  const PROFILE_KEYS = ['gender', 'hw', 'origin', 'relic', 'align', 'persona', 'story', 'wish', 'notes'];
+  function snap(c) { return { name: c.name, character: c.character, type: c.type, hr: c.hr }; }
+
+  function seatReady(state, i) {
+    const s = state.seats[i];
+    if (state.phase === 'drafting') return !!s.selection && !s.pending;
+    if (state.phase === 'keeping') return !!s.kept;
+    if (state.phase === 'building') return !!(s.build && s.build.submitted);
+    return true;
+  }
+
+  function advance(state) {
+    let guard = 0;
+    while (guard++ < 200) {
+      botsAct(state);
+      if (!state.seats.every((_, i) => seatReady(state, i))) return;
+      if (state.phase === 'drafting') resolvePick(state);
+      else if (state.phase === 'keeping') finishKeeping(state);
+      else if (state.phase === 'building') {
+        resolveClasses(state);
+        botsAct(state);
+        resolveClasses(state);
+        if (state.seats.every((_, i) => seatReady(state, i))) { state.phase = 'done'; log(state, '所有人建卡完成'); }
+        return;
+      }
+      else return;
+    }
+  }
+
+  function resolvePick(state) {
+    const n = state.seats.length;
+    const picked = [];
+    state.seats.forEach((s, i) => {
+      const pk = packOf(state, i);
+      const at = pk.indexOf(s.selection);
+      pk.splice(at, 1);
+      s.picks.push(s.selection);
+      s.lastHR = !!state.cards[s.selection].hr;
+      picked.push({ seat: i, card: s.selection, pickNo: state.pickNo });
+      s.selection = null; s.pending = null;
+    });
+    state.events.push({ type: 'pickResolved', pickNo: state.pickNo, picked });
+    log(state, `第${state.pickNo}抓完成`);
+    if (state.pickNo >= state.config.picks) {
+      state.phase = 'keeping';
+      log(state, `轮抓结束，进入保留阶段（10选${state.config.keep}）`);
+      return;
+    }
+    // 传包
+    const dir = state.config.passMode === 'alternate' ? (state.pickNo % 2 === 1 ? 1 : -1) : (state.config.passMode === 'right' ? -1 : 1);
+    const next = new Array(n);
+    for (let i = 0; i < n; i++) next[(i + dir + n) % n] = state.holder[i];
+    state.holder = next;
+    state.pickNo++;
+    state.pickStartedAt = Date.now();
+  }
+
+  function finishKeeping(state) {
+    const field = [];
+    for (const s of state.seats) for (const id of s.picks) if (!s.kept.includes(id)) field.push(id);
+    for (const pk of state.packs) field.push(...pk);
+    field.push(...state.overflow);
+    state.field = field;
+    // 无主的魔导书：被丢入场内时，夜天之书的持有者获得效果
+    const grimoire = field.find(id => Parser.hookOf(state.cards[id]) === 'grimoire');
+    if (grimoire) {
+      state.seats.forEach(s => {
+        if (s.kept.some(id => Parser.hookOf(state.cards[id]) === 'yeTian')) {
+          s.grimoireBonus = true;
+          log(state, `【无主的魔导书】被丢入场内，${s.name}（夜天之书持有者）获得其效果`);
+        }
+      });
+    }
+    // [记录]只有最终保留夜天之书时生效（长臂的记录按保留长臂判断）
+    state.seats.forEach(s => {
+      const keepY = s.kept.some(id => Parser.hookOf(state.cards[id]) === 'yeTian');
+      const keepL = s.kept.some(id => Parser.hookOf(state.cards[id]) === 'longArm');
+      s.records.forEach(r => { r.active = r.via === 'yeTian' ? keepY : keepL; });
+    });
+    state.phase = 'building';
+    log(state, `保留完成，${field.length}项丢入场内；进入建卡阶段`);
+  }
+
+  // ---------- 建卡 ----------
+  function attrCost(levelIdx) { return levelIdx; } // E=0 → 每升一级1点
+  function servantPoints(build) { return RULES.servantAttrs.points + (build && build.cls === 'Saber' ? 2 : 0); }
+  function validateBuild(state, seat, b) {
+    const err = [];
+    if (!b.cls) err.push('未选择职介');
+    const a = b.attrs || {};
+    const used = RULES.servantAttrs.attrs.reduce((t, x) => t + attrCost(a[x.k] || 0), 0);
+    const pts = servantPoints(b);
+    if (used !== pts) err.push(`属性点需要恰好用完（${used}/${pts}）`);
+    const t = b.tactic || {};
+    const tot = (t.r || 0) + (t.g || 0) + (t.b || 0);
+    if (tot !== RULES.tactic.total) err.push(`战术分布需要正好${RULES.tactic.total}张（当前${tot}）`);
+    if ((t.r || 0) < 6 || (t.g || 0) < 6 || (t.b || 0) < 6) err.push('每种色卡至少6张');
+    if (b.cls === 'Berserker' && !b.berserkColor) err.push('Berserker需要选择【狂化】的颜色');
+    if (b.cls === 'Caster' && !b.casterOpt) err.push('Caster需要选择【阵地作成】的选项');
+    const kept = (state.seats[seat].kept || []).map(id => state.cards[id]);
+    if (!b.trueName) err.push('未选择真名');
+    else if (!kept.some(c => c.character === b.trueName)) err.push('真名必须来自你保留能力的出处');
+    return err;
+  }
+  // 职介冲突roll点：同职介的人各roll 1d100，最高者保留
+  function resolveClasses(state) {
+    const by = {};
+    state.seats.forEach((s, i) => { if (s.build && s.build.submitted && s.build.cls) (by[s.build.cls] = by[s.build.cls] || []).push(i); });
+    for (const cls in by) {
+      const who = by[cls];
+      if (who.length < 2) continue;
+      const rolls = who.map(i => ({ i, r: 1 + Math.floor(rand(state) * 100) }));
+      rolls.sort((a, b) => b.r - a.r);
+      while (rolls.length > 1 && rolls[0].r === rolls[1].r) rolls.forEach(x => x.r = 1 + Math.floor(rand(state) * 100)), rolls.sort((a, b) => b.r - a.r);
+      const txt = rolls.map(x => `${state.seats[x.i].name} ${x.r}`).join('，');
+      log(state, `职介冲突 ${cls}：${txt} → ${state.seats[rolls[0].i].name} 获得`);
+      state.seats[rolls[0].i].build.clsWon = true;
+      for (const x of rolls.slice(1)) {
+        const s = state.seats[x.i];
+        s.build.submitted = false;
+        s.build.clsLost = cls;
+        s.build.cls = '';
+      }
+      state.events.push({ type: 'classRoll', cls, rolls });
+    }
+  }
+
+  // ---------- AI ----------
+  const BOT_STYLES = { balanced: '均衡', hr: '高稀有优先', combo: '同角色联动', random: '随机' };
+  function scoreCard(state, seat, id) {
+    const s = state.seats[seat];
+    const c = state.cards[id];
+    const mine = s.picks.map(x => state.cards[x]);
+    const sameChar = mine.filter(x => x.character && x.character === c.character).length;
+    const nobles = mine.filter(x => x.type === 'noble').length;
+    const left = state.config.picks - s.picks.length;
+    let v = 1;
+    const st = s.style || 'balanced';
+    if (st === 'random') return rand(state);
+    v += c.hr ? (st === 'hr' ? 5 : 3) : 0;
+    v += sameChar * (st === 'combo' ? 2.5 : 1.2);
+    if (c.type === 'noble' && nobles < 2) v += 1.5 + (left <= 3 ? 2 : 0);
+    if (c.type === 'noble' && nobles >= 4) v -= 2;
+    // 关键词偏好：被动和卡牌比较稳定
+    if (/\[被动\]/.test(c.body)) v += 0.4;
+    // 轮抓钩子
+    const hook = Parser.hookOf(c);
+    if (hook === 'yeTian') v += 2;
+    if (hook === 'grimoire') v -= 0.5;
+    // 依赖特定职介/难用
+    if (/仅轮抓中生效/.test(c.body)) v += 0.5;
+    return v + rand(state) * 1.6;
+  }
+  function botPick(state, seat) {
+    const legal = legalPicks(state, seat);
+    let best = null, bv = -1e9;
+    for (const id of legal) { const v = scoreCard(state, seat, id); if (v > bv) { bv = v; best = id; } }
+    return best;
+  }
+  function botKeep(state, seat) {
+    const s = state.seats[seat];
+    const scored = s.picks.map(id => {
+      const c = state.cards[id];
+      const same = s.picks.filter(x => state.cards[x].character === c.character).length;
+      return { id, v: (c.hr ? 3 : 0) + same + (Parser.hookOf(c) === 'yeTian' ? 5 : 0) + rand(state) };
+    }).sort((a, b) => b.v - a.v);
+    let keep = scored.slice(0, state.config.keep).map(x => x.id);
+    // 至少保留1个宝具
+    if (!keep.some(id => state.cards[id].type === 'noble')) {
+      const n = scored.find(x => state.cards[x.id].type === 'noble');
+      if (n) keep[keep.length - 1] = n.id;
+    }
+    return keep;
+  }
+  function botBuild(state, seat) {
+    const s = state.seats[seat];
+    const taken = new Set(state.seats.filter(x => x.build && x.build.submitted).map(x => x.build.cls));
+    const classes = RULES.classes.map(c => c.id).filter(c => !taken.has(c) && c !== (s.build && s.build.clsLost));
+    const cls = classes[Math.floor(rand(state) * classes.length)];
+    const attrs = { str: 0, end: 0, agi: 0, mag: 0, luk: 0 };
+    let pts = servantPoints({ cls });
+    const keys = Object.keys(attrs);
+    while (pts > 0) { const k = keys[Math.floor(rand(state) * keys.length)]; if (attrs[k] < 6) { attrs[k]++; pts--; } }
+    const r = 6 + Math.floor(rand(state) * 7), g = 6 + Math.floor(rand(state) * (13 - (r - 6)));
+    const kept = s.kept.map(id => state.cards[id]);
+    const chars = {}; kept.forEach(c => chars[c.character] = (chars[c.character] || 0) + 1);
+    const trueName = Object.keys(chars).sort((a, b) => chars[b] - chars[a])[0];
+    return { cls, attrs, tactic: { r, g, b: 24 - r - g }, trueName, berserkColor: cls === 'Berserker' ? 'r' : '', casterOpt: cls === 'Caster' ? '2' : '', submitted: true, bot: true };
+  }
+
+  function botsAct(state) {
+    state.seats.forEach((s, i) => {
+      if (!s.bot) return;
+      if (state.phase === 'drafting') {
+        if (!s.selection) { s.selection = botPick(state, i); computePending(state, i); }
+        while (s.pending && s.pending.length) {
+          const p = s.pending[0];
+          // AI记录：优先记录高稀有
+          const opts = p.options.slice().sort((a, b) => (state.cards[b].hr ? 1 : 0) - (state.cards[a].hr ? 1 : 0));
+          s.records.push({ card: opts[0], via: p.via, pickNo: state.pickNo, snapshot: snap(state.cards[opts[0]]) });
+          s.pending.shift();
+        }
+        s.pending = null;
+      } else if (state.phase === 'keeping') {
+        if (!s.kept) s.kept = botKeep(state, i);
+      } else if (state.phase === 'building') {
+        if (!s.build || !s.build.submitted) s.build = botBuild(state, i);
+      }
+    });
+  }
+
+  /** 超时：把没操作的真人座位交给AI代抓这一手 */
+  function autoForSeat(state, seat) {
+    const s = state.seats[seat];
+    if (state.phase === 'drafting') {
+      if (!s.selection) { s.selection = botPick(state, seat); computePending(state, seat); }
+      while (s.pending && s.pending.length) { const p = s.pending.shift(); if (!p.optional) s.records.push({ card: p.options[0], via: p.via, pickNo: state.pickNo, snapshot: snap(state.cards[p.options[0]]) }); }
+      s.pending = null;
+      log(state, `${s.name} 超时，由AI代抓`);
+    } else if (state.phase === 'keeping' && !s.kept) { s.kept = botKeep(state, seat); log(state, `${s.name} 超时，由AI代为保留`); }
+    advance(state);
+  }
+
+  // ---------- 视图（联机时按身份裁剪信息） ----------
+  function viewFor(state, seat, isGM) {
+    if (isGM) return state;
+    const v = JSON.parse(JSON.stringify(state));
+    const showAll = state.phase === 'done';
+    v.seats = v.seats.map((s, i) => {
+      if (i === seat || showAll) return s;
+      return { idx: s.idx, name: s.name, bot: s.bot, style: s.style, pickCount: s.picks.length, picked: !!s.selection, ready: seatReady(state, i), keptDone: !!s.kept, built: !!(s.build && s.build.submitted), cls: s.build && s.build.submitted ? s.build.cls : '' };
+    });
+    // 只能看到自己手里的包
+    v.packs = v.packs.map((pk, i) => (seat != null && state.holder[seat] === i) ? pk : pk.length);
+    if (state.phase !== 'done' && state.phase !== 'building') v.field = state.field.length;
+    // 卡牌正文：只给自己能看到的（当前包+自己的+场内），避免抓包看到别人的
+    if (!showAll) {
+      const vis = new Set();
+      if (seat != null) {
+        const me = state.seats[seat];
+        packOf(state, seat).forEach(x => vis.add(x));
+        me.picks.forEach(x => vis.add(x));
+        me.records.forEach(r => vis.add(r.card));
+      }
+      if (state.phase === 'building') state.field.forEach(x => vis.add(x));
+      const cards = {};
+      for (const id in v.cards) if (vis.has(id)) cards[id] = v.cards[id];
+      v.cards = cards;
+      v.poolSize = Object.keys(state.cards).length;
+    }
+    v.events = state.events.slice(-3).map(e => e.type === 'pickResolved' ? { type: e.type, pickNo: e.pickNo } : e);
+    v.overflow = state.overflow.length;
+    v.rngSeed = 0;
+    return v;
+  }
+
+  // ---------- 导出 ----------
+  const COLOR = { r: '红', g: '绿', b: '蓝' };
+  // 职阶技能的标签：【名】[职阶][被动] + 正文
+  function splitTags(text) {
+    const first = (text || '').split('\n')[0];
+    const m = first.match(/^((?:\[[^\]\n]{1,12}\])+)\s*(.*)$/);
+    const rest = (text || '').split('\n').slice(1);
+    if (m) return { tags: m[1], body: [m[2], ...rest].filter((x, i) => i > 0 || x).join('\n') };
+    return { tags: '', body: text || '' };
+  }
+  /** 幻身卡结构化数据（页面预览和txt导出共用） */
+  function servantSheet(state, seat) {
+    const s = state.seats[seat];
+    const b = s.build || {};
+    const L = RULES.servantAttrs.levels;
+    const A = b.attrs || {};
+    const cls = RULES.classes.find(c => c.id === b.cls);
+    const t = b.tactic || {};
+    const kept = (s.kept || []).map(id => state.cards[id]).filter(Boolean);
+    const clsAbil = cls ? cls.abilities.map(a => {
+      const st = splitTags(a.text);
+      let body = st.body;
+      if (b.cls === 'Berserker' && a.name === '狂化' && b.berserkColor) body += `\n（选择：${COLOR[b.berserkColor]}）`;
+      if (b.cls === 'Caster' && a.name === '阵地作成' && b.casterOpt) body += `\n（选择：选项${b.casterOpt === '1' ? '①' : '②'}）`;
+      return { name: a.name, tags: '[职阶]' + st.tags, body };
+    }) : [];
+    const extra = [];
+    const act = (s.records || []).filter(r => r.active !== false);
+    if (act.length) extra.push('[记录]：' + act.map(r => r.snapshot.name).join('、'));
+    if (s.grimoireBonus) extra.push('【无主的魔导书】场内效果：[自由]每局游戏限一次，无需满足条件且无需支付消耗，使用一项曾记录过名称的技能/连携技能。');
+    if (b.notes) extra.push('备注：' + b.notes);
+    return {
+      kind: 'servant', player: s.name,
+      title: b.trueName || '',
+      info: [['职阶', b.cls ? b.cls : ''], ['性别', b.gender], ['身高·体重', b.hw], ['地域·出处', b.origin], ['圣遗物', b.relic], ['阵营', b.align]],
+      long: [['人设', b.persona], ['背景', b.story], ['愿望', b.wish]],
+      attrs: RULES.servantAttrs.attrs.map(x => [x.n, L[A[x.k] || 0], { str: '伤害', end: 'HP', agi: '动作', mag: 'MP', luk: '手牌上限' }[x.k], x.v[A[x.k] || 0]]),
+      tactic: { r: t.r || 0, b: t.b || 0, g: t.g || 0 },
+      sections: [
+        { title: '职阶技能', items: clsAbil },
+        { title: '固有技能', items: kept.filter(c => c.type !== 'noble').map(c => ({ name: c.name, tags: '', body: c.body })) },
+        { title: '宝具', items: kept.filter(c => c.type === 'noble').map(c => ({ name: c.name, tags: '', body: c.body })) },
+      ],
+      extra,
+    };
+  }
+  const v = x => (x == null ? '' : String(x));
+  /** 按「幻身卡模板」导出txt */
+  function servantText(m) {
+    const o = [];
+    o.push('（卡图）');
+    o.push(m.title ? m.title : '（真名）');
+    for (const [k, x] of m.info) o.push(`${k}：${v(x)}`);
+    for (const [k, x] of m.long) o.push(`${k}：${v(x)}`);
+    o.push('属性：');
+    for (const [n, lv, dn, val] of m.attrs) o.push(`${n}：${lv}\t\t${dn}：${val}`);
+    o.push('');
+    o.push(`战术分布：\t红${m.tactic.r}   蓝${m.tactic.b}\t 绿${m.tactic.g}`);
+    o.push('');
+    o.push('技能：');
+    o.push('');
+    const [clsSec, skillSec, nobleSec] = m.sections;
+    o.push('职阶技能：');
+    for (const it of clsSec.items) { o.push(`【${it.name}】${it.tags}`); o.push(it.body); o.push(''); }
+    if (!clsSec.items.length) { o.push('【】[职阶][被动]'); o.push(''); o.push('【】[职阶][被动]'); o.push(''); }
+    o.push('固有技能：');
+    o.push('');
+    for (const it of skillSec.items) { o.push(`【${it.name}】`); o.push(it.body); o.push(''); }
+    o.push('宝具：');
+    for (const it of nobleSec.items) { o.push(`【${it.name}】`); o.push(it.body); o.push(''); }
+    if (m.extra.length) { o.push('其他：'); o.push(...m.extra); }
+    return o.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+  }
+  function exportServant(state, seat) { return servantText(servantSheet(state, seat)); }
+
+  /** 篡者卡结构化数据 */
+  const U_SLOT = { martial: '武术', spell: '魔术', item: '礼装', eye: '魔眼', obsess: '执念', nobleLv: '宝具级能力' };
+  function usurperSheet(u, slots) {
+    const L = RULES.servantAttrs.levels;
+    const A = u.attrs || {};
+    const arch = u.arch === '人造物' && (u.artPick || []).length ? `人造物（${u.artPick.map(n => RULES.artificial[n - 1].replace(/。$/, '')).join(' + ')}）` : u.arch;
+    const sections = Object.keys(U_SLOT).filter(k => slots[k] > 0 || ['martial', 'spell', 'item'].includes(k)).map(k => ({
+      title: U_SLOT[k],
+      items: Array.from({ length: slots[k] || 0 }, (_, i) => parseAbil(u.abil && u.abil[k + i])),
+    }));
+    return {
+      kind: 'usurper', title: u.title || '',
+      info: [['姓名', u.name], ['性别', u.gender], ['身高·体重', u.hw], ['阵营', u.align]],
+      long: [['人设', u.persona], ['背景', u.story], ['愿望', u.wish]],
+      attrs: RULES.usurperAttrs.attrs.map(x => [x.n, L[A[x.k] || 0], { str: '伤害', end: 'HP', mag: 'MP', act: '手牌上限' }[x.k], x.v[A[x.k] || 0]]),
+      arch, style: u.styleText || '',
+      sections, extra: [],
+    };
+  }
+  // 篡者能力输入框：首行若是【名】…则拆开
+  function parseAbil(t) {
+    t = (t || '').trim();
+    if (!t) return { name: '', tags: '', body: '' };
+    const m = t.match(/^【([^】]*)】([^\n]*)\n?([\s\S]*)$/);
+    if (m) return { name: m[1], tags: m[2], body: m[3] };
+    return { name: '', tags: '', body: t };
+  }
+  function usurperText(m) {
+    const o = ['（卡图）', m.title ? m.title : '（称谓）'];
+    for (const [k, x] of m.info) o.push(`${k}：${v(x)}`);
+    for (const [k, x] of m.long) o.push(`${k}：${v(x)}`);
+    o.push('属性：');
+    for (const [n, lv, dn, val] of m.attrs) o.push(`${n}：${lv}\t\t${dn}：${val}`);
+    o.push(`御主范型：${v(m.arch)}`);
+    o.push(`战术风格：${v(m.style)}`);
+    o.push('技能：');
+    for (const sec of m.sections) {
+      o.push(`${sec.title}：`);
+      if (!sec.items.length) { o.push('【】'); o.push(''); }
+      for (const it of sec.items) { o.push(`【${it.name}】${it.tags}`); o.push(it.body); o.push(''); }
+    }
+    return o.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+  }
+  function exportField(state) {
+    return state.field.map(id => { const c = state.cards[id]; return `【${c.name}】${c.hr ? '{高稀有度}' : ''}——${c.character}${c.source ? '（' + c.source + '）' : ''}\n${c.body}`; }).join('\n\n');
+  }
+
+  const api = { rngFrom, mergeLibrary, buildPacks, newDraft, start, act, legalPicks, packOf, autoForSeat, viewFor, seatReady, exportServant, PROFILE_KEYS, servantSheet, servantText, usurperSheet, usurperText, exportField, validateBuild, servantPoints, BOT_STYLES, DEFAULTS, cardKey, uid, RULES, Parser };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.SGEngine = api;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>/* 圣杯杀·时缝之战 轮抓系统 前端 */
+(function () {
+  const E = SGEngine, P = SGParser, R = SGRules;
+  const $ = s => document.querySelector(s);
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('sg.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('sg.' + k, JSON.stringify(v)); } catch (e) { /* 存储不可用时只在内存里 */ } },
+    del(k) { try { localStorage.removeItem('sg.' + k); } catch (e) { /* */ } },
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SEED = (() => { try { return JSON.parse(document.getElementById('seed-library').textContent); } catch (e) { return { cards: {} }; } })();
+
+  // ---------------- 状态 ----------------
+  const S = {
+    tab: LS.get('tab', 'draft'),
+    server: false,           // 是否由联机服务器提供页面
+    gmKey: LS.get('gmKey', ''),
+    lib: LS.get('lib', null) || JSON.parse(JSON.stringify(SEED)),
+    draft: LS.get('solo', null),      // 单机轮抓状态
+    online: LS.get('online', null),   // {room, token, seat} 或 {room, gm:true}
+    view: null,                        // 联机视图
+    es: null,
+    sel: null, keepSel: [], peek: false,
+    setup: LS.get('setup', null),
+    libQ: '', libPool: 'all', libType: 'all', libOpen: {},
+    importDraft: null,
+    buildDraft: LS.get('buildDraft', {}),
+    usurper: LS.get('usurper', { name: '', arch: '武术家', attrs: { str: 1, end: 1, mag: 1, act: 1 }, style: 'r', choice: {}, abil: {}, artPick: [], artRoll: [] }),
+  };
+  function defaultSetup() {
+    return {
+      config: Object.assign({}, E.DEFAULTS),
+      seats: Array.from({ length: 7 }, (_, i) => ({ name: i === 0 ? '我' : 'AI·' + '甲乙丙丁戊己庚辛'[i - 1], bot: i !== 0, style: ['balanced', 'hr', 'combo', 'balanced', 'random', 'hr', 'combo', 'balanced'][i] })),
+      include: { dark: true, open: true, loc: false },
+      exclude: {}, // cardId → true
+      name: '',
+    };
+  }
+  if (!S.setup) S.setup = defaultSetup();
+  const saveLib = () => { LS.set('lib', S.lib); if (S.server && S.gmKey) api('/api/library', { key: S.gmKey, library: S.lib }).catch(e => toast(e.message, 1)); };
+  const saveSolo = () => LS.set('solo', S.draft);
+
+  const isOnline = () => !!(S.online && S.online.room);
+  const cur = () => isOnline() ? S.view : S.draft;
+  const mySeat = () => isOnline() ? (S.online.seat != null ? S.online.seat : null) : 0;
+  const amGM = () => isOnline() ? !!S.online.gm : true;
+
+  // ---------------- 网络 ----------------
+  async function api(url, data) {
+    const r = await fetch(url, data ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {});
+    const j = await r.json().catch(() => ({ error: '服务器无响应' }));
+    if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
+  function connect() {
+    if (S.es) { S.es.close(); S.es = null; }
+    if (!isOnline()) return;
+    const o = S.online;
+    const q = o.gm ? `key=${encodeURIComponent(S.gmKey)}` : `token=${encodeURIComponent(o.token)}`;
+    const es = new EventSource(`/api/room/events?room=${encodeURIComponent(o.room)}&${q}`);
+    S.es = es;
+    es.onmessage = ev => {
+      const v = JSON.parse(ev.data);
+      const prev = S.view;
+      S.view = v;
+      S.clockSkew = v.serverNow - Date.now();
+      if (prev && prev.pickNo !== v.pickNo) S.sel = null;
+      if (prev && prev.phase !== v.phase) onPhaseChange(v.phase);
+      S.connected = true;
+      render();
+    };
+    es.onerror = () => { S.connected = false; renderTop(); };
+  }
+  async function dispatch(action) {
+    try {
+      if (isOnline()) {
+        const o = S.online;
+        await api('/api/room/act', o.gm ? { room: o.room, key: S.gmKey, action } : { room: o.room, token: o.token, action });
+      } else {
+        const before = S.draft.phase, pk = S.draft.pickNo;
+        E.act(S.draft, 0, action);
+        saveSolo();
+        if (S.draft.pickNo !== pk) { S.sel = null; }
+        if (S.draft.phase !== before) onPhaseChange(S.draft.phase);
+        render();
+      }
+      return true;
+    } catch (e) { toast(e.message, 1); return false; }
+  }
+  function onPhaseChange(ph) {
+    S.sel = null; S.keepSel = [];
+    if (ph === 'keeping') toast('轮抓结束！从10项里保留7项');
+    if (ph === 'building' || ph === 'done') { S.tab = 'build'; LS.set('tab', 'build'); }
+  }
+
+  // ---------------- 渲染工具 ----------------
+  function colorCls(t) {
+    if (/万色|虹色|双色|三色/.test(t)) return 'c-rainbow';
+    const m = t.match(/^(红|蓝|绿|黑|白|黄)色?$/);
+    if (!m) return '';
+    return { 红: 'c-red', 蓝: 'c-blue', 绿: 'c-green', 黑: 'c-black', 白: 'c-white', 黄: 'c-yellow' }[m[1]];
+  }
+  function fmtBody(b) {
+    let h = esc(b);
+    h = h.replace(/[\[【]([^\]】\n]{1,14})[\]】]/g, (all, t) => {
+      const cc = colorCls(t.trim());
+      if (cc) return `<span class="${cc}">${all}</span>`;
+      if (all[0] === '[') return `<span class="kw">${all}</span>`;
+      return all;
+    });
+    h = h.replace(/&lt;([^&\n]{1,24})&gt;/g, '<span class="cost">&lt;$1&gt;</span>');
+    return h;
+  }
+  const CN = '零一二三四五六七八九十';
+  function cn(n) { n = +n; if (n <= 10) return CN[n]; if (n < 20) return '十' + (n % 10 ? CN[n % 10] : ''); return CN[Math.floor(n / 10)] + '十' + (n % 10 ? CN[n % 10] : ''); }
+  const EDGE = { 红: 'var(--red)', 蓝: 'var(--blue)', 绿: 'var(--green)', 黑: '#1d1a1a', 白: '#fbf8f2', 黄: 'var(--yellow)' };
+  // 只有[卡牌X]类能力才有“牌色”，取首行里的颜色标记
+  function cardColor(c) {
+    const head = (c.body || '').split('\n').slice(0, 2).join(' ');
+    if (!/\[卡牌\d*\]/.test(head)) return '';
+    const m = head.match(/[\[【](红蓝双色|红绿双色|蓝绿双色|万色|虹色|红色|蓝色|绿色|黑色|白色|黄色|无色|颜色不明)[\]】]/);
+    if (!m) return 'repeating-linear-gradient(45deg,#cfc6b6 0 3px,transparent 3px 6px)';
+    const t = m[1];
+    if (/万色|虹色/.test(t)) return 'linear-gradient(180deg,var(--red),var(--green),var(--blue))';
+    if (/双色/.test(t)) return `linear-gradient(180deg,${EDGE[t[0]]} 50%,${EDGE[t[1]]} 50%)`;
+    if (EDGE[t[0]]) return EDGE[t[0]];
+    return 'repeating-linear-gradient(45deg,#cfc6b6 0 3px,transparent 3px 6px)';
+  }
+  function cardHTML(c, o = {}) {
+    if (!c) return '';
+    const variant = o.full ? 'full' : o.lib ? 'lib' : 'mini';
+    const cls = ['card', variant, c.hr ? 'hrc' : '', o.sel ? 'sel' : '', o.illegal ? 'illegal' : ''].join(' ');
+    const cc = cardColor(c);
+    const type = c.type === 'noble' ? '宝具' : '技能';
+    const kinds = (c.kind || []).join(' ');
+    const meta = [o.showPool ? (c.pool === 'open' ? '明池' : '暗池') : '', c.location ? '大奖·' + c.location : '', o.showPool && c.code ? c.code : ''].filter(Boolean).join(' ');
+    const who = `${esc(c.character)}${c.source && variant !== 'mini' ? '（' + esc(c.source) + '）' : ''}`;
+    let inner = `<div class="edge" style="--cc:${cc || 'transparent'}"></div>
+      ${o.check ? '<div class="chk">✓</div>' : ''}
+      <div class="ct"><span>${type}</span>${c.hr ? '<span class="star">★ 高稀有</span>' : ''}</div>`;
+    if (variant === 'mini') inner += `<div class="nm">${esc(c.name)}</div><div class="who">${who}</div><div class="ex">${fmtBody(c.body)}</div><div class="foot">${esc(kinds) || '&nbsp;'}</div>${o.illegal ? '<div class="lock">这一抓不能拿★</div>' : ''}`;
+    else if (variant === 'lib') inner += `<div class="nm">${esc(c.name)}</div><div class="who">${who}</div><div class="body">${fmtBody(c.body)}</div>${meta ? `<div class="foot">${esc(meta)}</div>` : ''}`;
+    else inner += `<div class="nm">【${esc(c.name)}】</div><div class="who">${who}</div>${kinds || meta ? `<div class="tags">${esc([kinds, meta].filter(Boolean).join('　'))}</div>` : ''}<div class="body">${fmtBody(c.body)}</div>`;
+    return `<div class="${cls}" ${o.act ? `data-a="${o.act}" data-id="${c.id}"` : ''} ${o.illegal ? 'aria-disabled="true"' : ''}>${inner}</div>`;
+  }
+  function toast(msg, err) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (err ? ' e' : '');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), err ? 4200 : 2400);
+  }
+  function modal(html, onMount) {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal">${html}</div>`;
+    bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-close]')) bg.remove(); });
+    document.body.appendChild(bg);
+    if (onMount) onMount(bg);
+    return bg;
+  }
+  function ask(msg, opts = {}) {
+    return new Promise(ok => {
+      const bg = modal(`<h2>${esc(opts.title || '确认')}</h2><div style="margin:8px 0 14px;white-space:pre-wrap">${esc(msg)}</div>
+        ${opts.input != null ? `<input type="text" id="askIn" value="${esc(opts.input)}" style="width:100%;margin-bottom:14px">` : ''}
+        <div class="row"><span class="sp"></span><button class="btn" id="askNo">取消</button><button class="btn ${opts.danger ? 'danger' : 'pri'}" id="askYes">${esc(opts.yes || '确定')}</button></div>`);
+      const inp = bg.querySelector('#askIn');
+      const done = v => { bg.remove(); ok(v); };
+      bg.querySelector('#askNo').onclick = () => done(opts.input != null ? null : false);
+      bg.querySelector('#askYes').onclick = () => done(opts.input != null ? inp.value : true);
+      bg.addEventListener('click', e => { if (e.target === bg) done(opts.input != null ? null : false); });
+      if (inp) { inp.focus(); inp.select(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value); }); }
+    });
+  }
+  function exportText(name, text) {
+    const bg = modal(`<div class="row"><h2>${esc(name)}</h2><span class="sp"></span><button class="btn" id="exCopy">复制</button><button class="btn" id="exDl">下载文件</button><button class="btn" data-close>关闭</button></div>
+      <textarea style="min-height:60vh;margin-top:10px" readonly>${esc(text)}</textarea>
+      <div class="small dim" style="margin-top:6px">在Claude里打开时下载可能被拦截，用「复制」即可。</div>`);
+    bg.querySelector('#exCopy').onclick = () => copy(text);
+    bg.querySelector('#exDl').onclick = () => download(name, text, /\.json$/.test(name) ? 'application/json' : 'text/plain');
+  }
+  function download(name, text, type = 'text/plain') {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('已复制'); }
+    catch (e) { modal(`<h2>复制下面的内容</h2><textarea style="min-height:360px">${esc(text)}</textarea><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn" data-close>关闭</button></div>`); }
+  }
+
+  // ---------------- 顶栏 ----------------
+  const TABS = [['lib', '素材库'], ['draft', '轮抓'], ['build', '幻身建卡'], ['usurper', '篡者建卡'], ['online', '联机']];
+  function renderTop() {
+    const d = cur();
+    const ph = d ? { lobby: '等待开始', drafting: `第 ${d.pickNo}/${d.config.picks} 抓`, keeping: '保留阶段', building: '建卡阶段', done: '已完成' }[d.phase] : '';
+    $('#top').innerHTML = `
+      <div class="brand"><b>时缝之战 · 轮抓</b><span>圣杯杀</span></div>
+      <nav class="tabs">${TABS.map(([k, n]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-a="tab" data-k="${k}">${n}</button>`).join('')}</nav>
+      <div class="conn ${isOnline() && S.connected ? 'on' : ''}"><i></i>${isOnline() ? `联机 · 房间 ${esc(S.online.room)}${S.online.gm ? ' · GM' : ''}` : (S.server ? '单机（服务器可用）' : '单机模式')}${ph ? ' · ' + ph : ''}</div>`;
+  }
+
+  function render() {
+    renderTop();
+    const fn = { lib: renderLib, draft: renderDraft, build: renderBuild, usurper: renderUsurper, online: renderOnline }[S.tab] || renderDraft;
+    const scroll = window.scrollY;
+    const ae = document.activeElement;
+    const keep = ae && ae.dataset && ae.dataset.on && /INPUT|TEXTAREA/.test(ae.tagName) ? { on: ae.dataset.on, k: ae.dataset.k || '', i: ae.dataset.i || '', s: ae.selectionStart, e: ae.selectionEnd } : null;
+    $('#main').innerHTML = fn();
+    window.scrollTo(0, scroll);
+    if (keep) {
+      const el = [...document.querySelectorAll(`[data-on="${keep.on}"]`)].find(x => (x.dataset.k || '') === keep.k && (x.dataset.i || '') === keep.i);
+      if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch (e) { /* */ } }
+    }
+    tickTimers();
+  }
+
+  // ---------------- 素材库 ----------------
+  function libCards() { return Object.values(S.lib.cards); }
+  function renderLib() {
+    const all = libCards();
+    const q = S.libQ.trim();
+    const f = all.filter(c => (S.libPool === 'all' || (S.libPool === 'loc' ? c.location : (!c.location && (c.pools || [c.pool]).includes(S.libPool))))
+      && (S.libType === 'all' || (S.libType === 'hr' ? c.hr : c.type === S.libType))
+      && (!q || (c.name + c.character + c.source + c.body + c.code).includes(q)));
+    const groups = {};
+    f.forEach(c => { const k = c.location ? '地点大奖' : (c.character || '（未标注角色）'); (groups[k] = groups[k] || []).push(c); });
+    const names = Object.keys(groups).sort((a, b) => a === '地点大奖' ? 1 : b === '地点大奖' ? -1 : groups[b].length - groups[a].length);
+    const cnt = (fn) => all.filter(fn).length;
+    return `
+      <div class="row" style="margin-bottom:6px"><h2>素材库</h2><span class="sp"></span>
+        <button class="btn pri" data-a="importOpen">导入素材</button>
+        <button class="btn" data-a="libExport">导出JSON</button>
+        <label class="btn">导入JSON<input type="file" accept=".json" data-on="libImportJSON" hidden></label>
+        <button class="btn danger" data-a="libReset">恢复本届素材</button>
+      </div>
+      <div class="sub">共 ${all.length} 条：暗池 ${cnt(c => !c.location && (c.pools || [c.pool]).includes("dark"))}，明池 ${cnt(c => !c.location && (c.pools || [c.pool]).includes('open'))}，地点大奖 ${cnt(c => c.location)}，高稀有 ${cnt(c => c.hr)}。
+        暗池=个人提交的角色文件，明池=南瓜的编号列表；两边都进卡包，只是来源分类。同名同角色的条目会自动合并。${S.server && S.gmKey ? '<span class="ok">已与服务器同步</span>' : ''}</div>
+      <div class="row" style="margin-bottom:14px">
+        <input type="text" placeholder="搜索名字 / 角色 / 正文" value="${esc(S.libQ)}" data-on="libQ" style="width:260px">
+        <select data-on="libPool">${[['all', '全部来源'], ['dark', '暗池'], ['open', '明池'], ['loc', '地点大奖']].map(([k, n]) => `<option value="${k}" ${S.libPool === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select data-on="libType">${[['all', '全部类型'], ['skill', '技能'], ['noble', '宝具'], ['hr', '高稀有度']].map(([k, n]) => `<option value="${k}" ${S.libType === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <span class="muted small">显示 ${f.length} 条，点一行可以编辑</span>
+      </div>
+      ${names.map(n => {
+        const open = S.libOpen[n] !== false;
+        const g = groups[n];
+        return `<div class="grp"><div class="gh" data-a="libToggle" data-k="${esc(n)}"><span class="muted">${open ? '▾' : '▸'}</span><b>${esc(n)}</b>
+          <span class="muted small">${esc(g[0].source && n !== '地点大奖' ? g[0].source : '')}</span>
+          <span class="pill">${g.length}条</span>${g.some(c => c.hr) ? `<span class="pill hr">★${g.filter(c => c.hr).length}</span>` : ''}</div>
+          ${open ? `<div class="rows">${g.map(c => `<div class="lrow" data-a="libEdit" data-id="${c.id}">
+            <span class="edge2" style="background:${cardColor(c) || 'transparent'}"></span>
+            <span class="ln">${esc(c.name)}${c.hr ? '<i class="star">★</i>' : ''}</span>
+            <span class="lt">${c.type === 'noble' ? '宝具' : '技能'}</span>
+            <span class="lx">${esc((c.body || '').replace(/\s+/g, ' ').slice(0, 90))}</span>
+            <span class="lm">${esc([(c.pools || [c.pool]).map(p => p === 'open' ? '明池' : '暗池').join('/'), c.code, c.location ? '大奖·' + c.location : ''].filter(Boolean).join(' '))}</span>
+          </div>`).join('')}</div>` : ''}</div>`;
+      }).join('') || '<div class="empty">没有匹配的条目</div>'}`;
+  }
+  function importModal() {
+    const d = S.importDraft || (S.importDraft = { text: '', pool: 'dark', character: '', source: '' });
+    const parsed = d.text.trim() ? P.parse(d.text, { pool: d.pool, defaultCharacter: d.character, defaultSource: d.source }) : [];
+    const html = `<h2>导入素材</h2>
+      <div class="sub">把角色文件 / 编号列表 / 地点大奖的文本直接粘贴进来，或者选择多个 .txt。条目以【名字】开头；“技能”“宝具”分段、A051/B013 编号、——地点—— 都会自动识别。</div>
+      <div class="row" style="margin-bottom:10px">
+        <label class="f">归入<select id="imPool"><option value="dark" ${d.pool === 'dark' ? 'selected' : ''}>暗池（个人提交）</option><option value="open" ${d.pool === 'open' ? 'selected' : ''}>明池（南瓜）</option></select></label>
+        <label class="f">默认角色（条目没写时用）<input type="text" id="imChar" value="${esc(d.character)}" placeholder="如：巴麻美"></label>
+        <label class="f">默认出处<input type="text" id="imSrc" value="${esc(d.source)}" placeholder="如：魔法少女小圆"></label>
+        <label class="btn" style="align-self:flex-end">选择txt文件…<input type="file" id="imFiles" accept=".txt,text/plain" multiple hidden></label>
+      </div>
+      <textarea id="imText" placeholder="粘贴素材文本…">${esc(d.text)}</textarea>
+      <h3 style="margin-top:12px">识别结果：${parsed.length} 条（★${parsed.filter(e => e.hr).length}）</h3>
+      <div class="list" style="max-height:260px;overflow:auto">${parsed.map(e => `<div class="li ${e.hr ? 'hrl' : ''}"><span class="t">${e.hr ? '★ ' : ''}【${esc(e.name)}】<span class="muted">——${esc(e.character || '?')}${e.source ? '（' + esc(e.source) + '）' : ''}</span></span><span class="pill ${e.type}">${e.type === 'noble' ? '宝具' : '技能'}</span>${e.location ? `<span class="pill loc">${esc(e.location)}</span>` : ''}${e.code ? `<span class="pill">${esc(e.code)}</span>` : ''}</div>`).join('')}</div>
+      <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>取消</button><button class="btn pri" id="imGo" ${parsed.length ? '' : 'disabled'}>加入素材库</button></div>`;
+    const bg = modal(html, bg => {
+      const upd = () => { d.text = bg.querySelector('#imText').value; d.pool = bg.querySelector('#imPool').value; d.character = bg.querySelector('#imChar').value; d.source = bg.querySelector('#imSrc').value; };
+      let tm;
+      bg.querySelectorAll('#imText,#imChar,#imSrc,#imPool').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { upd(); clearTimeout(tm); tm = setTimeout(() => { bg.remove(); importModal(); const ta = document.querySelector('#imText'); if (ta) { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; } }, 700); }));
+      bg.querySelector('#imFiles').addEventListener('change', async e => {
+        upd();
+        const texts = [];
+        for (const f of e.target.files) texts.push(await readText(f));
+        d.text = (d.text ? d.text + '\n\n' : '') + texts.join('\n\n');
+        bg.remove(); importModal();
+      });
+      bg.querySelector('#imGo').addEventListener('click', () => {
+        upd();
+        const es = P.parse(d.text, { pool: d.pool, defaultCharacter: d.character, defaultSource: d.source });
+        const r = E.mergeLibrary(S.lib, es);
+        S.lib = r.lib; saveLib();
+        S.importDraft = null;
+        bg.remove(); render();
+        toast(`新增 ${r.added} 条，合并重复 ${r.merged} 条`);
+      });
+    });
+    return bg;
+  }
+  async function readText(file) {
+    const buf = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { try { return new TextDecoder('gbk').decode(buf); } catch (e2) { return new TextDecoder().decode(buf); } }
+  }
+  function editModal(id) {
+    const c = S.lib.cards[id];
+    modal(`<h2>编辑条目</h2>
+      <div class="grid2" style="margin:10px 0">
+        <label class="f">名字<input type="text" id="eName" value="${esc(c.name)}"></label>
+        <label class="f">编号<input type="text" id="eCode" value="${esc(c.code)}"></label>
+        <label class="f">角色<input type="text" id="eChar" value="${esc(c.character)}"></label>
+        <label class="f">出处<input type="text" id="eSrc" value="${esc(c.source)}"></label>
+        <label class="f">类型<select id="eType"><option value="skill" ${c.type === 'skill' ? 'selected' : ''}>技能</option><option value="noble" ${c.type === 'noble' ? 'selected' : ''}>宝具</option></select></label>
+        <label class="f">来源池<select id="ePool"><option value="dark" ${c.pool === 'dark' ? 'selected' : ''}>暗池</option><option value="open" ${c.pool === 'open' ? 'selected' : ''}>明池</option></select></label>
+        <label class="f">地点大奖（填地点名，留空=普通条目）<input type="text" id="eLoc" value="${esc(c.location)}"></label>
+        <label class="chk" style="align-self:end"><input type="checkbox" id="eHR" ${c.hr ? 'checked' : ''}> 高稀有度</label>
+      </div>
+      <label class="f">正文<textarea id="eBody" style="min-height:220px">${esc(c.body)}</textarea></label>
+      <div class="row" style="margin-top:12px"><button class="btn danger" id="eDel">删除这条</button><span class="sp"></span><button class="btn" data-close>取消</button><button class="btn pri" id="eSave">保存</button></div>`, bg => {
+      const g = s => bg.querySelector(s);
+      g('#eSave').onclick = () => {
+        Object.assign(c, { name: g('#eName').value.trim(), code: g('#eCode').value.trim(), character: g('#eChar').value.trim(), source: g('#eSrc').value.trim(), type: g('#eType').value, pool: g('#ePool').value, location: g('#eLoc').value.trim(), hr: g('#eHR').checked, body: g('#eBody').value });
+        c.pools = [c.pool]; c.kind = P.detectKind(c.body);
+        saveLib(); bg.remove(); render();
+      };
+      g('#eDel').onclick = async () => { if (await ask(`删除【${c.name}】？`, { danger: true, yes: '删除' })) { delete S.lib.cards[id]; saveLib(); bg.remove(); render(); } };
+    });
+  }
+
+  // ---------------- 轮抓：设置 ----------------
+  function setupPool() {
+    const st = S.setup;
+    return libCards().filter(c => {
+      if (st.exclude[c.id]) return false;
+      if (c.location) return st.include.loc;
+      const pools = c.pools || [c.pool];
+      return (st.include.dark && pools.includes('dark')) || (st.include.open && pools.includes('open'));
+    });
+  }
+  function renderSetup(forOnline) {
+    const st = S.setup, cfg = st.config;
+    const pool = setupPool();
+    const seats = cfg.seats;
+    const size = cfg.packSize || Math.floor(pool.length / seats);
+    const hr = pool.filter(c => c.hr).length;
+    const okSize = size >= cfg.picks && pool.length >= seats * cfg.picks;
+    const groups = {};
+    libCards().filter(c => c.location ? st.include.loc : true).forEach(c => { const k = c.location ? '地点大奖' : c.character || '?'; (groups[k] = groups[k] || []).push(c); });
+    const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
+    while (st.seats.length < seats) st.seats.push({ name: 'AI·' + st.seats.length, bot: true, style: 'balanced' });
+    return `
+      <div class="row" style="margin-bottom:6px"><h2>${forOnline ? '创建联机轮抓房间' : '单人模拟轮抓'}</h2><span class="sp"></span>
+        ${forOnline ? `<button class="btn pri" data-a="createRoom" ${okSize ? '' : 'disabled'}>创建房间</button>` : `<button class="btn pri" data-a="soloStart" ${okSize ? '' : 'disabled'}>开始轮抓</button>`}</div>
+      <div class="sub">${forOnline ? '选好卡池和座位后创建房间，把链接发给大家，各自在「联机」页入座；人到齐后在这里点开始。没人坐的真人座位可以随时改成AI。' : '你坐1号位，其余座位由AI代抓。规则：每次从手里的包抓1项，然后把包传给下一位；上一抓拿了高稀有度，下一抓不能主动拿高稀有度。'}</div>
+      <div class="split">
+        <div class="panel">
+          <div class="row" style="margin-bottom:10px"><h3 style="margin:0">轮抓池</h3><span class="sp"></span>
+            <label class="chk"><input type="checkbox" data-on="inc" data-k="dark" ${st.include.dark ? 'checked' : ''}> 暗池</label>
+            <label class="chk"><input type="checkbox" data-on="inc" data-k="open" ${st.include.open ? 'checked' : ''}> 明池</label>
+            <label class="chk"><input type="checkbox" data-on="inc" data-k="loc" ${st.include.loc ? 'checked' : ''}> 地点大奖</label>
+            <button class="btn sm ghost" data-a="exAll" data-v="0">全选</button><button class="btn sm ghost" data-a="exAll" data-v="1">全不选</button>
+          </div>
+          <div class="stat"><b>${pool.length}</b><span>条进入轮抓池，其中★ ${hr} 条</span></div>
+          <div class="notice ${okSize ? '' : 'red'}" style="margin-bottom:22px">${okSize ? `配成 <b>${seats} 包，每包 ${size} 张</b>。抓 ${cfg.picks} 轮后每包剩 ${size - cfg.picks} 张${pool.length - seats * size > 0 ? `，多出的 ${pool.length - seats * size} 条直接进场内` : ''}。` : `<b>条目不够</b>：至少要 ${seats}×${cfg.picks}=${seats * cfg.picks} 条。`}</div>
+          <div class="small muted" style="margin-bottom:8px">按角色勾选（v3.5 的标准配置是 15 个角色×6 + 1 条独立高稀有 = 91 条 = 7包×13）</div>
+          <div class="list">${names.map(n => {
+            const g = groups[n];
+            const inPool = g.filter(c => pool.includes(c)).length;
+            return `<div class="li"><input type="checkbox" data-on="exGroup" data-k="${esc(n)}" ${inPool === g.length ? 'checked' : ''} ${inPool && inPool < g.length ? 'data-ind="1"' : ''}>
+              <span class="t"><b>${esc(n)}</b> <span class="muted small">${esc(g[0].source && n !== '地点大奖' ? g[0].source : '')}</span></span>
+              <span class="muted small">${inPool}/${g.length}</span>${g.some(c => c.hr) ? `<span class="pill hr">★${g.filter(c => c.hr).length}</span>` : ''}
+              <button class="btn sm ghost" data-a="groupDetail" data-k="${esc(n)}">逐条</button></div>`;
+          }).join('')}</div>
+        </div>
+        <div class="col">
+          <div class="panel col">
+            <h3 style="margin:0">规则设置</h3>
+            ${forOnline ? `<label class="f">房间名<input type="text" data-on="setName" value="${esc(st.name)}" placeholder="魔女杯 第X届"></label>` : ''}
+            <div class="grid2">
+              <label class="f">人数<input type="number" min="2" max="12" value="${cfg.seats}" data-on="cfg" data-k="seats"></label>
+              <label class="f">抓取轮数<input type="number" min="1" max="30" value="${cfg.picks}" data-on="cfg" data-k="picks"></label>
+              <label class="f">最终保留<input type="number" min="1" max="30" value="${cfg.keep}" data-on="cfg" data-k="keep"></label>
+              <label class="f">每包条数（0=自动）<input type="number" min="0" max="40" value="${cfg.packSize}" data-on="cfg" data-k="packSize"></label>
+              <label class="f">传包方向<select data-on="cfg" data-k="passMode">${[['left', '始终传给下一位'], ['right', '始终传给上一位'], ['alternate', '每轮交替']].map(([k, n]) => `<option value="${k}" ${cfg.passMode === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+              ${forOnline ? `<label class="f">每抓限时（秒，0=不限）<input type="number" min="0" max="600" value="${cfg.timer}" data-on="cfg" data-k="timer"></label>` : '<span></span>'}
+            </div>
+            <label class="chk"><input type="checkbox" data-on="cfgB" data-k="hrRule" ${cfg.hrRule ? 'checked' : ''}> 高稀有度限制（连续两抓不能主动拿★）</label>
+            <label class="chk"><input type="checkbox" data-on="cfgB" data-k="balance" ${cfg.balance ? 'checked' : ''}> 各包平均分配★、同角色尽量拆开</label>
+          </div>
+          <div class="panel">
+            <h3>座位</h3>
+            <div class="list">${st.seats.slice(0, seats).map((s, i) => `<div class="li"><span class="no">${i + 1}</span>
+              <input type="text" value="${esc(s.name)}" data-on="seatName" data-i="${i}" style="width:96px;padding:3px 7px">
+              ${!forOnline && i === 0 ? '<span class="pill dark">你</span>' : `<select data-on="seatBot" data-i="${i}" style="padding:3px 6px"><option value="0" ${!s.bot ? 'selected' : ''}>真人</option><option value="1" ${s.bot ? 'selected' : ''}>AI</option></select>`}
+              ${s.bot ? `<select data-on="seatStyle" data-i="${i}" style="padding:3px 6px">${Object.entries(E.BOT_STYLES).map(([k, n]) => `<option value="${k}" ${s.style === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}</div>`).join('')}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+  function groupDetail(name) {
+    const g = libCards().filter(c => (c.location ? '地点大奖' : c.character || '?') === name);
+    modal(`<div class="row"><h2>${esc(name)}</h2><span class="sp"></span><button class="btn" data-close>完成</button></div>
+      <div class="sub">点卡片切换是否进入本次轮抓池</div>
+      <div class="cards">${g.map(c => cardHTML(c, { act: 'exOne', sel: !S.setup.exclude[c.id], check: true, showPool: true, lib: true })).join('')}</div>`, bg => {
+      bg.addEventListener('click', e => {
+        const t = e.target.closest('[data-a="exOne"]'); if (!t) return;
+        e.stopPropagation();
+        const id = t.dataset.id; S.setup.exclude[id] = !S.setup.exclude[id];
+        t.classList.toggle('sel', !S.setup.exclude[id]);
+        LS.set('setup', S.setup); render();
+      }, true);
+    });
+  }
+
+  // ---------------- 轮抓：进行中 ----------------
+  function renderDraft() {
+    const d = cur();
+    if (isOnline()) {
+      if (!d) return '<div class="empty">正在连接房间…</div>';
+      if (d.phase === 'lobby') return renderLobby(d);
+    } else if (!d) {
+      return renderSetup(false);
+    }
+    if (d.phase === 'drafting') return (mySeat() == null ? renderGMBoard(d) : renderPick(d));
+    if (d.phase === 'keeping') return (mySeat() == null ? renderGMBoard(d) : renderKeep(d));
+    return renderDraftSummary(d);
+  }
+  function seatRing(d) {
+    const me = mySeat();
+    const n = d.seats.length;
+    const dir = d.config.passMode === 'alternate' ? (d.pickNo % 2 === 1 ? 1 : -1) : (d.config.passMode === 'right' ? -1 : 1);
+    return `<div class="ring">${d.seats.map((s, i) => {
+      const ready = s.ready != null ? s.ready : E.seatReady(d, i);
+      const cnt = s.pickCount != null ? s.pickCount : s.picks.length;
+      return `<div class="seat ${i === me ? 'me' : ''} ${ready ? 'ready' : ''}"><span class="d"></span><span class="n">${i + 1}. ${esc(s.name)}${s.bot ? ' <span class="dim small">AI</span>' : ''}</span><span class="c">${cnt}</span></div>`;
+    }).join(`<span class="arrow">${dir > 0 ? '→' : '←'}</span>`)}</div>`;
+  }
+  function timerHTML(d) {
+    if (!d.config.timer || !d.pickStartedAt) return '';
+    return `<span class="pill warn" data-countdown="${d.pickStartedAt + d.config.timer * 1000}">⏱</span>`;
+  }
+  function tickTimers() {
+    document.querySelectorAll('[data-countdown]').forEach(el => {
+      const left = Math.max(0, Math.ceil((+el.dataset.countdown - Date.now() - (S.clockSkew || 0)) / 1000));
+      el.textContent = `⏱ ${left}s`;
+      el.classList.toggle('err', left <= 10);
+    });
+  }
+  setInterval(tickTimers, 500);
+
+  function draftHead(d, big, small, stat) {
+    return `<div class="dhead"><div class="pickno"><b>${big}</b><span>${small}</span></div><div>${seatRing(d)}</div><div class="dstat">${stat}</div></div>`;
+  }
+  function renderPick(d) {
+    const me = mySeat();
+    const s = d.seats[me];
+    const pack = Array.isArray(d.packs[d.holder[me]]) ? d.packs[d.holder[me]] : [];
+    const legal = isOnline() ? legalLocal(d, me, pack) : E.legalPicks(d, me);
+    const locked = d.config.hrRule && s.lastHR && legal.length < pack.length;
+    const waiting = !!s.selection && !s.pending;
+    const dir = d.config.passMode === 'alternate' ? (d.pickNo % 2 === 1 ? '下一位' : '上一位') : (d.config.passMode === 'right' ? '上一位' : '下一位');
+    const head = draftHead(d, `第${cn(d.pickNo)}抓`, `共${cn(d.config.picks)}抓`, `这包还剩 <b>${pack.length}</b> 张，抓完传给${dir} ${timerHTML(d)}`);
+    if (s.pending && s.pending.length) {
+      const p = s.pending[0];
+      return head + `<div class="notice"><b>${p.via === 'longArm' ? '长臂' : '夜天之书'}：[记录]一项</b>　${p.via === 'longArm' ? '你抓了长臂，从这包剩下的里选一项记录下来。' : '这包正经过你手里，可以记录其中一项还留在包里的技能。只有你最后保留夜天之书时才生效。'}
+        ${p.optional ? '<button class="btn sm" style="margin-left:12px" data-a="record" data-id="">不记录</button>' : ''}</div>
+        <div class="hand">${p.options.map(id => cardHTML(d.cards[id], { act: 'record' })).join('')}</div>`;
+    }
+    const focus = waiting ? s.selection : (S.sel && pack.includes(S.sel) ? S.sel : (S.peekId && pack.includes(S.peekId) ? S.peekId : null));
+    const fc = focus && d.cards[focus];
+    const canPick = !waiting && S.sel && legal.includes(S.sel);
+    let action = '';
+    if (waiting) action = `<div class="row"><span class="muted">已抓，等其他人…</span><span class="sp"></span><button class="btn sm" data-a="unpick">改选</button></div>`;
+    else if (fc && !legal.includes(focus)) action = `<div class="muted small">上一抓拿了★，这一抓不能主动拿★卡。</div>`;
+    else if (fc) action = `<button class="btn pri" data-a="confirmPick" ${canPick ? '' : 'disabled'}>抓取这张 <span class="kbd">Enter</span></button>`;
+    return head + `${locked && !waiting ? '<div class="notice">上一抓拿了★，这一抓不能主动拿★卡。</div>' : ''}
+      <div class="split">
+        <div class="hand">${pack.map(id => cardHTML(d.cards[id], { act: waiting ? '' : 'selCard', sel: id === (waiting ? s.selection : S.sel), illegal: !waiting && !legal.includes(id) })).join('')}</div>
+        <aside class="reader"><div class="rcard ${fc ? 'has' : ''}">${fc ? `<button class="rclose" data-a="closeReader" aria-label="收起">收起</button>${cardHTML(fc, { full: true })}` : '<div class="hint">点一张卡看全文</div>'}${action}</div><div class="desk">${myPicksPanel(d, me)}</div></aside>
+      </div>
+      <div class="mob">${myPicksPanel(d, me)}</div>
+      ${!isOnline() ? peekPanel(d) : ''}`;
+  }
+  function legalLocal(d, me, pack) {
+    const s = d.seats[me];
+    if (!d.config.hrRule || !s.lastHR) return pack.slice();
+    const non = pack.filter(id => d.cards[id] && !d.cards[id].hr);
+    return non.length ? non : pack.slice();
+  }
+  function myPicksPanel(d, me) {
+    const s = d.seats[me];
+    const picks = s.picks.map(id => d.cards[id]);
+    const by = {}; picks.forEach(c => by[c.character] = (by[c.character] || 0) + 1);
+    return `<div style="margin-top:14px"><h3>已抓 ${picks.length}<span class="muted" style="font-weight:400"> / ${d.config.picks}</span></h3>
+      <div class="list">${picks.map((c, i) => `<div class="li ${c.hr ? 'hrl' : ''}" data-a="peekCard" data-id="${c.id}"><span class="no">${i + 1}</span><span class="t">${c.hr ? '★ ' : ''}${esc(c.name)}</span><span class="pill">${c.type === 'noble' ? '宝具' : '技能'}</span></div>`).join('') || '<div class="dim small">还没有</div>'}</div>
+      ${picks.length ? `<div class="small muted" style="margin-top:10px">技能 ${picks.filter(c => c.type !== 'noble').length}，宝具 ${picks.filter(c => c.type === 'noble').length}，★ ${picks.filter(c => c.hr).length}<br>${Object.entries(by).map(([k, v]) => `${esc(k)} ${v}`).join('，')}</div>` : ''}
+      ${s.records && s.records.length ? `<h3 style="margin-top:22px">[记录]</h3><div class="list">${s.records.map(r => `<div class="li"><span class="t">${esc(r.snapshot.name)}</span><span class="pill">${r.via === 'longArm' ? '长臂' : '夜天之书'}</span></div>`).join('')}</div>` : ''}</div>`;
+  }
+  function peekPanel(d) {
+    return `<hr class="sep"><label class="chk muted"><input type="checkbox" data-on="peek" ${S.peek ? 'checked' : ''}> 查看AI的抓取（单机测试用）</label>
+      ${S.peek ? `<div class="grid2" style="margin-top:18px">${d.seats.slice(1).map((s, i) => `<div><h3>${esc(s.name)} <span class="muted small" style="font-family:var(--sans);font-weight:400">${E.BOT_STYLES[s.style] || ''}</span></h3><div class="small muted">${s.picks.map(id => (d.cards[id].hr ? '★' : '') + esc(d.cards[id].name)).join('，') || '—'}</div>${s.records.length ? `<div class="small dim">记录：${s.records.map(r => esc(r.snapshot.name)).join('，')}</div>` : ''}</div>`).join('')}</div>` : ''}`;
+  }
+  function renderKeep(d) {
+    const me = mySeat();
+    const s = d.seats[me];
+    const k = d.config.keep;
+    const fc = S.peekId && s.picks.includes(S.peekId) ? d.cards[S.peekId] : null;
+    if (s.kept) {
+      return draftHead(d, `已保留${cn(s.kept.length)}项`, '', `等其他人保留完 ${timerHTML(d)}`) +
+        `<div class="hand">${s.kept.map(id => cardHTML(d.cards[id], { act: 'peekCard' })).join('')}</div>`;
+    }
+    const sel = S.keepSel.filter(id => s.picks.includes(id));
+    return draftHead(d, `留${cn(k)}项`, `已选 ${sel.length}`, `从抓到的 ${s.picks.length} 项里留 ${k} 项组成幻身卡，其余丢入场内 ${timerHTML(d)}`) + `
+      <div class="split">
+        <div class="hand">${s.picks.map(id => cardHTML(d.cards[id], { act: 'keepCard', sel: sel.includes(id), check: true })).join('')}</div>
+        <aside class="reader"><div class="rcard has">${fc ? `<button class="rclose" data-a="closeReader" aria-label="收起">收起</button>${cardHTML(fc, { full: true })}` : '<div class="hint">点卡片选中或取消，<br>右边会显示全文</div>'}
+          <div class="row"><button class="btn" data-a="keepAuto">AI 推荐</button><span class="sp"></span><button class="btn pri" data-a="keepGo" ${sel.length === Math.min(k, s.picks.length) ? '' : 'disabled'}>保留这${cn(k)}项</button></div>
+        </div></aside>
+      </div>`;
+  }
+  function renderLobby(d) {
+    const gm = S.online.gm;
+    const link = location.origin + location.pathname;
+    return `<div class="banner"><div><div class="big">${esc(d.name || '房间 ' + d.id)}</div><div class="muted small">房间号 <b>${esc(d.id)}</b> · ${d.seats.length}人 · 卡池 ${d.poolSize || Object.keys(d.cards).length} 条 · 抓${d.config.picks}留${d.config.keep}</div></div><span class="sp"></span>
+      ${gm ? `<button class="btn" data-a="copyLink">复制邀请</button><button class="btn pri" data-a="gmStart">开始轮抓</button>` : '<span class="muted">等待GM开始…</span>'}</div>
+      <div class="panel"><h3>座位</h3><div class="list">${d.seats.map((s, i) => `<div class="li"><span class="no">${i + 1}</span><span class="t">${esc(s.name)} ${i === mySeat() ? '<span class="pill dark">你</span>' : ''}</span>
+        ${s.bot ? '<span class="pill">AI</span>' : '<span class="pill open">真人</span>'}
+        ${gm ? `<button class="btn sm" data-a="gmBot" data-i="${i}" data-v="${s.bot ? 0 : 1}">${s.bot ? '改为真人' : '改为AI'}</button><button class="btn sm ghost" data-a="gmKick" data-i="${i}">清空入座</button>` : ''}</div>`).join('')}</div>
+      <div class="small muted" style="margin-top:10px">邀请：让大家打开 <b>${esc(link)}</b> → 「联机」→ 选房间 ${esc(d.id)} → 选一个真人座位。</div></div>`;
+  }
+  function renderGMBoard(d) {
+    return `<div class="banner"><div><div class="big">GM 视角 · ${d.phase === 'drafting' ? `第 ${d.pickNo}/${d.config.picks} 抓` : '保留阶段'}</div><div class="muted small">你能看到所有人的包和抓取；玩家只看得到自己的。</div></div>${timerHTML(d)}</div>
+      <div style="margin-bottom:16px">${seatRing(d)}</div>
+      <div class="grid2">${d.seats.map((s, i) => {
+        const pk = d.packs[d.holder[i]] || [];
+        return `<div class="panel"><div class="row"><b>${i + 1}. ${esc(s.name)}</b>${s.bot ? '<span class="pill">AI</span>' : ''}<span class="sp"></span>
+          ${E.seatReady(d, i) ? '<span class="ok small">✓ 已完成</span>' : `<button class="btn sm" data-a="gmAuto" data-i="${i}">AI代这一手</button>`}
+          <button class="btn sm ghost" data-a="gmBot" data-i="${i}" data-v="${s.bot ? 0 : 1}">${s.bot ? '改真人' : '改AI'}</button></div>
+          <div class="small" style="margin-top:6px"><span class="muted">已抓：</span>${s.picks.map(id => (d.cards[id].hr ? '★' : '') + esc(d.cards[id].name)).join('、') || '—'}</div>
+          ${d.phase === 'drafting' ? `<div class="small" style="margin-top:4px"><span class="muted">手里的包（${pk.length}）：</span>${pk.map(id => `<span class="${id === s.selection ? 'ok' : ''}">${d.cards[id].hr ? '★' : ''}${esc(d.cards[id].name)}</span>`).join('、')}</div>` : ''}
+          ${s.records.length ? `<div class="small muted">记录：${s.records.map(r => esc(r.snapshot.name)).join('、')}</div>` : ''}</div>`;
+      }).join('')}</div>`;
+  }
+  function renderDraftSummary(d) {
+    const fieldIds = Array.isArray(d.field) ? d.field : [];
+    return `<div class="banner"><div><div class="big">轮抓已完成</div><div class="muted small">${fieldIds.length || d.field} 项丢入场内。下一步去「幻身建卡」。</div></div><span class="sp"></span>
+      <button class="btn pri" data-a="tab" data-k="build">去建卡</button>
+      ${!isOnline() ? '<button class="btn danger" data-a="soloReset">重新开一局</button>' : ''}</div>
+      ${fieldIds.length ? `<div class="row" style="margin-bottom:10px"><h3 style="margin:0">丢入场内（${fieldIds.length}）</h3><span class="sp"></span><button class="btn sm" data-a="exportField">复制场内池文本</button></div>
+      <div class="hand">${fieldIds.map(id => cardHTML(d.cards[id], { act: 'peekCard' })).join('')}</div>` : ''}`;
+  }
+
+  // ---------------- 建卡 ----------------
+  const L = R.servantAttrs.levels;
+  function bd(d, me) {
+    const key = (isOnline() ? S.online.room : 'solo') + ':' + me;
+    const seat = d.seats[me];
+    if (S.buildDraft[key] && seat.build && seat.build.clsLost && !seat.build.submitted && S.buildDraft[key].cls === seat.build.clsLost) { S.buildDraft[key].cls = ''; saveBD(); }
+    if (!S.buildDraft[key]) S.buildDraft[key] = Object.assign({ cls: '', attrs: { str: 0, end: 0, agi: 0, mag: 0, luk: 0 }, tactic: { r: 8, g: 8, b: 8 }, trueName: '', berserkColor: '', casterOpt: '', notes: '' }, seat.build || {});
+    return S.buildDraft[key];
+  }
+  function renderBuild() {
+    const d = cur();
+    if (!d || !['building', 'done'].includes(d.phase)) return `<div class="empty">要先完成轮抓才能建卡。<br><br><button class="btn pri" data-a="tab" data-k="draft">去轮抓</button></div>`;
+    const me = mySeat();
+    const done = d.phase === 'done';
+    const allSheets = (done || me == null) ? `<hr class="sep"><div class="row" style="margin-bottom:10px"><h2>全部幻身卡</h2><span class="sp"></span><button class="btn" data-a="exportAll">全部合成一个txt</button><button class="btn" data-a="exportEach">每人一个txt</button><button class="btn" data-a="exportField">复制场内池</button></div>
+      <div class="grid2">${d.seats.map((s, i) => s.kept ? `<div class="panel"><div class="row"><b>${i + 1}. ${esc(s.name)}</b><span class="pill">${esc((s.build && s.build.cls) || '未建卡')}</span><span class="sp"></span><button class="btn sm" data-a="viewSheet" data-i="${i}">看卡面</button><button class="btn sm" data-a="copySheet" data-i="${i}">复制</button><button class="btn sm" data-a="txtSheet" data-i="${i}">导出txt</button></div><pre class="out" style="max-height:300px">${esc(E.exportServant(d, i))}</pre></div>` : `<div class="panel"><b>${i + 1}. ${esc(s.name)}</b> <span class="muted">${s.cls ? esc(s.cls) + ' · 已提交' : s.built ? '已提交' : '建卡中…'}</span></div>`).join('')}</div>` : '';
+    if (me == null) return `<div class="banner"><div class="big">GM 视角 · ${done ? '全部完成' : '等待玩家建卡'}</div><span class="sp"></span><div>${seatRing(d)}</div></div>${allSheets}`;
+    const s = d.seats[me];
+    const b = bd(d, me);
+    const submitted = s.build && s.build.submitted;
+    const kept = (s.kept || []).map(id => d.cards[id]);
+    const pts = E.servantPoints(b);
+    const used = Object.values(b.attrs).reduce((a, x) => a + x, 0);
+    const t = b.tactic;
+    const tot = t.r + t.g + t.b;
+    const chars = Array.from(new Set(kept.map(c => c.character)));
+    const taken = {}; d.seats.forEach((x, i) => { const c = (x.build && x.build.submitted && x.build.cls) || x.cls; if (c && i !== me) taken[c] = (taken[c] || []).concat(x.name); });
+    const cls = R.classes.find(c => c.id === b.cls);
+    const errs = submitted ? [] : E.validateBuild({ seats: d.seats, cards: d.cards }, me, b);
+    const lostMsg = s.build && s.build.clsLost && !submitted && (!b.cls || b.cls === s.build.clsLost) ? `<div class="notice red"><b>职介冲突</b>　${esc(s.build.clsLost)} 被别人roll走了，请重新选一个职介。</div>` : '';
+    return `
+      <div class="row" style="margin-bottom:6px"><h2>幻身建卡</h2><span class="sp"></span>
+        ${submitted ? '<span class="ok">✓ 已提交</span><button class="btn" data-a="buildEdit">修改</button>' : `<button class="btn pri" data-a="buildSubmit" ${errs.length ? 'disabled' : ''}>提交建卡</button>`}
+        <button class="btn" data-a="copySheet" data-i="${me}">复制卡面文本</button></div>
+      <div class="sub">保留的 ${kept.length} 项能力已锁定。在这里选职介、分配 ${pts} 点属性、设置 24 张战术分布、选真名。职介撞车时提交后自动 roll 点。${errs.length ? `<br><span class="warn">还差：${errs.map(esc).join('；')}</span>` : ''}</div>
+      ${lostMsg}
+      <div class="split">
+        <div class="col">
+          <div class="panel">
+            <h3>职介 ${b.cls ? `· <b style="color:var(--text)">${esc(b.cls)}</b>` : ''}</h3>
+            <div class="cls-grid">${R.classes.map(c => `<div class="cls ${b.cls === c.id ? 'on' : ''} ${taken[c.id] ? 'taken' : ''}" data-a="${submitted ? '' : 'pickCls'}" data-k="${esc(c.id)}"><b>${esc(c.id)}</b><span>${esc(c.zh)}${taken[c.id] ? ' · ' + esc(taken[c.id].join('/')) + '已选' : ''}</span></div>`).join('')}</div>
+            ${cls ? `<hr class="sep">${cls.abilities.map(a => `<div style="margin-bottom:8px"><b>【${esc(a.name)}】</b><div class="small ondark" style="white-space:pre-wrap">${fmtBody(a.text)}</div></div>`).join('')}` : ''}
+            ${b.cls === 'Berserker' ? `<div class="row"><span class="muted small">狂化颜色</span>${['r', 'g', 'b'].map(k => `<label class="chk"><input type="radio" name="bz" data-on="bf" data-k="berserkColor" value="${k}" ${b.berserkColor === k ? 'checked' : ''} ${submitted ? 'disabled' : ''}> ${{ r: '红', g: '绿', b: '蓝' }[k]}</label>`).join('')}</div>` : ''}
+            ${b.cls === 'Caster' ? `<div class="row"><span class="muted small">阵地作成</span>${['1', '2'].map(k => `<label class="chk"><input type="radio" name="cz" data-on="bf" data-k="casterOpt" value="${k}" ${b.casterOpt === k ? 'checked' : ''} ${submitted ? 'disabled' : ''}> 选项${k === '1' ? '①' : '②'}</label>`).join('')}</div>` : ''}
+          </div>
+          <div class="panel">
+            <div class="row"><h3 style="margin:0">属性</h3><span class="sp"></span><span class="${used === pts ? 'ok' : used > pts ? 'err' : 'warn'}">${used} / ${pts} 点</span></div>
+            ${R.servantAttrs.attrs.map(a => `<div class="attr"><b>${a.n}</b><b style="color:var(--acc)">${L[b.attrs[a.k]]}</b>
+              <div class="lv">${L.map((lv, i) => `<i class="${i <= b.attrs[a.k] ? 'on' : ''}" data-a="${submitted ? '' : 'setAttr'}" data-k="${a.k}" data-v="${i}">${lv}</i>`).join('')}</div>
+              <span class="muted small">${a.d} <b style="color:var(--text)">${a.v[b.attrs[a.k]]}</b></span></div>`).join('')}
+            <div class="small dim">每升一级花 1 点，初始全为 E。${b.cls === 'Saber' ? 'Saber【七骑之首】+2点。' : ''}</div>
+          </div>
+          <div class="panel">
+            <div class="row"><h3 style="margin:0">战术分布</h3><span class="sp"></span><span class="${tot === 24 ? 'ok' : 'warn'}">${tot} / 24 张</span></div>
+            <div class="row" style="margin:10px 0">${[['r', '红·猛击', 'var(--red)'], ['g', '绿·迅击', 'var(--green)'], ['b', '蓝·技击', 'var(--blue)']].map(([k, n, col]) => `<div class="row" style="gap:8px"><b style="color:${col}">${n}</b><span class="stepper"><button data-a="${submitted ? '' : 'tac'}" data-k="${k}" data-v="-1">−</button><span>${t[k]}</span><button data-a="${submitted ? '' : 'tac'}" data-k="${k}" data-v="1">＋</button></span></div>`).join('')}</div>
+            <div class="bar3"><i style="width:${t.r / 24 * 100}%;background:var(--red)"></i><i style="width:${t.g / 24 * 100}%;background:var(--green)"></i><i style="width:${t.b / 24 * 100}%;background:var(--blue)"></i></div>
+            <div class="small dim" style="margin-top:6px">克制：红 → 绿 → 蓝 → 红（红响应绿、绿响应蓝、蓝响应红）。每色至少6张。</div>
+          </div>
+          <div class="panel col">
+            <div class="row"><h3 style="margin:0">人设资料</h3><span class="sp"></span><span class="small dim">随时可改，提交后也能改</span></div>
+            <div class="grid2">
+              <label class="f">真名（从保留能力的出处中选）<select data-on="bf" data-k="trueName" ${submitted ? 'disabled' : ''}><option value="">—</option>${chars.map(c => `<option ${b.trueName === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+              ${[['gender', '性别'], ['hw', '身高·体重'], ['origin', '地域·出处'], ['relic', '圣遗物'], ['align', '阵营']].map(([k, n]) => `<label class="f">${n}<input type="text" data-on="bf" data-k="${k}" value="${esc(b[k] || '')}"></label>`).join('')}
+            </div>
+            ${[['persona', '人设'], ['story', '背景'], ['wish', '愿望']].map(([k, n]) => `<label class="f">${n}<textarea data-on="bf" data-k="${k}" style="min-height:${k === 'story' ? 110 : 60}px">${esc(b[k] || '')}</textarea></label>`).join('')}
+            <label class="f">备注（会写在卡的最后）<input type="text" data-on="bf" data-k="notes" value="${esc(b.notes || '')}"></label>
+          </div>
+        </div>
+        <div class="col" style="position:sticky;top:76px">
+          <div class="panel"><h3>保留的能力</h3><div class="list">${kept.map(c => `<div class="li ${c.hr ? 'hrl' : ''}" data-a="peekCard" data-id="${c.id}" style="cursor:pointer"><span class="t">${c.hr ? '★' : ''}${esc(c.name)} <span class="muted small">${esc(c.character)}</span></span><span class="pill ${c.type}">${c.type === 'noble' ? '宝具' : '技能'}</span></div>`).join('')}</div>
+            ${s.records && s.records.filter(r => r.active !== false).length ? `<hr class="sep"><h3>生效的[记录]</h3><div class="small">${s.records.filter(r => r.active !== false).map(r => esc(r.snapshot.name)).join('、')}</div>` : ''}
+            ${s.grimoireBonus ? '<div class="small hr" style="color:var(--hr);margin-top:6px">【无主的魔导书】被丢入场内，你获得其效果</div>' : ''}</div>
+          <div class="panel"><h3>属性速览</h3>
+            <div class="small">伤害基准 <b>${R.servantAttrs.attrs[0].v[b.attrs.str]}</b> · HP <b>${R.servantAttrs.attrs[1].v[b.attrs.end]}</b>${b.cls === 'Avenger' ? '<span class="dim">（+16 忘却补正）</span>' : ''} · 动作 <b>${R.servantAttrs.attrs[2].v[b.attrs.agi]}</b> · MP <b>${R.servantAttrs.attrs[3].v[b.attrs.mag]}</b> · 手牌 <b>${R.servantAttrs.attrs[4].v[b.attrs.luk]}</b></div>
+            <div class="small dim" style="margin-top:4px">增伤上限 = 伤害基准×2</div></div>
+        </div>
+      </div>
+      <hr class="sep">
+      <div class="row" style="margin-bottom:12px"><h2>卡面预览</h2><span class="muted small">导出的txt按幻身卡模板排版</span><span class="sp"></span><button class="btn" data-a="sheetCopy">复制文本</button><button class="btn pri" data-a="sheetTxt">导出 txt</button></div>
+      <div id="sheetPreview">${sheetHTML(myServantModel(), imgKeyFor(me))}</div>${allSheets}`;
+  }
+
+  // ---------------- 角色卡预览 ----------------
+  function sheetHTML(m, imgKey) {
+    const img = (S.imgs && S.imgs[imgKey]) || LS.get('img.' + imgKey, '');
+    const val = x => (x && String(x).trim()) ? esc(x) : '<span class="empty-v">—</span>';
+    const sub = m.kind === 'servant'
+      ? `${esc(m.info[0][1] || '职阶未定')}${m.player ? ' · ' + esc(m.player) : ''}`
+      : `${esc(m.arch || '')}${m.style ? ' · 战术风格 ' + esc(m.style) : ''}`;
+    const tac = m.tactic ? `<div class="bar3" style="height:12px;margin:4px 0 6px"><i style="width:${m.tactic.r / 24 * 100}%;background:var(--red)"></i><i style="width:${m.tactic.b / 24 * 100}%;background:var(--blue)"></i><i style="width:${m.tactic.g / 24 * 100}%;background:var(--green)"></i></div>
+      <div class="small"><span class="c-red">红 ${m.tactic.r}</span>　<span class="c-blue">蓝 ${m.tactic.b}</span>　<span class="c-green">绿 ${m.tactic.g}</span></div>` : '';
+    const secs = m.sections.map(sec => `<h4>${esc(sec.title)}</h4>${sec.items.length ? sec.items.map(it => `<div class="ab"><div class="an">【${esc(it.name)}】${it.tags ? `<span class="kw">${esc(it.tags)}</span>` : ''}</div>${it.body ? `<div class="bd">${fmtBody(it.body)}</div>` : ''}</div>`).join('') : '<div class="dim small">—</div>'}`).join('');
+    return `<div class="sheet">
+      <div><label class="pic ${img ? 'has' : ''}" style="${img ? `background-image:url(${img})` : ''}" title="点击上传卡图">${img ? '' : '（卡图）<br><span class="small">点击上传</span>'}<input type="file" accept="image/*" data-on="sheetImg" data-k="${esc(imgKey)}"></label>
+        ${img ? `<button class="btn sm ghost" style="margin-top:6px" data-a="sheetImgDel" data-k="${esc(imgKey)}">移除卡图</button>` : ''}
+        <h4>属性</h4><div class="att" style="grid-template-columns:1fr">${m.attrs.map(([n, lv, dn, v]) => `<div><span>${esc(n)}</span><b>${esc(lv)}</b><em>${esc(dn)} ${esc(v)}</em></div>`).join('')}</div>
+        ${m.tactic ? `<h4>战术分布</h4>${tac}` : `<h4>范型</h4><div class="small">${val(m.arch)}</div><div class="small muted" style="margin-top:4px">战术风格：${val(m.style)}</div>`}
+      </div>
+      <div>
+        <div class="ttl ${m.title ? '' : 'ph'}">${m.title ? esc(m.title) : (m.kind === 'servant' ? '（真名）' : '（称谓）')}</div>
+        <div class="sub2">${sub}</div>
+        <dl>${m.info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${val(v)}</dd>`).join('')}${m.long.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${val(v)}</dd>`).join('')}</dl>
+        ${secs}
+        ${m.extra && m.extra.length ? `<h4>其他</h4><div class="small" style="white-space:pre-wrap">${m.extra.map(esc).join('\n')}</div>` : ''}
+      </div></div>`;
+  }
+  function downloadTxt(name, text) { download(name.replace(/[\\/:*?"<>|]/g, '_'), '\ufeff' + text.replace(/\n/g, '\r\n')); toast('已导出 ' + name); }
+  async function resizeImage(file, max = 640) {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  // 用本地草稿生成我的幻身卡（未提交时也能预览）
+  function myServantModel() {
+    const d = cur(); const me = mySeat(); const b = bd(d, me);
+    const seats = d.seats.map((x, i) => i === me ? Object.assign({}, x, { build: Object.assign({}, x.build || {}, b) }) : x);
+    return E.servantSheet({ seats, cards: d.cards }, me);
+  }
+  const imgKeyFor = (me) => (isOnline() ? S.online.room : 'solo') + ':' + me;
+  function refreshPreview() {
+    const el = document.getElementById('sheetPreview'); if (!el) return;
+    if (S.tab === 'build') el.innerHTML = sheetHTML(myServantModel(), imgKeyFor(mySeat()));
+    if (S.tab === 'usurper') el.innerHTML = sheetHTML(usurperModel(), 'usurper');
+  }
+  let profTimer = null;
+  function syncProfile() {
+    clearTimeout(profTimer);
+    profTimer = setTimeout(async () => {
+      const d = cur(); if (!d) return; const me = mySeat(); if (me == null) return;
+      const b = bd(d, me); const pf = {}; E.PROFILE_KEYS.forEach(k => pf[k] = b[k] || '');
+      try {
+        if (isOnline()) { const o = S.online; await api('/api/room/act', { room: o.room, token: o.token, action: { type: 'profile', profile: pf } }); }
+        else { E.act(S.draft, 0, { type: 'profile', profile: pf }); saveSolo(); }
+      } catch (e) { /* 还没到建卡阶段时忽略 */ }
+    }, 700);
+  }
+
+  // ---------------- 篡者建卡 ----------------
+  function usurperSlots(u) {
+    const sl = Object.assign({}, R.slotBase);
+    let ops = (R.archSlots[u.arch] || []).slice();
+    if (u.arch === '人造物') (u.artPick || []).forEach(n => ops.push(...(R.artSlots[n] || [])));
+    // 失去槽位的结算优先级最高
+    const zeroFirst = ops.filter(o => o[0] === 'zero' || o[0] === 'loseChoice');
+    const rest = ops.filter(o => !(o[0] === 'zero' || o[0] === 'loseChoice'));
+    const lost = new Set();
+    zeroFirst.forEach(o => { const k = o[0] === 'zero' ? o[1] : (u.choice.lose || 'martial'); lost.add(k); });
+    rest.forEach(o => {
+      if (o[0] === 'add') sl[o[1]] += o[2];
+      if (o[0] === 'anyChoice') sl[u.choice.any || 'martial'] += o[1];
+    });
+    lost.forEach(k => sl[k] = 0);
+    for (const k in sl) sl[k] = Math.max(0, sl[k]);
+    return sl;
+  }
+  const SLOT_N = { martial: '武术', spell: '法术', item: '道具', eye: '魔眼', obsess: '执念', nobleLv: '宝具级能力' };
+  function renderUsurper() {
+    const u = S.usurper;
+    const a = R.archetypes.find(x => x.name === u.arch) || R.archetypes[0];
+    const unlocked = R.unlockArch.includes(u.arch) || (u.arch === '人造物' && (u.artPick || []).includes(11));
+    const sl = usurperSlots(u);
+    const needLose = (R.archSlots[u.arch] || []).some(o => o[0] === 'loseChoice') || (u.arch === '人造物' && (u.artPick || []).includes(11));
+    const needAny = (R.archSlots[u.arch] || []).some(o => o[0] === 'anyChoice') || (u.arch === '人造物' && (u.artPick || []).includes(13));
+    const noStyle = u.arch === '魔眼使' || (u.arch === '人造物' && (u.artPick || []).includes(9));
+    const rainbow = u.arch === '法师' || (u.arch === '人造物' && (u.artPick || []).includes(4));
+    const slotList = [];
+    for (const k in sl) for (let i = 0; i < sl[k]; i++) slotList.push({ k, i, id: k + i });
+    return `<div class="row" style="margin-bottom:6px"><h2>篡者建卡</h2><span class="sp"></span><button class="btn pri" data-a="usTxt">导出 txt</button><button class="btn danger" data-a="usReset">清空</button></div>
+      <div class="sub">篡者不参加轮抓。属性由GM动态调整，这里填的是申请值；槽位按范型自动计算。内容只保存在这台设备的浏览器里。</div>
+      <div class="split"><div class="col">
+        <div class="panel col"><h3 style="margin:0">人设资料</h3>
+          <div class="grid2">
+            ${[['title', '称谓'], ['name', '姓名'], ['gender', '性别'], ['hw', '身高·体重'], ['align', '阵营']].map(([k, n]) => `<label class="f">${n}<input type="text" data-on="us" data-k="${k}" value="${esc(u[k] || '')}"></label>`).join('')}
+            <label class="f">战术风格${noStyle ? '（失去）' : rainbow ? '（万色）' : ''}<select data-on="us" data-k="style" ${noStyle || rainbow ? 'disabled' : ''}>${[['r', '红'], ['g', '绿'], ['b', '蓝']].map(([k, n]) => `<option value="${k}" ${u.style === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          </div>
+          ${[['persona', '人设'], ['story', '背景'], ['wish', '愿望']].map(([k, n]) => `<label class="f">${n}<textarea data-on="us" data-k="${k}" style="min-height:${k === 'story' ? 110 : 60}px">${esc(u[k] || '')}</textarea></label>`).join('')}
+        </div>
+        <div class="panel"><h3>范型</h3>
+          <div class="cls-grid">${R.archetypes.map(x => `<div class="cls ${u.arch === x.name ? 'on' : ''}" data-a="usArch" data-k="${esc(x.name)}"><b>${esc(x.name)}</b><span>${esc((x.desc || '').slice(0, 18))}…</span></div>`).join('')}</div>
+          <hr class="sep" style="margin:22px 0 14px"><div class="small ondark" style="white-space:pre-wrap">${fmtBody(a.text)}</div><div class="small muted" style="margin-top:6px">${esc(a.desc)}</div>
+          ${u.arch === '人造物' ? `<hr class="sep"><div class="row"><b>随机范型</b><button class="btn sm" data-a="usArtRoll">随机四项</button><span class="muted small">选其中两项组合，需在见面时展示</span></div>
+            <div class="list" style="margin-top:8px">${(u.artRoll || []).map(n => `<label class="li"><input type="checkbox" data-on="usArt" data-k="${n}" ${(u.artPick || []).includes(n) ? 'checked' : ''}><span class="t">${n}）${esc(R.artificial[n - 1])}</span></label>`).join('') || '<div class="dim small">还没随机</div>'}</div>` : ''}
+          ${needLose ? `<div class="row" style="margin-top:10px"><span class="muted small">失去哪个槽位</span><select data-on="usChoice" data-k="lose"><option value="martial" ${u.choice.lose !== 'spell' ? 'selected' : ''}>武术</option><option value="spell" ${u.choice.lose === 'spell' ? 'selected' : ''}>法术</option></select></div>` : ''}
+          ${needAny ? `<div class="row" style="margin-top:10px"><span class="muted small">+3 给哪个槽位</span><select data-on="usChoice" data-k="any">${['martial', 'spell', 'item'].map(k => `<option value="${k}" ${u.choice.any === k ? 'selected' : ''}>${SLOT_N[k]}</option>`).join('')}</select></div>` : ''}
+        </div>
+        <div class="panel"><div class="row"><h3 style="margin:0">属性（申请）</h3><span class="sp"></span>${unlocked ? '<span class="pill hr">已解锁高等级属性</span>' : ''}</div>
+          ${R.usurperAttrs.attrs.map(x => { const max = unlocked ? 6 : x.max; return `<div class="attr"><b>${x.n}</b><b style="color:var(--acc)">${L[u.attrs[x.k] || 0]}</b><div class="lv">${L.map((lv, i) => `<i class="${i <= (u.attrs[x.k] || 0) ? 'on' : ''}" ${i <= max ? `data-a="usAttr" data-k="${x.k}" data-v="${i}"` : 'style="opacity:.25;cursor:not-allowed"'}>${lv}</i>`).join('')}</div><span class="muted small">${x.d} <b style="color:var(--text)">${x.v[u.attrs[x.k] || 0]}</b></span></div>`; }).join('')}</div>
+        <div class="panel"><h3>能力（按槽位）</h3>
+          ${slotList.length ? slotList.map(x => `<label class="f" style="margin-bottom:10px">${SLOT_LABEL[x.k]} ${x.i + 1}<textarea data-on="usAbil" data-k="${x.id}" style="min-height:70px" placeholder="【能力名】[类型]<消耗>\n效果…">${esc(u.abil[x.id] || '')}</textarea></label>`).join('') : '<div class="dim">没有槽位</div>'}
+        </div>
+      </div>
+      <div class="col" style="position:sticky;top:76px"><div class="panel"><h3>槽位</h3>${Object.entries(sl).filter(([, v]) => v).map(([k, v]) => `<div class="row"><span>${SLOT_N[k]}</span><span class="sp"></span><b>${v}</b></div>`).join('')}</div>
+        </div></div>
+      <hr class="sep">
+      <div class="row" style="margin-bottom:12px"><h2>卡面预览</h2><span class="muted small">导出的txt按篡者卡模板排版</span><span class="sp"></span><button class="btn" data-a="usCopy">复制文本</button><button class="btn pri" data-a="usTxt">导出 txt</button></div>
+      <div id="sheetPreview">${sheetHTML(usurperModel(), 'usurper')}</div>`;
+  }
+  const SLOT_LABEL = { martial: '武术', spell: '魔术（法术）', item: '礼装（道具）', eye: '魔眼', obsess: '执念', nobleLv: '宝具级能力' };
+  function usurperModel() {
+    const u = S.usurper; const sl = usurperSlots(u);
+    const noStyle = u.arch === '魔眼使' || (u.arch === '人造物' && (u.artPick || []).includes(9));
+    const rainbow = u.arch === '法师' || (u.arch === '人造物' && (u.artPick || []).includes(4));
+    return E.usurperSheet(Object.assign({}, u, { styleText: noStyle ? '无' : rainbow ? '万色' : { r: '红', g: '绿', b: '蓝' }[u.style] }), sl);
+  }
+  function usurperText() { return E.usurperText(usurperModel()); }
+
+  // ---------------- 联机页 ----------------
+  function renderOnline() {
+    if (!S.server) {
+      return `<h2>联机</h2><div class="sub">当前是单机文件打开的，联机需要GM开一个服务器。</div>
+        <div class="panel col"><b>GM 开服务器（一次性设置）</b>
+        <div class="small">1. 安装 Node.js（18 或以上）。<br>2. 把发布包里的 <code>server.js</code>、<code>engine.js</code>、<code>parser.js</code>、<code>rules.js</code>、<code>index.html</code> 放在同一个文件夹。<br>3. 在该文件夹打开终端运行：<code>node server.js --gm 你的GM密码 --port 8080</code><br>4. 局域网的朋友打开终端里显示的地址即可；跨网络可以用云服务器，或 frp / cpolar / Cloudflare Tunnel 之类把 8080 端口映射出去。</div>
+        <div class="small muted">服务器零依赖，不需要 npm install；房间和素材库存在 data/ 目录里，重启不丢。</div></div>`;
+    }
+    const rooms = S.rooms || [];
+    return `<div class="row" style="margin-bottom:6px"><h2>联机</h2><span class="sp"></span><button class="btn" data-a="refreshRooms">刷新</button>${isOnline() ? '<button class="btn danger" data-a="leave">退出房间</button>' : ''}</div>
+      <div class="sub">服务器已连接。玩家选房间→选真人座位→填名字入座；GM 用密码登录后可以管理素材库和创建房间。</div>
+      <div class="split"><div class="col">
+        ${rooms.length ? rooms.map(r => `<div class="panel"><div class="row"><b>${esc(r.name)}</b><span class="pill">${esc(r.id)}</span><span class="pill">${{ lobby: '等待开始', drafting: '轮抓中', keeping: '保留中', building: '建卡中', done: '已完成' }[r.phase] || r.phase}</span><span class="sp"></span>
+          ${S.gmKey ? `<button class="btn sm" data-a="gmWatch" data-k="${esc(r.id)}">GM进入</button><button class="btn sm danger" data-a="gmDelete" data-k="${esc(r.id)}">删除</button>` : ''}</div>
+          <div class="list" style="margin-top:8px">${r.seats.map((s, i) => `<div class="li"><span class="no">${i + 1}</span><span class="t">${esc(s.name)}</span>${s.bot ? '<span class="pill">AI</span>' : s.taken ? '<span class="pill open">已入座</span>' : `<button class="btn sm pri" data-a="join" data-k="${esc(r.id)}" data-i="${i}">坐这里</button>`}
+            ${!s.bot && s.taken && S.online && S.online.room === r.id && S.online.seat === i ? '<span class="pill dark">你</span>' : ''}
+            ${!s.bot && s.taken ? `<button class="btn sm ghost" data-a="reclaim" data-k="${esc(r.id)}" data-i="${i}" title="掉线/换设备后用">重新入座</button>` : ''}</div>`).join('')}</div></div>`).join('') : '<div class="panel empty">还没有房间。GM登录后在「轮抓」页创建。</div>'}
+      </div><div class="col">
+        <div class="panel col"><h3 style="margin:0">GM</h3>${S.gmKey ? `<div class="ok small">已登录GM</div><button class="btn" data-a="gmLogout">退出GM</button><button class="btn" data-a="tab" data-k="draft">去创建房间</button>` : `<input type="password" id="gmk" placeholder="GM密码"><button class="btn pri" data-a="gmLogin">GM登录</button>`}</div>
+      </div></div>`;
+  }
+  async function refreshRooms() { try { const j = await api('/api/info'); S.rooms = j.rooms; } catch (e) { S.rooms = []; } if (S.tab === 'online') render(); }
+
+  // ---------------- 事件 ----------------
+  const A = {
+    tab(t) { S.tab = t.dataset.k; LS.set('tab', S.tab); if (S.tab === 'online' && S.server) refreshRooms(); render(); window.scrollTo(0, 0); },
+    importOpen() { importModal(); },
+    libEdit(t) { editModal(t.dataset.id); },
+    libToggle(t) { const k = t.dataset.k; S.libOpen[k] = S.libOpen[k] === false; render(); },
+    libExport() { exportText('时缝之战素材库.json', JSON.stringify(S.lib, null, 1)); },
+    async libReset() { if (await ask('用本届内置素材覆盖当前素材库？你导入/修改的内容会丢失。', { danger: true, yes: '覆盖' })) { S.lib = JSON.parse(JSON.stringify(SEED)); saveLib(); render(); } },
+    exAll(t) { const v = t.dataset.v === '1'; libCards().forEach(c => { if (v) S.setup.exclude[c.id] = true; else delete S.setup.exclude[c.id]; }); LS.set('setup', S.setup); render(); },
+    groupDetail(t) { groupDetail(t.dataset.k); },
+    soloStart() {
+      const st = S.setup;
+      const cards = setupPool();
+      const seats = st.seats.slice(0, st.config.seats).map((s, i) => ({ name: s.name, bot: i !== 0 }));
+      try {
+        const d = E.newDraft({ cards, config: st.config, seatsInit: seats });
+        d.seats.forEach((s, i) => { s.style = st.seats[i].style || 'balanced'; });
+        E.start(d);
+        S.draft = d; S.sel = null; saveSolo(); render(); window.scrollTo(0, 0);
+      } catch (e) { toast(e.message, 1); }
+    },
+    async soloReset() { if (await ask('结束当前单机轮抓，回到设置页？', { danger: true, yes: '结束' })) { S.draft = null; LS.del('solo'); Object.keys(S.buildDraft).filter(k => k.startsWith('solo:')).forEach(k => delete S.buildDraft[k]); LS.set('buildDraft', S.buildDraft); S.tab = 'draft'; render(); } },
+    selCard(t) { const d = cur(); const s = d.seats[mySeat()]; if (s.selection) return; const id = t.dataset.id; S.peekId = id; if (t.classList.contains('illegal')) S.sel = null; else S.sel = id; render(); },
+    confirmPick() { if (S.sel) dispatch({ type: 'pick', card: S.sel }); },
+    unpick() { dispatch({ type: 'unpick' }); },
+    closeReader() { S.peekId = null; const d = cur(); if (d && d.phase === 'drafting') S.sel = null; render(); },
+    record(t) { dispatch({ type: 'record', card: t.dataset.id || null }); },
+    peekCard(t) { const d = cur(); const c = (d && d.cards[t.dataset.id]) || S.lib.cards[t.dataset.id]; if (c) modal(`<div style="max-width:560px;margin:0 auto">${cardHTML(c, { full: true })}</div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn" data-close>关闭</button></div>`); },
+    keepCard(t) { const id = t.dataset.id; S.peekId = id; const k = cur().config.keep; if (S.keepSel.includes(id)) S.keepSel = S.keepSel.filter(x => x !== id); else if (S.keepSel.length < k) S.keepSel.push(id); else toast(`最多保留${k}项`); render(); },
+    keepAuto() {
+      const d = cur(); const s = d.seats[mySeat()];
+      const sc = s.picks.map(id => { const c = d.cards[id]; return { id, v: (c.hr ? 3 : 0) + s.picks.filter(x => d.cards[x].character === c.character).length + (c.name === '夜天之书' ? 5 : 0) + (c.type === 'noble' ? 0.5 : 0) }; }).sort((a, b) => b.v - a.v);
+      S.keepSel = sc.slice(0, d.config.keep).map(x => x.id); render();
+    },
+    keepGo() { dispatch({ type: 'keep', cards: S.keepSel }); },
+    pickCls(t) { const d = cur(); bd(d, mySeat()).cls = t.dataset.k; saveBD(); render(); },
+    setAttr(t) {
+      const d = cur(); const b = bd(d, mySeat()); const k = t.dataset.k; let v = +t.dataset.v;
+      if (v === b.attrs[k] && v > 0) v = v - 1; // 再点一次当前等级=降一级
+      const used = Object.values(b.attrs).reduce((a, x) => a + x, 0) - b.attrs[k] + v;
+      if (used > E.servantPoints(b)) { v = Math.max(b.attrs[k], v - (used - E.servantPoints(b))); toast('属性点不够了'); }
+      b.attrs[k] = v; saveBD(); render();
+    },
+    tac(t) { const d = cur(); const b = bd(d, mySeat()); const k = t.dataset.k; const v = b.tactic[k] + (+t.dataset.v); if (v < 6) return toast('每种色卡至少6张'); if (v > 12) return; b.tactic[k] = v; saveBD(); render(); },
+    buildSubmit() { const d = cur(); dispatch({ type: 'build', build: bd(d, mySeat()), submit: true }); },
+    buildEdit() { const d = cur(); dispatch({ type: 'build', build: Object.assign({}, bd(d, mySeat())), submit: false }); },
+    copySheet(t) { copy(E.exportServant(cur(), +t.dataset.i)); },
+    txtSheet(t) { const d = cur(); const i = +t.dataset.i; const m = E.servantSheet(d, i); downloadTxt(`${m.title || d.seats[i].name}_幻身卡.txt`, E.servantText(m)); },
+    viewSheet(t) { const d = cur(); const i = +t.dataset.i; modal(`<div class="row" style="margin-bottom:12px"><h2>${esc(d.seats[i].name)} 的幻身卡</h2><span class="sp"></span><button class="btn" data-close>关闭</button></div>${sheetHTML(E.servantSheet(d, i), imgKeyFor(i))}`); },
+    exportEach() { const d = cur(); d.seats.forEach((s, i) => { if (s.kept) setTimeout(() => A.txtSheet({ dataset: { i } }), i * 300); }); },
+    sheetTxt() { const m = myServantModel(); downloadTxt(`${m.title || '幻身卡'}_幻身卡.txt`, E.servantText(m)); },
+    sheetCopy() { copy(E.servantText(myServantModel())); },
+    sheetImgDel(t) { if (S.imgs) delete S.imgs[t.dataset.k]; LS.del('img.' + t.dataset.k); refreshPreview(); },
+    usTxt() { const m = usurperModel(); downloadTxt(`${m.title || m.info[0][1] || '篡者'}_篡者卡.txt`, E.usurperText(m)); },
+    exportAll() { const d = cur(); exportText('幻身卡汇总.txt', d.seats.map((s, i) => s.kept ? E.exportServant(d, i) : '').join('\n\n==========\n\n') + '\n\n========== 丢入场内 ==========\n\n' + E.exportField(d)); },
+    exportField() { const d = cur(); if (Array.isArray(d.field)) copy(E.exportField(d)); },
+    usArch(t) { S.usurper.arch = t.dataset.k; saveUs(); render(); },
+    usAttr(t) { const u = S.usurper; let v = +t.dataset.v; if (u.attrs[t.dataset.k] === v && v > 0) v--; u.attrs[t.dataset.k] = v; saveUs(); render(); },
+    usArtRoll() { const all = R.artificial.map((_, i) => i + 1); const r = []; while (r.length < 4) { const x = all.splice(Math.floor(Math.random() * all.length), 1)[0]; r.push(x); } S.usurper.artRoll = r.sort((a, b) => a - b); S.usurper.artPick = []; saveUs(); render(); },
+    usCopy() { copy(usurperText()); },
+    async usReset() { if (await ask('清空篡者卡？', { danger: true, yes: '清空' })) { S.usurper = { name: '', arch: '武术家', attrs: { str: 1, end: 1, mag: 1, act: 1 }, style: 'r', choice: {}, abil: {}, artPick: [], artRoll: [] }; saveUs(); render(); } },
+    // 联机
+    refreshRooms() { refreshRooms(); },
+    async gmLogin() { const k = $('#gmk').value.trim(); try { await api('/api/gm/login', { key: k }); S.gmKey = k; LS.set('gmKey', k); const lib = await api('/api/library?key=' + encodeURIComponent(k)); if (Object.keys(lib.cards || {}).length) { S.lib = lib; LS.set('lib', lib); } toast('GM登录成功'); render(); } catch (e) { toast(e.message, 1); } },
+    gmLogout() { S.gmKey = ''; LS.del('gmKey'); render(); },
+    async createRoom() {
+      const st = S.setup;
+      try {
+        const j = await api('/api/room/create', { key: S.gmKey, name: st.name, config: st.config, cardIds: setupPool().map(c => c.id), seats: st.seats.slice(0, st.config.seats).map(s => ({ name: s.name, bot: s.bot, style: s.style })) });
+        S.online = { room: j.id, gm: true }; LS.set('online', S.online); S.view = null; connect(); toast('房间已创建：' + j.id); render();
+      } catch (e) { toast(e.message, 1); }
+    },
+    gmWatch(t) { S.online = { room: t.dataset.k, gm: true }; LS.set('online', S.online); S.view = null; connect(); S.tab = 'draft'; render(); },
+    async gmDelete(t) { if (!(await ask('删除这个房间？房间里的进度会全部丢失。', { danger: true, yes: '删除' }))) return; try { await api('/api/room/act', { room: t.dataset.k, key: S.gmKey, action: { type: 'delete' } }); if (S.online && S.online.room === t.dataset.k) A.leave(); refreshRooms(); } catch (e) { toast(e.message, 1); } },
+    gmStart() { dispatch({ type: 'start' }); },
+    gmBot(t) { dispatch({ type: 'setSeat', seat: +t.dataset.i, bot: t.dataset.v === '1' }); },
+    gmKick(t) { dispatch({ type: 'kick', seat: +t.dataset.i }); },
+    gmAuto(t) { dispatch({ type: 'auto', seat: +t.dataset.i }); },
+    copyLink() { copy(`来轮抓！打开 ${location.origin}${location.pathname} → 「联机」→ 房间 ${S.online.room} → 选一个真人座位。`); },
+    join(t) { joinSeat(t.dataset.k, +t.dataset.i, false); },
+    async reclaim(t) { if (await ask('这个座位已有人。只有掉线或换设备时才重新入座，确定？')) joinSeat(t.dataset.k, +t.dataset.i, true); },
+    leave() { S.online = null; LS.del('online'); if (S.es) S.es.close(); S.es = null; S.view = null; render(); },
+  };
+  async function joinSeat(room, seat, reclaim) {
+    const name = (await ask('输入你的名字', { title: '入座', input: LS.get('myName', ''), yes: '入座' })) || '';
+    if (!name.trim()) return;
+    LS.set('myName', name.trim());
+    try {
+      const j = await api('/api/room/join', { room, seat, name: name.trim(), reclaim });
+      S.online = { room, token: j.token, seat: j.seat }; LS.set('online', S.online);
+      S.view = null; connect(); S.tab = 'draft'; LS.set('tab', 'draft'); render();
+    } catch (e) { toast(e.message, 1); }
+  }
+  const saveBD = () => LS.set('buildDraft', S.buildDraft);
+  const saveUs = () => LS.set('usurper', S.usurper);
+
+  const ON = {
+    libQ(el) { S.libQ = el.value; clearTimeout(ON._t); ON._t = setTimeout(() => { render(); const i = document.querySelector('[data-on="libQ"]'); i.focus(); i.selectionStart = i.selectionEnd = i.value.length; }, 250); },
+    libPool(el) { S.libPool = el.value; render(); },
+    libType(el) { S.libType = el.value; render(); },
+    async libImportJSON(el) { const f = el.files[0]; if (!f) return; try { const j = JSON.parse(await readText(f)); if (!j.cards) throw new Error('不是素材库JSON'); S.lib = j; saveLib(); render(); toast('素材库已导入'); } catch (e) { toast(e.message, 1); } },
+    inc(el) { S.setup.include[el.dataset.k] = el.checked; LS.set('setup', S.setup); render(); },
+    exGroup(el) { const n = el.dataset.k; libCards().filter(c => (c.location ? '地点大奖' : c.character || '?') === n).forEach(c => { if (el.checked) delete S.setup.exclude[c.id]; else S.setup.exclude[c.id] = true; }); LS.set('setup', S.setup); render(); },
+    cfg(el) { const k = el.dataset.k; S.setup.config[k] = el.type === 'number' ? Math.max(0, +el.value || 0) : el.value; LS.set('setup', S.setup); render(); },
+    cfgB(el) { S.setup.config[el.dataset.k] = el.checked; LS.set('setup', S.setup); render(); },
+    setName(el) { S.setup.name = el.value; LS.set('setup', S.setup); },
+    seatName(el) { S.setup.seats[+el.dataset.i].name = el.value; LS.set('setup', S.setup); },
+    seatBot(el) { S.setup.seats[+el.dataset.i].bot = el.value === '1'; LS.set('setup', S.setup); render(); },
+    seatStyle(el) { S.setup.seats[+el.dataset.i].style = el.value; LS.set('setup', S.setup); },
+    peek(el) { S.peek = el.checked; render(); },
+    bf(el) {
+      const d = cur(); const b = bd(d, mySeat()); const k = el.dataset.k;
+      b[k] = el.value;
+      if (k === 'trueName' && el.value && !b.origin) { const c = (d.seats[mySeat()].kept || []).map(id => d.cards[id]).find(c => c.character === el.value); if (c && c.source) b.origin = c.source; }
+      saveBD();
+      if (E.PROFILE_KEYS.includes(k)) syncProfile();
+      if (el.tagName === 'SELECT' || el.type === 'radio') render(); else refreshPreview();
+    },
+    us(el) { S.usurper[el.dataset.k] = el.value; saveUs(); if (el.tagName === 'SELECT') render(); else refreshPreview(); },
+    async sheetImg(el) { const f = el.files[0]; if (!f) return; try { const url = await resizeImage(f); (S.imgs = S.imgs || {})[el.dataset.k] = url; LS.set('img.' + el.dataset.k, url); if (LS.get('img.' + el.dataset.k, '') !== url) toast('浏览器存储空间不足，卡图只在这次打开期间显示', 1); refreshPreview(); } catch (e) { toast('图片读取失败', 1); } },
+    usArt(el) { const n = +el.dataset.k; let p = S.usurper.artPick || []; if (el.checked) { if (p.length >= 2) { el.checked = false; return toast('只能选两项'); } p.push(n); } else p = p.filter(x => x !== n); S.usurper.artPick = p; saveUs(); render(); },
+    usChoice(el) { S.usurper.choice[el.dataset.k] = el.value; saveUs(); render(); },
+    usAbil(el) { S.usurper.abil[el.dataset.k] = el.value; saveUs(); refreshPreview(); },
+  };
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-a]');
+    if (!t || !t.dataset.a || !A[t.dataset.a]) return;
+    if (t.closest('.modal') && !['peekCard'].includes(t.dataset.a)) return;
+    A[t.dataset.a](t, e);
+  });
+  document.addEventListener('input', e => { const el = e.target.closest('[data-on]'); if (el && ON[el.dataset.on] && el.tagName !== 'SELECT' && el.type !== 'checkbox' && el.type !== 'radio' && el.type !== 'file' && el.type !== 'number') ON[el.dataset.on](el, e); });
+  document.addEventListener('change', e => { const el = e.target.closest('[data-on]'); if (el && ON[el.dataset.on] && (el.tagName === 'SELECT' || ['checkbox', 'radio', 'file', 'number'].includes(el.type))) ON[el.dataset.on](el, e); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && S.tab === 'draft' && S.sel && !document.querySelector('.modal') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) A.confirmPick();
+  });
+
+  // ---------------- 启动 ----------------
+  render();
+  (async () => {
+    if (location.protocol.startsWith('http')) {
+      try {
+        const j = await api('/api/info');
+        if (j.online) {
+          S.server = true; S.rooms = j.rooms;
+          if (S.gmKey) { try { const lib = await api('/api/library?key=' + encodeURIComponent(S.gmKey)); if (Object.keys(lib.cards || {}).length) { S.lib = lib; } } catch (e) { S.gmKey = ''; LS.del('gmKey'); } }
+          if (isOnline()) { if (j.rooms.some(r => r.id === S.online.room)) connect(); else A.leave(); }
+          render();
+        }
+      } catch (e) { /* 不是联机服务器 */ }
+    }
+    if (!S.server && isOnline()) { S.online = null; LS.del('online'); render(); }
+  })();
+  // 联机GM在“轮抓”页没有房间时显示创建界面
+  const _rd = renderDraft;
+  renderDraft = function () {
+    if (S.server && S.gmKey && !isOnline()) return renderSetup(true);
+    return _rd();
+  };
+})();
+</script>
+</body></html>
