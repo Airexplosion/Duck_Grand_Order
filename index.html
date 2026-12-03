@@ -556,6 +556,14 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .gmap .metok circle{fill:var(--seal);stroke:var(--paper);stroke-width:3}
 .gmap .mnode .metok text{font:700 19px var(--sans);fill:#fff;letter-spacing:0}
 .gmap .metok.dragme{cursor:grab}
+.gmap.onbg .mnode rect.nb{fill:transparent;stroke:transparent;stroke-width:4}
+.gmap.onbg .mnode.me rect.nb{stroke:var(--seal);stroke-width:5}
+.gmap.onbg .mnode.cand rect.nb{stroke:var(--gilt);stroke-width:4;fill:rgba(255,215,120,.14)}
+.gmap.onbg .mnode.cand:hover rect.nb{fill:rgba(255,240,200,.32)}
+.gmap.onbg .mnode.scoutable rect.nb{stroke:#8fa6c9;stroke-width:3.5;stroke-dasharray:7 5}
+.gmap.onbg .mnode.open rect.nb,.gmap.onbg .mnode.dropover rect.nb,.gmap.onbg .mnode.hl rect.nb{stroke:var(--seal);stroke-width:5;fill:rgba(255,246,226,.22)}
+.gmap.onbg .mchain{stroke:#5d7290;opacity:.95}
+.gmap.onbg .mchain.open{stroke:#f19ab8;stroke-width:7;filter:drop-shadow(0 0 4px #f19ab8)}
 .gmap .metok circle.mebadge{fill:#1b1517;stroke:var(--paper);stroke-width:1.5}
 .gmap .mnode .metok text.mebt{font:700 12px var(--sans);fill:#fff}
 .gmap .gtok circle{fill:#1f1a1d;stroke:rgba(236,228,214,.55);stroke-width:2}
@@ -4677,6 +4685,8 @@ body[data-tab=game] main{max-width:1800px}
 
   // ---------- 地图 ----------
   const NW = 132, NH = 50;
+  // 地图底图（assets/map-bg，地点坐标和图片像素一一对应）。锁链版也用无锁链的底图，锁链由 SVG 画，才能显示当前开放的是哪一条
+  const MAP_BG = { chains: 'assets/map-bg/basic.jpg', basic: 'assets/map-bg/basic.jpg' };
   function clip(x1, y1, x2, y2) { // 线段从节点框边缘出发
     const dx = x2 - x1, dy = y2 - y1;
     const t = Math.min(Math.abs((NW / 2 + 4) / (dx || 1e-9)), Math.abs((NH / 2 + 4) / (dy || 1e-9)));
@@ -4687,7 +4697,9 @@ body[data-tab=game] main{max-width:1800px}
     const P = {}; m.nodes.forEach(n => P[n.id] = n);
     const oc = v.openChain != null ? v.openChain : -1;
     const lines = [];
-    for (const e of m.edges) {
+    // 有底图时用底图上画好的地点和箭头，SVG 只画锁链开放状态、路线、可点区域和棋子
+    const bg = MAP_BG[m.id];
+    for (const e of bg ? [] : m.edges) {
       const a = P[e.a], b = P[e.b];
       if (e.type === 'block') { lines.push(`<path d="M${a.x} ${a.y - NH / 2} V${a.y - 62} H${b.x} V${b.y - NH / 2}" class="mblock"/>`); continue; }
       const [x1, y1, x2, y2] = clip(a.x, a.y, b.x, b.y);
@@ -4720,7 +4732,7 @@ body[data-tab=game] main{max-width:1800px}
       const c = cand.has(n.id) || !!w;
       const tag = w && w.move.length ? w.move[0].tag : '';
       return `<g class="mnode ${isMe ? 'me' : ''} ${w && w.move.length ? 'cand' : ''} ${w && !w.move.length && w.scout ? 'scoutable' : ''} ${o.menu === n.id ? 'open' : ''} ${o.hl === n.id ? 'hl' : ''}" data-node="${esc(n.id)}" ${c || o.clickAll ? `data-a="mapClick" data-k="${esc(n.id)}"` : ''} transform="translate(${n.x - NW / 2},${n.y - NH / 2})">
-        <rect width="${NW}" height="${NH}" rx="4"/><text x="${NW / 2}" y="${NH / 2 + 9}" text-anchor="middle">${esc(n.id)}</text>
+        ${bg ? `<rect class="nb" x="-4" y="-8" width="${NW + 8}" height="${NH + 16}" rx="6"/>` : `<rect width="${NW}" height="${NH}" rx="4"/><text x="${NW / 2}" y="${NH / 2 + 9}" text-anchor="middle">${esc(n.id)}</text>`}
         ${tag ? `<g transform="translate(-10,-12)"><rect width="30" height="26" rx="3" class="wtag"/><text x="15" y="19" text-anchor="middle" class="wtt">${esc(tag)}</text></g>` : ''}
         ${w ? `<title>${esc([...w.move.map(x => '移动：' + x.label), w.scout ? '可以侦查' : ''].filter(Boolean).join('\n'))}</title>` : ''}
         ${isMe && marks.some(mk => mk.cls === 'mme') ? (() => { const mm = marks.find(mk => mk.cls === 'mme'); const src = mm.icon && CLASS_ICON[clsKey(mm.icon)]; return `<g transform="translate(${NW + 4},${NH / 2})"><g class="metok ${o.drag ? 'dragme' : ''}" ${o.drag ? 'data-drag="me"' : ''}>${moveAnim(o, mm.gid, n)}<circle r="23"/>${src ? `<image href="${src}" x="-19" y="-19" width="38" height="38"/><g transform="translate(14,16)"><circle r="10" class="mebadge"/><text y="5" text-anchor="middle" class="mebt">我</text></g>` : '<text y="7" text-anchor="middle">我</text>'}${o.drag ? '<title>拖到想去的地点</title>' : '<title>你们</title>'}</g></g>`; })() : ''}
@@ -4730,14 +4742,14 @@ body[data-tab=game] main{max-width:1800px}
       </g>`;
     }).join('');
     const bands = [[95, 210, '上层'], [320, 435, '中层'], [545, 660, '下层']].map(([y1, y2, t]) => `<rect x="20" y="${y1}" width="1086" height="${y2 - y1}" class="band"/><text x="1094" y="${y1 + 22}" text-anchor="end" class="bandt">${t}</text>`).join('');
-    return `<svg viewBox="0 30 1126 650" class="gmap" role="img" aria-label="地图">
+    return `<svg viewBox="0 30 1126 650" class="gmap ${bg ? 'onbg' : ''}" role="img" aria-label="地图">
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9cfbf"/></marker>
         <marker id="ahp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#dc7f97"/></marker>
         <marker id="ahm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e0574a"/></marker>
         <marker id="ahf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9a90b0"/></marker>
       </defs>
-      ${bands}<path d="M${P['海底'].x} ${P['海底'].y + NH / 2 + 4} V655 H${P['深渊'].x} V${P['深渊'].y + NH / 2 + 6}" class="mone" marker-end="url(#ahp)"/>
+      ${bg ? `<image href="${bg}" x="0" y="0" width="1126" height="700" preserveAspectRatio="none"/>` : `${bands}<path d="M${P['海底'].x} ${P['海底'].y + NH / 2 + 4} V655 H${P['深渊'].x} V${P['深渊'].y + NH / 2 + 6}" class="mone" marker-end="url(#ahp)"/>`}
       ${lines.join('')}${planSVG(o.plan, P)}${nodes}</svg>`;
   }
   // 已提交的行动：虚线箭头 / 侦查圈
