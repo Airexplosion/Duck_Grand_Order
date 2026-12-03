@@ -690,6 +690,40 @@ body[data-tab=game] main{max-width:1800px}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:4px 24px}
 .gbot .gpanel{margin-bottom:14px}
 
+
+/* ========= GM：组概要一行、待办队列、分组记录 ========= */
+.ggrid{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:0 24px;align-items:start}
+.ggm{padding:0;border-bottom:1px solid var(--line)}
+.ggm.wait{box-shadow:inset 3px 0 0 var(--gilt)}
+.ggh{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px 12px 10px;background:none;border:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.ggh:hover{background:rgba(236,228,214,.03)}
+.ggh b{font:700 15px var(--serif);white-space:nowrap}
+.gloc{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.gst{font-size:12px;color:var(--dim);white-space:nowrap}
+.gst.hot{color:var(--gilt)}
+.ghp{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.ghp i{font-style:normal;color:var(--dim)}
+.ghp .gbar{width:48px}
+.ghp em{font-style:normal;font-variant-numeric:tabular-nums;min-width:18px}
+.gchev{font-size:12px;color:var(--dim);margin-left:4px}
+.ggd{padding:0 4px 12px 10px}
+.ggd .gmn{color:var(--text)}
+.gtodo .tdn{font-style:normal;font-size:12px;background:var(--seal);color:#fff;border-radius:9px;padding:0 7px;margin-left:8px}
+.todo{padding:10px 12px;margin-bottom:8px;border-radius:6px;background:rgba(159,176,201,.07);border-left:2px solid #9fb0c9}
+.todo .tdh{display:flex;align-items:center;gap:6px;font-size:13px}
+.todo .tdh b{font-family:var(--serif)}
+.todo .tdt{font:700 14px var(--serif);margin-top:2px}
+.todo .tdw{color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.todo .no{color:var(--dim);font-size:11px;margin-right:4px}
+.todo ul{margin:6px 0 0;padding-left:16px;font-size:12.5px;line-height:1.6;color:#c9d2df}
+.gtools summary{cursor:pointer;color:var(--muted);font-size:13px}
+.glog{max-height:none;border-top:0;padding-top:0}
+.lgrp{border-top:1px solid var(--line)}
+.lgh{display:flex;justify-content:space-between;width:100%;padding:7px 0;background:none;border:0;color:var(--muted);font:12.5px var(--sans);cursor:pointer;text-align:left}
+.lgh em{font-style:normal;color:var(--dim);font-size:11.5px}
+.lgrp.open .lgh{color:var(--text)}
+.lgb{padding:0 0 8px}
+.lgb div{padding:2px 0}
 /* ========= 手机：地图 + 出牌区为主，其余收进底部抽屉 ========= */
 .mdock,.mgrab,.mscrim,.medit{display:none}
 @media(max-width:760px){
@@ -709,7 +743,7 @@ body[data-tab=game] main{max-width:1800px}
   .maphint{margin:4px 2px 0;font-size:12px}
   .maphint .mleg{display:none}
   /* 抽屉 */
-  .gside{display:none}
+  .glay.pl>.gside{display:none}
   .gside.open{display:block;position:fixed;left:0;right:0;bottom:0;z-index:45;max-height:72vh;overflow-y:auto;overscroll-behavior:contain;
     background:var(--table2,#231b1d);border-top:1px solid var(--line2);border-radius:14px 14px 0 0;padding:0 18px calc(20px + env(safe-area-inset-bottom));
     box-shadow:0 -24px 48px rgba(0,0,0,.55);animation:sheetUp .2s ease-out}
@@ -5688,7 +5722,7 @@ body[data-tab=game] main{max-width:1800px}
       bottom = `${promptHTML(v, me, role)}<div class="playrow">${unitBlock(v, me, role, true)}${mateBlock(v, me, mateK)}</div>`;
     }
     const sheet = GS.msheet || '';
-    return `<div class="glay"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${bottom}</section></div>
+    return `<div class="glay pl"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${bottom}</section></div>
       ${sheet ? '<div class="mscrim" data-a="gsheet" data-k=""></div>' : ''}<aside class="gside ${sheet ? 'open' : ''}" data-mt="${sheet}"><div class="mgrab"><b>${({ act: '行动', ab: '能力', log: '记录' })[sheet] || ''}</b><button class="btn sm ghost" data-a="gsheet" data-k="">收起</button></div>${sideHTML(v, me, role, activeB)}</aside>
       ${mobileDock(v, me, role, activeB)}</div>`;
   }
@@ -6050,21 +6084,60 @@ body[data-tab=game] main{max-width:1800px}
     const waiting = gmWaiting(v);
     const m = Gm.MAPS[v.mapId];
     const sh = {}; v.groups.forEach(g => g.strongholds.forEach(l => (sh[l] = sh[l] || []).push(short(g.name))));
-    const groupsHTML = v.groups.map(g => `<div class="ggm ${g.alive ? '' : 'deadu'}"><div class="row"><b>${esc(g.name)}</b><span class="muted small">${esc(g.loc)}　行动点${g.ap}${g.engaged ? '　交战' : ''}${g.submitted ? '　已提交：' + esc(g.submitted.desc) : ''}${Object.keys(g.pendingDiscard || {}).length ? '　待弃牌' : ''}</span><span class="sp"></span>
-        <select data-on="gmove" data-k="${g.id}" style="padding:2px 4px;font-size:12px"><option value="">移动到…</option>${m.nodes.map(n => `<option>${esc(n.id)}</option>`).join('')}</select></div>
-        ${['s', 'u'].map(k => { const u = g.units[k]; return `<div class="gmu"><span>${k === 's' ? esc(u.cls || '幻身') + ' ' + esc(u.name) : '篡者 ' + esc(u.name)}${u.dead ? ' <span class="err">退场</span>' : ''}</span><span>HP ${u.hp}/${u.hpMax}</span><span>MP ${u.mp}${u.extraMp ? '+' + u.extraMp : ''}</span><span>AC ${u.ac}</span><span>手牌 ${u.hand.length}</span>${k === 'u' ? `<span>秘钥 ${u.keys}</span>` : ''}<button class="btn sm ghost" data-a="gedit" data-k="${u.ref}">修改</button><button class="btn sm ghost" data-a="gas" data-k="${g.id}:${k}">以它操作</button></div>`; }).join('')}
-        ${g.strongholds.length ? `<div class="small muted">据点：${g.strongholds.map(esc).join('，')}</div>` : ''}</div>`).join('');
+    const waitIds = gmWaitIds(v);
+    const groupsHTML = v.groups.map(g => {
+      const open = (GS.gmOpen || []).includes(g.id);
+      const st = gmGroupState(v, g);
+      const hp = k => { const u = g.units[k]; return `<span class="ghp ${u.dead ? 'deadu' : ''}"><i>${k === 's' ? '幻' : '篡'}</i>${bar(u.hp, u.hpMax, '', u.ref)}<em>${u.hp}</em></span>`; };
+      return `<div class="ggm ${g.alive ? '' : 'deadu'} ${waitIds.includes(g.id) ? 'wait' : ''} ${open ? 'open' : ''}">
+        <button class="ggh" data-a="ggopen" data-k="${g.id}"><b>${esc(g.name)}</b><span class="gloc">${esc(g.loc)}</span><span class="gst ${st.hot ? 'hot' : ''}">${esc(st.t)}</span><span class="sp"></span>${hp('s')}${hp('u')}<span class="gchev">${open ? '收起' : '详情'}</span></button>
+        ${open ? `<div class="ggd">
+          ${['s', 'u'].map(k => { const u = g.units[k]; return `<div class="gmu"><span class="gmn">${k === 's' ? esc(u.cls || '幻身') + ' ' + esc(u.name) : '篡者 ' + esc(u.name)}${u.dead ? ' <span class="err">退场</span>' : ''}</span><span>HP ${u.hp}/${u.hpMax}</span><span>MP ${u.mp}${u.extraMp ? '+' + u.extraMp : ''}</span><span>AC ${u.ac}</span><span>手牌 ${u.hand.length}</span>${k === 'u' ? `<span>秘钥 ${u.keys}</span>` : ''}<span class="sp"></span><button class="btn sm ghost" data-a="gedit" data-k="${u.ref}">修改</button><button class="btn sm ghost" data-a="gas" data-k="${g.id}:${k}">以它操作</button></div>`; }).join('')}
+          <div class="row small muted" style="margin-top:6px">行动点 ${g.ap}${g.submitted ? '　已提交：' + esc(g.submitted.desc) : ''}${g.strongholds.length ? '　据点：' + g.strongholds.map(esc).join('，') : ''}<span class="sp"></span>
+          <select data-on="gmove" data-k="${g.id}" style="padding:2px 4px;font-size:12px"><option value="">移动到…</option>${m.nodes.map(n => `<option>${esc(n.id)}</option>`).join('')}</select></div></div>` : ''}</div>`;
+    }).join('');
+    const todo = gmTodo(v);
     return `<div class="glay"><div class="gmain"><section class="gtop">${mapSVG(v, { marks: marksAll(v), sh, anim: true })}</section>
       <section class="gbot">${v.battles.filter(b => !b.over).map(b => gmBattle(v, b)).join('')}<div class="ggrid">${groupsHTML}</div></section></div>
       <aside class="gside">${headerHTML(v)}
         <div class="sblock">${label ? `<button class="btn pri" style="width:100%;justify-content:center" data-a="gadvance">${label}</button>` : ''}${waiting ? `<div class="small warn" style="margin-top:8px">${waiting}</div>` : ''}
           <div class="row" style="margin-top:10px"><button class="btn sm" data-a="gundo" ${v.canUndo ? '' : 'disabled'}>撤销上一步</button></div></div>
+        ${todo}
         ${(v.strikes || []).filter(s => s.pending).map(s => { const p = s.pending; const gn = r => { const [gid, k] = r.split(':'); return ((v.groups.find(x => x.id === gid) || {}).name || gid) + (k === 's' ? '·幻身' : '·篡者'); };
           return `<div class="sblock"><div class="small"><b>战斗外攻击</b>　${esc(gn(p.type === 'respond' ? p.from : p.resume.from))} 用 ${esc(p.type === 'respond' ? p.src : p.resume.src)}<br>${p.type === 'respond' ? `等待 ${esc(gn(p.queue[p.idx]))} 响应（${p.idx + 1}/${p.queue.length}）` : `${esc(gn(p.unit))} 濒死，等待处理`}</div>
             <div class="row" style="margin-top:6px">${p.type === 'respond' ? `<button class="btn sm" data-a="gstrike" data-k="strikeHit|${s.id}">判定命中当前目标</button>` : ''}<button class="btn sm ghost" data-a="gstrike" data-k="strikeCancel|${s.id}">取消这次攻击</button></div></div>`; }).join('')}
-        <div class="sblock"><select data-on="gakasha" style="width:100%"><option value="">阿克夏之钥：未降落</option>${m.nodes.map(n => `<option ${v.akasha.loc === n.id ? 'selected' : ''}>${esc(n.id)}</option>`).join('')}</select>
-          <div class="row" style="margin-top:10px"><input type="text" id="gann" placeholder="公告（所有人可见）" style="flex:1;font-size:12px"><button class="btn sm" data-a="gannounce">发布</button></div></div>
-        <div class="sblock">${logHTML(v)}</div></aside></div>`;
+        <details class="sblock gtools" ${GS.gmTools ? 'open' : ''}><summary data-a="gmtools">工具：阿克夏之钥、公告</summary><div style="margin-top:10px"><select data-on="gakasha" style="width:100%"><option value="">阿克夏之钥：未降落</option>${m.nodes.map(n => `<option ${v.akasha.loc === n.id ? 'selected' : ''}>${esc(n.id)}</option>`).join('')}</select>
+          <div class="row" style="margin-top:10px"><input type="text" id="gann" placeholder="公告（所有人可见）" style="flex:1;font-size:12px"><button class="btn sm" data-a="gannounce">发布</button></div></div></details>
+        <div class="sblock">${logHTML(v, { hideTodo: true })}</div></aside></div>`;
+  }
+  // 每组现在的状态，一个词
+  function gmGroupState(v, g) {
+    if (!g.alive) return { t: '退场' };
+    if (Object.keys(g.pendingDiscard || {}).length) return { t: '待弃牌', hot: true };
+    if (g.engaged) return { t: v.phase === 'preparation' && !g.ready ? '备战中' : '交战' };
+    if (v.phase === 'action') return g.submitted ? { t: '已提交' } : g.ap > 0 ? { t: '待提交', hot: true } : { t: '行动点用完' };
+    if (v.phase === 'encounter' && g.encounter && !g.encounter.decided) return { t: '待决定宣战', hot: true };
+    if (v.phase === 'answer' && (v.decls || []).some(d => d.to === g.id && d.status === 'await')) return { t: '待回应宣战', hot: true };
+    return { t: '' };
+  }
+  function gmWaitIds(v) { return v.groups.filter(g => gmGroupState(v, g).hot).map(g => g.id); }
+  // 需要GM手动处理的事：从记录里挑出来，处理完一条勾掉一条
+  const TODO_RE = /^GM请结算：|等待GM处理|GM处理/;
+  const todoKey = l => l.t + ':' + l.text.length + ':' + l.text.slice(0, 24);
+  function gmTodo(v) {
+    const done = GS.gmDone || (GS.gmDone = LS.get('gmDone', {}));
+    const items = (v.log || []).filter(l => l.vis === 'gm' && TODO_RE.test(l.text) && !done[todoKey(l)]);
+    if (!items.length) return '';
+    const show = GS.gmTodoAll ? items : items.slice(-4);
+    const card = l => {
+      const m = l.text.match(/^GM请结算：(.+?)(【[^】]+】)(.*)$/);
+      const head = m ? `<span class="tdw">${esc(m[1])}</span>` : '';
+      const body = (m ? m[3] : l.text).replace(/^[：:]/, '').split(/[；;]|　/).map(x => x.trim()).filter(Boolean);
+      return `<div class="todo"><div class="tdh"><span class="no">${l.r}${l.s ? '.' + l.s : ''}</span>${head || '<b>提醒</b>'}<span class="sp"></span><button class="btn sm ghost" data-a="gtodo" data-k="${esc(todoKey(l))}">已处理</button></div>
+        ${m ? `<div class="tdt">${esc(m[2])}</div>` : ''}<ul>${body.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    };
+    return `<div class="sblock gtodo"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">待你处理</h3><em class="tdn">${items.length}</em><span class="sp"></span><button class="btn sm ghost" data-a="gtodo" data-k="*">全部已处理</button></div>
+      ${show.slice().reverse().map(card).join('')}${items.length > show.length ? `<button class="btn sm ghost" data-a="gtodoAll">还有 ${items.length - show.length} 条更早的</button>` : GS.gmTodoAll && items.length > 4 ? '<button class="btn sm ghost" data-a="gtodoAll">只看最近的</button>' : ''}</div>`;
   }
   function gmWaiting(v) {
     const alive = v.groups.filter(g => g.alive);
@@ -6086,11 +6159,26 @@ body[data-tab=game] main{max-width:1800px}
         <button class="btn sm" data-a="gbatAct" data-k="${b.id}">改剩余动作</button><button class="btn sm danger" data-a="gbat" data-k="${b.id}|endBattle">结束这场战斗</button></div></div>`;
   }
 
-  function logHTML(v) {
-    const list = (v.log || []).slice().reverse().slice(0, GS.showAllLog ? 400 : 30);
-    return `<div class="row" style="margin-bottom:6px"><h3 style="margin:0">记录</h3><span class="sp"></span><button class="btn sm ghost" data-a="glogmore">${GS.showAllLog ? '收起' : '更多'}</button></div>
-      <div class="glog">${list.map(l => `<div class="${l.vis === 'all' ? '' : l.vis === 'gm' ? 'lgm' : 'lpriv'}"><span class="no">${l.r}${l.s ? '.' + l.s : ''}</span>${esc(l.text)}</div>`).join('')}</div>`;
+  function logHTML(v, o) {
+    o = o || {};
+    let all = (v.log || []).slice().reverse();
+    if (o.hideTodo) all = all.filter(l => !(l.vis === 'gm' && TODO_RE.test(l.text)));
+    // 连续的同一回合、同一阶段/行动点归成一组
+    const groups = [];
+    for (const l of all) {
+      const key = `${l.r}|${l.ph}|${l.s || 0}`;
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) last.items.push(l); else groups.push({ key, l, items: [l] });
+    }
+    const label = l => l.r ? `第${X.cn(l.r)}回合 · ${l.ph === 'action' && l.s ? `第${X.cn(l.s)}行动点` : (Gm.PHASE_NAME[l.ph] || l.ph || '')}` : '开局';
+    const shown = groups.slice(0, GS.showAllLog ? 200 : 8);
+    const open = GS.logOpen || (GS.logOpen = {});
+    const line = l => `<div class="${l.vis === 'all' ? '' : l.vis === 'gm' ? 'lgm' : 'lpriv'}">${esc(l.text)}</div>`;
+    return `<div class="row" style="margin-bottom:6px"><h3 style="margin:0">记录</h3><span class="sp"></span>${groups.length > 8 ? `<button class="btn sm ghost" data-a="glogmore">${GS.showAllLog ? '收起' : '更早'}</button>` : ''}</div>
+      <div class="glog">${shown.map((gp, i) => { const isOpen = open[gp.key] != null ? open[gp.key] : i === 0;
+        return `<div class="lgrp ${isOpen ? 'open' : ''}"><button class="lgh" data-a="glogg" data-k="${esc(gp.key)}|${isOpen ? 0 : 1}"><span>${esc(label(gp.l))}</span><em>${gp.items.length}条</em></button>${isOpen ? `<div class="lgb">${gp.items.map(line).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
   }
+
 
   // ---------- 弹窗 ----------
   // 技能解析的展示（能力弹窗、素材库编辑共用）
@@ -6455,6 +6543,17 @@ body[data-tab=game] main{max-width:1800px}
     gbat(t) { const [id, ty] = t.dataset.k.split('|'); send({ type: ty, battle: id }, true); },
     async gbatAct(t) { const n = await ask('剩余动作改成多少？', { input: '1', yes: '修改' }); if (n != null) send({ type: 'actions', battle: t.dataset.k, value: +n }, true); },
     glogmore() { GS.showAllLog = !GS.showAllLog; rerender(); },
+    glogg(t) { const [r, ph, st, on] = t.dataset.k.split('|'); (GS.logOpen = GS.logOpen || {})[`${r}|${ph}|${st}`] = on === '1'; rerender(); },
+    ggopen(t) { const k = t.dataset.k; GS.gmOpen = GS.gmOpen || []; GS.gmOpen = GS.gmOpen.includes(k) ? GS.gmOpen.filter(x => x !== k) : GS.gmOpen.concat(k); rerender(); },
+    gtodo(t) {
+      const v = viewAs(); const done = GS.gmDone || (GS.gmDone = LS.get('gmDone', {}));
+      if (t.dataset.k === '*') (v.log || []).filter(l => l.vis === 'gm' && TODO_RE.test(l.text)).forEach(l => { done[todoKey(l)] = 1; });
+      else done[t.dataset.k] = 1;
+      const keys = Object.keys(done); if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(k => delete done[k]);
+      LS.set('gmDone', done); rerender();
+    },
+    gtodoAll() { GS.gmTodoAll = !GS.gmTodoAll; rerender(); },
+    gmtools(t, e) { if (e) e.preventDefault(); GS.gmTools = !GS.gmTools; rerender(); },
   };
   const ON = {
     gf(el) { const k = el.dataset.k; GS.f[k] = el.type === 'checkbox' ? el.checked : el.value; if (el.tagName === 'SELECT' || el.type === 'checkbox') rerender(); },
