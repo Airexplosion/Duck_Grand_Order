@@ -167,4 +167,40 @@ console.log('✓ [白] 到期、MP上限恢复；[临时]光与暗消失');
   assert.ok(g3.log.some(l => /侦查/.test(l.text) && /进入：Y/.test(l.text) && /已离开/.test(l.text)), '日志写明离开与进入');
   console.log('✓ 侦查：同一行动点里离开、进入目标地点的组都能看到');
 }
+// 职介志愿：按志愿顺序逐轮分配，撞车roll点，没中顺延
+{
+  const { E } = require('../engines.js').loadEngines(path.join(__dirname, '..', '..', 'index.html'));
+  const all = E.RULES.classes.map(c => c.id);
+  const N = E.wishCount();
+  assert.strictEqual(N, 7, '7个志愿');
+  const W = (...first) => first.concat(all.filter(c => !first.includes(c))).slice(0, N);
+  const seat = (name, wishes, bot) => ({ name, bot: !!bot, build: { submitted: true, wishes, attrs: { str: 2, end: 2, agi: 2, mag: 2, luk: 2 } } });
+  for (let seed = 1; seed <= 40; seed++) {
+    const st = { rngSeed: seed, events: [], log: [], seats: [
+      seat('A', W('Lancer', 'Archer')), seat('B', W('Lancer', 'Archer')), seat('C', W('Lancer', 'Rider')),
+      seat('D', W('Caster')), seat('E', W('Archer', 'Caster', 'Assassin')), seat('F', W('Saber'), true), seat('G', W('Saber', 'Lancer')),
+    ] };
+    E.resolveClasses(st);
+    const got = st.seats.map(s => s.build.cls);
+    assert.strictEqual(new Set(got).size, 7, '每人一个不同的职介');
+    assert.ok(st.seats.every(s => s.build.clsFixed), '都分配好了');
+    const lancer = st.seats.filter(s => s.build.cls === 'Lancer');
+    assert.ok(lancer.length === 1 && ['A', 'B', 'C'].includes(lancer[0].name) && lancer[0].build.clsWish === 1, 'Lancer给第一志愿撞车里roll点最大的');
+    assert.strictEqual(st.seats[3].build.cls, 'Caster', 'D 第一志愿没人撞，直接拿到');
+    assert.strictEqual(st.seats[4].build.cls, 'Archer', 'E 第一志愿Archer没人撞（A、B是第二志愿），直接拿到');
+    const lost = st.seats.slice(0, 3).filter(s => s.build.cls !== 'Lancer');
+    assert.ok(lost.every(s => s.build.clsWish >= 2), 'Lancer没抢到的顺延到后面的志愿');
+    const c = st.seats[2]; if (c.build.cls !== 'Lancer') assert.strictEqual(c.build.cls, 'Rider', 'C 顺延到第二志愿Rider');
+    const ev = st.events.find(e => e.type === 'classDraft');
+    const fight = ev.rounds.find(r => r.k === 1 && r.cls === 'Lancer');
+    assert.ok(fight && fight.rolls.length === 3 && fight.rolls[0].r > fight.rolls[1].r && fight.rolls[0].seat === fight.win, 'roll点记录：3人、最大者获得、没有平点');
+    const saber = st.seats.find(s => s.build.cls === 'Saber');
+    if (saber.name === 'G') assert.ok(saber.build.saberBonus && !saber.build.submitted, '玩家分到Saber：回去分配+2点');
+    else assert.ok(Object.values(saber.build.attrs).reduce((a, b) => a + b, 0) === 12, 'AI分到Saber：自动加2点');
+  }
+  // 志愿校验
+  const bad = E.validateBuild({ seats: [{ kept: [] }], cards: {} }, 0, { wishes: ['Saber', 'Saber'], attrs: {}, tactic: {} });
+  assert.ok(bad.some(e => /志愿/.test(e)), '志愿不满7个会报错');
+  console.log('✓ 职介志愿：7个志愿逐轮分配、撞车roll点、没中顺延、Saber加点');
+}
 console.log('全部通过');

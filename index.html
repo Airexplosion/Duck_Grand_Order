@@ -194,6 +194,38 @@ input[type=checkbox],input[type=radio]{accent-color:var(--seal)}
 .cls .clst b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cls-grid:has(.clsi){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .cls.taken .clsi{filter:grayscale(1)}
+.cls{position:relative}
+.cls .wno{position:absolute;right:6px;top:6px;font:700 12px/18px var(--serif);font-style:normal;width:18px;text-align:center;border-radius:50%;background:var(--seal);color:#fff}
+.wishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px}
+.wish{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--table2);border:1px dashed var(--line2);min-height:38px}
+.wish.on{border-style:solid;border-color:var(--seal)}
+.wish>i{font:700 12px var(--serif);font-style:normal;color:var(--gilt);width:14px}
+.wish .wishi{width:26px;height:26px;object-fit:contain;flex:none}
+.wish b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.wish .wbtn{display:flex;gap:2px}
+.wish .wbtn button{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 3px;font-size:13px}
+.wish .wbtn button:hover{color:var(--text)}
+.clsres{display:flex;align-items:center;gap:16px;padding:6px 0}
+.clsres .clsbig{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(214,180,90,.45))}
+.clsres .clsname{font:900 26px/1.2 var(--serif);color:var(--gilt)}
+/* 职介分配动画：roll点骰子 + 大号职介图标 */
+.cdbg{position:fixed;inset:0;z-index:160;background:rgba(10,7,8,.6);display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer}
+.cdbox{text-align:center;color:var(--text);min-width:320px}
+.cdk{font:700 13px var(--serif);letter-spacing:4px;color:var(--gilt);margin-bottom:6px}
+.cdcls{display:flex;align-items:center;justify-content:center;gap:12px;font:900 30px var(--serif);margin-bottom:16px}
+.cdcls img{width:56px;height:56px;object-fit:contain}
+.cdrolls{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.cdr{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:84px;transition:opacity .3s}
+.cdr .die{width:64px;height:64px;border-radius:12px;background:linear-gradient(145deg,#f4ecdd,#cfc3ad);color:#2a1f1f;font:900 26px/64px var(--serif);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.cdr.win .die{background:linear-gradient(145deg,#ffe8a6,#d9a63c);box-shadow:0 0 26px rgba(255,210,110,.8)}
+.cdr.lose{opacity:.4}
+.cdr b{font-size:13px}
+.cdr.me b{color:var(--gilt)}
+.cdskip{margin-top:18px;font-size:12px;color:var(--muted)}
+.clsfly{position:fixed;left:50%;top:46%;z-index:170;pointer-events:none;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%)}
+.clsfly img{width:220px;height:220px;object-fit:contain;filter:drop-shadow(0 0 30px rgba(255,214,120,.85))}
+.clsfly b{font:900 40px var(--serif);color:#fff3c4;letter-spacing:6px;text-shadow:0 0 18px rgba(255,214,120,.9);margin-top:6px}
+.clsfly span{font-size:14px;color:#f3d98c;letter-spacing:2px}
 .cls:hover{background:var(--table3)}
 .cls.on{border-left-color:var(--seal);background:var(--table3)}
 .cls.taken{opacity:.45}
@@ -1038,11 +1070,13 @@ body[data-tab=game] main{max-width:1800px}
       case 'build': {
         if (state.phase !== 'building' && state.phase !== 'done') throw new Error('现在不是建卡阶段');
         if (state.phase === 'done' && !action.submit) state.phase = 'building';
-        s.build = Object.assign({}, s.build || {}, action.build || {});
+        const prev = s.build || {};
+        s.build = Object.assign({}, prev, action.build || {});
+        // 已经分配好的职介不能再改
+        if (prev.clsFixed) Object.assign(s.build, { cls: prev.cls, clsFixed: true, clsWish: prev.clsWish, wishes: prev.wishes });
+        else { s.build.cls = ''; delete s.build.clsFixed; delete s.build.clsWish; }
         s.build.submitted = !!action.submit;
         if (action.submit) {
-          const won = state.seats.find((x, i) => i !== seat && x.build && x.build.submitted && x.build.clsWon && x.build.cls === s.build.cls);
-          if (won) { s.build.submitted = false; throw new Error(`${s.build.cls} 已经被 ${won.name} roll点拿走了，请换一个职介`); }
           const err = validateBuild(state, seat, s.build);
           if (err.length) { s.build.submitted = false; throw new Error(err.join('；')); }
         }
@@ -1153,7 +1187,13 @@ body[data-tab=game] main{max-width:1800px}
   function servantPoints(build) { return RULES.servantAttrs.points + (build && build.cls === 'Saber' ? 2 : 0); }
   function validateBuild(state, seat, b) {
     const err = [];
-    if (!b.cls) err.push('未选择职介');
+    const wishes = Array.isArray(b.wishes) ? b.wishes : [];
+    if (!b.clsFixed) {
+      const n = wishCount();
+      if (wishes.length !== n) err.push(`要填满 ${n} 个职介志愿（现在 ${wishes.length} 个）`);
+      else if (new Set(wishes).size !== n || !wishes.every(c => RULES.classes.some(x => x.id === c))) err.push('职介志愿不能重复');
+    }
+    const may = c => (b.clsFixed ? b.cls === c : wishes.includes(c));
     const a = b.attrs || {};
     const used = RULES.servantAttrs.attrs.reduce((t, x) => t + attrCost(a[x.k] || 0), 0);
     const pts = servantPoints(b);
@@ -1162,36 +1202,62 @@ body[data-tab=game] main{max-width:1800px}
     const tot = (t.r || 0) + (t.g || 0) + (t.b || 0);
     if (tot !== RULES.tactic.total) err.push(`战术分布需要正好${RULES.tactic.total}张（当前${tot}）`);
     if ((t.r || 0) < 6 || (t.g || 0) < 6 || (t.b || 0) < 6) err.push('每种色卡至少6张');
-    if (b.cls === 'Berserker' && !b.berserkColor) err.push('Berserker需要选择【狂化】的颜色');
-    if (b.cls === 'Caster' && !b.casterOpt) err.push('Caster需要选择【阵地作成】的选项');
+    if (may('Berserker') && !b.berserkColor) err.push('志愿里有Berserker：先选好【狂化】的颜色');
+    if (may('Caster') && !b.casterOpt) err.push('志愿里有Caster：先选好【阵地作成】的选项');
     const kept = (state.seats[seat].kept || []).map(id => state.cards[id]);
     if (!b.trueName) err.push('未选择真名');
     else if (!kept.some(c => c.character === b.trueName)) err.push('真名必须来自你保留能力的出处');
     return err;
   }
-  // 职介冲突roll点：同职介的人各roll 1d100，最高者保留
+  // 职介志愿：每人填 7 个志愿；全员提交后按志愿顺序逐轮分配——
+  // 第k轮每个还没分到职介的人报自己的第k志愿，已被拿走的跳过；同一职介多人报 → 各roll 1d100，大的拿走，其余顺延到下一志愿
+  const WISHES = 7;
+  function wishCount() { return Math.min(WISHES, RULES.classes.length); }
+  function d100(state) { return 1 + Math.floor(rand(state) * 100); }
   function resolveClasses(state) {
-    const by = {};
-    state.seats.forEach((s, i) => { if (s.build && s.build.submitted && s.build.cls) (by[s.build.cls] = by[s.build.cls] || []).push(i); });
-    for (const cls in by) {
-      const who = by[cls];
-      if (who.length < 2) continue;
-      const rolls = who.map(i => ({ i, r: 1 + Math.floor(rand(state) * 100) }));
-      rolls.sort((a, b) => b.r - a.r);
-      while (rolls.length > 1 && rolls[0].r === rolls[1].r) rolls.forEach(x => x.r = 1 + Math.floor(rand(state) * 100)), rolls.sort((a, b) => b.r - a.r);
-      const txt = rolls.map(x => `${state.seats[x.i].name} ${x.r}`).join('，');
-      log(state, `职介冲突 ${cls}：${txt} → ${state.seats[rolls[0].i].name} 获得`);
-      state.seats[rolls[0].i].build.clsWon = true;
-      for (const x of rolls.slice(1)) {
-        const s = state.seats[x.i];
-        s.build.submitted = false;
-        s.build.clsLost = cls;
-        s.build.cls = '';
+    const open = state.seats.map((_, i) => i).filter(i => { const b = state.seats[i].build; return b && b.submitted && !b.clsFixed; });
+    if (!open.length) return;
+    const taken = new Set(state.seats.filter(s => s.build && s.build.clsFixed).map(s => s.build.cls));
+    const left = new Set(open); const rounds = [];
+    const assign = (i, cls, k) => {
+      const b = state.seats[i].build;
+      b.cls = cls; b.clsFixed = true; b.clsWish = k; taken.add(cls); left.delete(i);
+      if (cls === 'Saber') {
+        // 【七骑之首】+2 属性点：AI 直接加上，玩家回到建卡页分配后再提交
+        if (state.seats[i].bot) { const ks = Object.keys(b.attrs); for (let n = 2, g = 0; n > 0 && g < 50; g++) { const x = ks[Math.floor(rand(state) * ks.length)]; if (b.attrs[x] < 6) { b.attrs[x]++; n--; } } }
+        else { b.submitted = false; b.saberBonus = true; }
       }
-      state.events.push({ type: 'classRoll', cls, rolls });
+    };
+    for (let k = 0; k < wishCount() && left.size; k++) {
+      const by = {};
+      for (const i of left) { const c = (state.seats[i].build.wishes || [])[k]; if (c && !taken.has(c)) (by[c] = by[c] || []).push(i); }
+      for (const cls of Object.keys(by)) {
+        const who = by[cls];
+        let rolls = who.map(i => ({ i, r: who.length > 1 ? d100(state) : 0 }));
+        const tries = [];
+        if (who.length > 1) {
+          rolls.sort((a, b) => b.r - a.r);
+          while (rolls[0].r === rolls[1].r) { tries.push(rolls.map(x => Object.assign({}, x))); rolls.forEach(x => { x.r = d100(state); }); rolls.sort((a, b) => b.r - a.r); }
+        }
+        const win = rolls[0].i;
+        assign(win, cls, k + 1);
+        rounds.push({ k: k + 1, cls, win, rolls: who.length > 1 ? rolls.map(x => ({ seat: x.i, name: state.seats[x.i].name, r: x.r })) : [], ties: tries.length });
+        log(state, who.length > 1
+          ? `第${k + 1}志愿 ${cls}：${rolls.map(x => `${state.seats[x.i].name} ${x.r}`).join('，')}${tries.length ? `（平点重roll ${tries.length} 次）` : ''} → ${state.seats[win].name} 获得`
+          : `第${k + 1}志愿 ${cls} → ${state.seats[win].name}`);
+      }
     }
+    // 7个志愿都没中：从剩下的职介里随机分配
+    for (const i of [...left]) {
+      const rest = RULES.classes.map(c => c.id).filter(c => !taken.has(c));
+      const cls = rest[Math.floor(rand(state) * rest.length)];
+      assign(i, cls, 0);
+      rounds.push({ k: 0, cls, win: i, rolls: [] });
+      log(state, `${state.seats[i].name} 的志愿都没中，随机分到 ${cls}`);
+    }
+    state.evSeq = (state.evSeq || 0) + 1;
+    state.events.push({ type: 'classDraft', n: state.evSeq, rounds, result: open.map(i => ({ seat: i, name: state.seats[i].name, cls: state.seats[i].build.cls, wish: state.seats[i].build.clsWish })) });
   }
-
   // ---------- AI ----------
   const BOT_STYLES = { balanced: '均衡', hr: '高稀有优先', combo: '同角色联动', random: '随机' };
   function scoreCard(state, seat, id) {
@@ -1241,18 +1307,18 @@ body[data-tab=game] main{max-width:1800px}
   }
   function botBuild(state, seat) {
     const s = state.seats[seat];
-    const taken = new Set(state.seats.filter(x => x.build && x.build.submitted).map(x => x.build.cls));
-    const classes = RULES.classes.map(c => c.id).filter(c => !taken.has(c) && c !== (s.build && s.build.clsLost));
-    const cls = classes[Math.floor(rand(state) * classes.length)];
+    // AI 的7个志愿：随机挑（前四骑稍微更受欢迎，制造一点撞车）
+    const pool = RULES.classes.map(c => c.id).map(c => ({ c, w: rand(state) + (['Saber', 'Lancer', 'Archer', 'Rider'].includes(c) ? 0.35 : 0) }));
+    const wishes = pool.sort((a, b) => b.w - a.w).slice(0, wishCount()).map(x => x.c);
     const attrs = { str: 0, end: 0, agi: 0, mag: 0, luk: 0 };
-    let pts = servantPoints({ cls });
+    let pts = servantPoints({ cls: '' });
     const keys = Object.keys(attrs);
     while (pts > 0) { const k = keys[Math.floor(rand(state) * keys.length)]; if (attrs[k] < 6) { attrs[k]++; pts--; } }
     const r = 6 + Math.floor(rand(state) * 7), g = 6 + Math.floor(rand(state) * (13 - (r - 6)));
     const kept = s.kept.map(id => state.cards[id]);
     const chars = {}; kept.forEach(c => chars[c.character] = (chars[c.character] || 0) + 1);
     const trueName = Object.keys(chars).sort((a, b) => chars[b] - chars[a])[0];
-    return { cls, attrs, tactic: { r, g, b: 24 - r - g }, trueName, berserkColor: cls === 'Berserker' ? 'r' : '', casterOpt: cls === 'Caster' ? '2' : '', submitted: true, bot: true };
+    return { cls: '', wishes, attrs, tactic: { r, g, b: 24 - r - g }, trueName, berserkColor: 'r', casterOpt: '2', submitted: true, bot: true };
   }
 
   function botsAct(state) {
@@ -1316,6 +1382,8 @@ body[data-tab=game] main{max-width:1800px}
       v.poolSize = Object.keys(state.cards).length;
     }
     v.events = state.events.slice(-3).map(e => e.type === 'pickResolved' ? { type: e.type, pickNo: e.pickNo } : e);
+    const cd = state.events.filter(e => e.type === 'classDraft').pop(); // 职介分配结果一直带着，晚点打开页面也能看到动画
+    if (cd && !v.events.includes(cd)) v.events.push(cd);
     v.overflow = state.overflow.length;
     v.rngSeed = 0;
     return v;
@@ -1443,7 +1511,7 @@ body[data-tab=game] main{max-width:1800px}
     return state.field.map(id => { const c = state.cards[id]; return `【${c.name}】${c.hr ? '{高稀有度}' : ''}——${c.character}${c.source ? '（' + c.source + '）' : ''}\n${c.body}`; }).join('\n\n');
   }
 
-  const api = { rngFrom, mergeLibrary, buildPacks, newDraft, start, act, legalPicks, packOf, autoForSeat, viewFor, seatReady, exportServant, PROFILE_KEYS, servantSheet, servantText, usurperSheet, usurperText, exportField, validateBuild, servantPoints, BOT_STYLES, DEFAULTS, cardKey, uid, RULES, Parser };
+  const api = { rngFrom, mergeLibrary, buildPacks, newDraft, start, act, legalPicks, packOf, autoForSeat, viewFor, seatReady, exportServant, PROFILE_KEYS, servantSheet, servantText, usurperSheet, usurperText, exportField, validateBuild, servantPoints, wishCount, resolveClasses, BOT_STYLES, DEFAULTS, cardKey, uid, RULES, Parser };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SGEngine = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -3685,8 +3753,56 @@ body[data-tab=game] main{max-width:1800px}
       <div class="conn ${isOnline() && S.connected ? 'on' : ''}"><i></i>${isOnline() ? `${S.online.solo ? '单人（服务器运算）' : `联机 · 房间 ${esc(S.online.room)}`}${S.online.gm ? ' · GM' : ''}${S.connected ? '' : ' · 重连中…'}` : (S.server ? '单机（服务器可用）' : '单机模式')}${ph ? ' · ' + ph : ''}</div>`;
   }
 
+  // ---------- 职介分配动画：撞车的职介逐个roll骰子，最后自己的职介大图标飞出 ----------
+  const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+  async function classDraftAnim() {
+    const d = cur(); if (!d || !d.events || S.cdPlaying) return;
+    const ev = d.events.filter(e => e.type === 'classDraft').pop(); if (!ev) return;
+    const key = (d.id || (isOnline() ? S.online.room : 'solo')) + ':' + ev.n;
+    const seen = LS.get('cdSeen', {}); if (seen[key]) return;
+    seen[key] = Date.now(); const ks = Object.keys(seen); if (ks.length > 30) delete seen[ks[0]]; LS.set('cdSeen', seen);
+    S.cdPlaying = true;
+    const me = mySeat(); const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ic = c => (window.SGClassIcon && window.SGClassIcon(c)) || '';
+    let skip = false;
+    try {
+      const fights = ev.rounds.filter(r => r.rolls && r.rolls.length > 1);
+      if (fights.length) {
+        const bg = document.createElement('div'); bg.className = 'cdbg'; document.body.appendChild(bg);
+        bg.onclick = () => { skip = true; };
+        for (const r of fights) {
+          if (skip) break;
+          bg.innerHTML = `<div class="cdbox"><div class="cdk">第 ${r.k} 志愿 · 撞车 roll 点</div><div class="cdcls">${ic(r.cls) ? `<img src="${ic(r.cls)}" alt="">` : ''}${esc(r.cls)}</div>
+            <div class="cdrolls">${r.rolls.map(x => `<div class="cdr ${x.seat === me ? 'me' : ''}" data-s="${x.seat}"><div class="die">?</div><b>${esc(x.name)}${x.seat === me ? '（你）' : ''}</b></div>`).join('')}</div><div class="cdskip">点击跳过</div></div>`;
+          const dice = [...bg.querySelectorAll('.cdr')];
+          if (!reduce) for (let t = 0; t < 14 && !skip; t++) { dice.forEach(el => { el.querySelector('.die').textContent = 1 + Math.floor(Math.random() * 100); el.querySelector('.die').style.transform = `rotate(${Math.random() * 30 - 15}deg)`; }); await sleepMs(60 + t * 6); }
+          r.rolls.forEach(x => { const el = bg.querySelector(`.cdr[data-s="${x.seat}"]`); const die = el.querySelector('.die'); die.textContent = x.r; die.style.transform = 'none'; el.classList.add(x.seat === r.win ? 'win' : 'lose'); });
+          const w = bg.querySelector(`.cdr[data-s="${r.win}"] .die`);
+          if (w && !reduce) w.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+          await sleepMs(skip ? 0 : 1300);
+        }
+        bg.remove();
+      }
+      // 自己的职介：大号图标从中间放大浮现再缩走
+      const mine = me != null && ev.result.find(x => x.seat === me);
+      if (mine && mine.cls) {
+        const el = document.createElement('div'); el.className = 'clsfly';
+        el.innerHTML = `${ic(mine.cls) ? `<img src="${ic(mine.cls)}" alt="">` : ''}<b>${esc(mine.cls)}</b><span>${mine.wish ? `第 ${mine.wish} 志愿` : '志愿都没中 · 随机分配'}</span>`;
+        document.body.appendChild(el);
+        const a = el.animate(reduce ? [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }] : [
+          { opacity: 0, transform: 'translate(-50%,-50%) scale(.2) rotate(-25deg)', filter: 'blur(8px)' },
+          { opacity: 1, transform: 'translate(-50%,-50%) scale(1.15) rotate(4deg)', filter: 'blur(0)', offset: .22 },
+          { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', offset: .32 },
+          { opacity: 1, transform: 'translate(-50%,-52%) scale(1.02)', offset: .78 },
+          { opacity: 0, transform: 'translate(-50%,-70%) scale(.6)', filter: 'blur(4px)' },
+        ], { duration: 2800, easing: 'ease-out', fill: 'forwards' });
+        await a.finished.catch(() => {}); el.remove();
+      }
+    } finally { S.cdPlaying = false; }
+  }
   function render() {
     renderTop();
+    setTimeout(classDraftAnim, 0);
     const fn = { lib: renderLib, draft: renderDraft, build: renderBuild, usurper: renderUsurper, online: renderOnline, game: () => window.SGGameUI ? SGGameUI.render() : '' }[S.tab] || renderDraft;
     const scroll = window.scrollY;
     const ae = document.activeElement;
@@ -4055,9 +4171,11 @@ body[data-tab=game] main{max-width:1800px}
   function bd(d, me) {
     const key = (isOnline() ? S.online.room : 'solo') + ':' + me;
     const seat = d.seats[me];
-    if (S.buildDraft[key] && seat.build && seat.build.clsLost && !seat.build.submitted && S.buildDraft[key].cls === seat.build.clsLost) { S.buildDraft[key].cls = ''; saveBD(); }
-    if (!S.buildDraft[key]) S.buildDraft[key] = Object.assign({ cls: '', attrs: { str: 0, end: 0, agi: 0, mag: 0, luk: 0 }, tactic: { r: 8, g: 8, b: 8 }, trueName: '', berserkColor: '', casterOpt: '', notes: '' }, seat.build || {});
-    return S.buildDraft[key];
+    if (!S.buildDraft[key]) S.buildDraft[key] = Object.assign({ cls: '', wishes: [], attrs: { str: 0, end: 0, agi: 0, mag: 0, luk: 0 }, tactic: { r: 8, g: 8, b: 8 }, trueName: '', berserkColor: '', casterOpt: '', notes: '' }, seat.build || {});
+    const dr = S.buildDraft[key]; if (!Array.isArray(dr.wishes)) dr.wishes = [];
+    // 服务器分好的职介同步进本地草稿
+    if (seat.build && seat.build.clsFixed && (dr.cls !== seat.build.cls || !dr.clsFixed)) { Object.assign(dr, { cls: seat.build.cls, clsFixed: true, clsWish: seat.build.clsWish, saberBonus: seat.build.saberBonus }); saveBD(); }
+    return dr;
   }
   function renderBuild() {
     const d = cur();
@@ -4076,31 +4194,36 @@ body[data-tab=game] main{max-width:1800px}
     const t = b.tactic;
     const tot = t.r + t.g + t.b;
     const chars = Array.from(new Set(kept.map(c => c.character)));
-    const taken = {}; d.seats.forEach((x, i) => { const c = (x.build && x.build.submitted && x.build.cls) || x.cls; if (c && i !== me) taken[c] = (taken[c] || []).concat(x.name); });
-    const cls = R.classes.find(c => c.id === b.cls);
+    const cls = R.classes.find(c => c.id === (b.clsFixed ? b.cls : (b.peek || b.wishes[b.wishes.length - 1])));
+    const NW = E.wishCount();
+    const icon = (id, c2) => window.SGClassIcon && window.SGClassIcon(id) ? `<img class="${c2 || 'clsi'}" src="${window.SGClassIcon(id)}" alt="" loading="lazy">` : `<span class="${c2 || 'clsi'}"></span>`;
+    const wishWhy = b.clsWish ? `第${b.clsWish}志愿` : '志愿都没中，随机分配';
     const errs = submitted ? [] : E.validateBuild({ seats: d.seats, cards: d.cards }, me, b);
-    const lostMsg = s.build && s.build.clsLost && !submitted && (!b.cls || b.cls === s.build.clsLost) ? `<div class="notice red"><b>职介冲突</b>　${esc(s.build.clsLost)} 被别人roll走了，请重新选一个职介。</div>` : '';
+    const lostMsg = b.clsFixed && b.cls === 'Saber' && b.saberBonus && !submitted ? `<div class="notice"><b>你分到了 Saber</b>　【七骑之首】额外 +2 属性点：分配完再提交一次。</div>` : '';
     return `
       <div class="row" style="margin-bottom:6px"><h2>幻身建卡</h2><span class="sp"></span>
         ${submitted ? '<span class="ok">✓ 已提交</span><button class="btn" data-a="buildEdit">修改</button>' : `<button class="btn pri" data-a="buildSubmit" ${errs.length ? 'disabled' : ''}>提交建卡</button>`}
         <button class="btn" data-a="copySheet" data-i="${me}">复制卡面文本</button></div>
-      <div class="sub">保留的 ${kept.length} 项能力已锁定。在这里选职介、分配 ${pts} 点属性、设置 24 张战术分布、选真名。职介撞车时提交后自动 roll 点。${errs.length ? `<br><span class="warn">还差：${errs.map(esc).join('；')}</span>` : ''}</div>
+      <div class="sub">保留的 ${kept.length} 项能力已锁定。在这里填职介志愿、分配 ${pts} 点属性、设置 24 张战术分布、选真名。全员提交后按志愿顺序分配职介：同一职介多人报名就 roll 点，大的拿走，没中的顺延到下一志愿。${errs.length ? `<br><span class="warn">还差：${errs.map(esc).join('；')}</span>` : ''}</div>
       ${lostMsg}
       <div class="split">
         <div class="col">
           <div class="panel">
-            <h3>职介 ${b.cls ? `· <b style="color:var(--text)">${esc(b.cls)}</b>` : ''}</h3>
-            <div class="cls-grid">${R.classes.map(c => `<div class="cls ${b.cls === c.id ? 'on' : ''} ${taken[c.id] ? 'taken' : ''}" data-a="${submitted ? '' : 'pickCls'}" data-k="${esc(c.id)}">${window.SGClassIcon && window.SGClassIcon(c.id) ? `<img class="clsi" src="${window.SGClassIcon(c.id)}" alt="" loading="lazy">` : '<span class="clsi"></span>'}<div class="clst"><b>${esc(c.id)}</b><span>${esc(c.zh)}${taken[c.id] ? ' · ' + esc(taken[c.id].join('/')) + '已选' : ''}</span></div></div>`).join('')}</div>
-            ${cls ? `<hr class="sep">${cls.abilities.map(a => `<div style="margin-bottom:8px"><b>【${esc(a.name)}】</b><div class="small ondark" style="white-space:pre-wrap">${fmtBody(a.text)}</div></div>`).join('')}` : ''}
-            ${b.cls === 'Berserker' ? `<div class="row"><span class="muted small">狂化颜色</span>${['r', 'g', 'b'].map(k => `<label class="chk"><input type="radio" name="bz" data-on="bf" data-k="berserkColor" value="${k}" ${b.berserkColor === k ? 'checked' : ''} ${submitted ? 'disabled' : ''}> ${{ r: '红', g: '绿', b: '蓝' }[k]}</label>`).join('')}</div>` : ''}
-            ${b.cls === 'Caster' ? `<div class="row"><span class="muted small">阵地作成</span>${['1', '2'].map(k => `<label class="chk"><input type="radio" name="cz" data-on="bf" data-k="casterOpt" value="${k}" ${b.casterOpt === k ? 'checked' : ''} ${submitted ? 'disabled' : ''}> 选项${k === '1' ? '①' : '②'}</label>`).join('')}</div>` : ''}
+            ${b.clsFixed ? `<div class="clsres">${icon(b.cls, 'clsbig')}<div><div class="muted small">你的职介（${wishWhy}）</div><div class="clsname">${esc(b.cls)}</div><div class="small muted">${esc((R.classes.find(c => c.id === b.cls) || {}).zh || '')}</div></div></div>`
+              : `<div class="row"><h3 style="margin:0">职介志愿</h3><span class="sp"></span><span class="${b.wishes.length === NW ? 'ok' : 'warn'}">${b.wishes.length} / ${NW}</span>${b.wishes.length && !submitted ? '<button class="btn sm ghost" data-a="wishClear">清空</button>' : ''}</div>
+            <div class="small dim" style="margin:4px 0 8px">按想要的顺序点 ${NW} 个职介；再点一次取消。撞车时 roll 点，没中的顺延到下一志愿。</div>
+            <div class="wishes">${Array.from({ length: NW }, (_, i) => { const w = b.wishes[i]; return w ? `<div class="wish on" title="${esc(w)}"><i>${i + 1}</i>${icon(w, 'wishi')}<b>${esc(w)}</b>${submitted ? '' : `<span class="wbtn">${i ? `<button data-a="wishUp" data-k="${i}" title="提前">↑</button>` : ''}<button data-a="pickCls" data-k="${esc(w)}" title="移除">×</button></span>`}</div>` : `<div class="wish"><i>${i + 1}</i><span class="dim small">未填</span></div>`; }).join('')}</div>
+            <div class="cls-grid" style="margin-top:10px">${R.classes.map(c => { const wi = b.wishes.indexOf(c.id); return `<div class="cls ${wi >= 0 ? 'on' : ''} ${b.wishes.length >= NW && wi < 0 ? 'taken' : ''}" data-a="${submitted ? '' : 'pickCls'}" data-k="${esc(c.id)}">${icon(c.id)}<div class="clst"><b>${esc(c.id)}</b><span>${esc(c.zh)}</span></div>${wi >= 0 ? `<em class="wno">${wi + 1}</em>` : ''}</div>`; }).join('')}</div>`}
+            ${cls ? `<hr class="sep">${b.clsFixed ? '' : `<div class="small muted" style="margin-bottom:6px">${esc(cls.id)} 的职介能力</div>`}${cls.abilities.map(a => `<div style="margin-bottom:8px"><b>【${esc(a.name)}】</b><div class="small ondark" style="white-space:pre-wrap">${fmtBody(a.text)}</div></div>`).join('')}` : ''}
+            ${(b.clsFixed ? b.cls === 'Berserker' : b.wishes.includes('Berserker')) ? `<div class="row"><span class="muted small">${b.clsFixed ? '' : '若分到Berserker：'}狂化颜色</span>${['r', 'g', 'b'].map(k => `<label class="chk"><input type="radio" name="bz" data-on="bf" data-k="berserkColor" value="${k}" ${b.berserkColor === k ? 'checked' : ''} ${submitted ? 'disabled' : ''}> ${{ r: '红', g: '绿', b: '蓝' }[k]}</label>`).join('')}</div>` : ''}
+            ${(b.clsFixed ? b.cls === 'Caster' : b.wishes.includes('Caster')) ? `<div class="row"><span class="muted small">${b.clsFixed ? '' : '若分到Caster：'}阵地作成</span>${['1', '2'].map(k => `<label class="chk"><input type="radio" name="cz" data-on="bf" data-k="casterOpt" value="${k}" ${b.casterOpt === k ? 'checked' : ''} ${submitted ? 'disabled' : ''}> 选项${k === '1' ? '①' : '②'}</label>`).join('')}</div>` : ''}
           </div>
           <div class="panel">
             <div class="row"><h3 style="margin:0">属性</h3><span class="sp"></span><span class="${used === pts ? 'ok' : used > pts ? 'err' : 'warn'}">${used} / ${pts} 点</span></div>
             ${R.servantAttrs.attrs.map(a => `<div class="attr"><b>${a.n}</b><b style="color:var(--acc)">${L[b.attrs[a.k]]}</b>
               <div class="lv">${L.map((lv, i) => `<i class="${i <= b.attrs[a.k] ? 'on' : ''}" data-a="${submitted ? '' : 'setAttr'}" data-k="${a.k}" data-v="${i}">${lv}</i>`).join('')}</div>
               <span class="muted small">${a.d} <b style="color:var(--text)">${a.v[b.attrs[a.k]]}</b></span></div>`).join('')}
-            <div class="small dim">每升一级花 1 点，初始全为 E。${b.cls === 'Saber' ? 'Saber【七骑之首】+2点。' : ''}</div>
+            <div class="small dim">每升一级花 1 点，初始全为 E。${b.clsFixed && b.cls === 'Saber' ? 'Saber【七骑之首】+2点。' : b.wishes.includes('Saber') ? '若分到 Saber，【七骑之首】会再给 2 点，到时再分配。' : ''}</div>
           </div>
           <div class="panel">
             <div class="row"><h3 style="margin:0">战术分布</h3><span class="sp"></span><span class="${tot === 24 ? 'ok' : 'warn'}">${tot} / 24 张</span></div>
@@ -4369,7 +4492,17 @@ body[data-tab=game] main{max-width:1800px}
       S.keepSel = sc.slice(0, d.config.keep).map(x => x.id); render();
     },
     keepGo() { dispatch({ type: 'keep', cards: S.keepSel }); },
-    pickCls(t) { const d = cur(); bd(d, mySeat()).cls = t.dataset.k; saveBD(); render(); },
+    // 职介志愿：点一下加到末尾，再点一下移除
+    pickCls(t) {
+      const b = bd(cur(), mySeat()); const k = t.dataset.k; const w = b.wishes;
+      const i = w.indexOf(k);
+      if (i >= 0) w.splice(i, 1);
+      else if (w.length >= E.wishCount()) { toast(`最多 ${E.wishCount()} 个志愿，先移除一个`, 1); b.peek = k; render(); return; }
+      else w.push(k);
+      b.peek = k; saveBD(); render();
+    },
+    wishUp(t) { const w = bd(cur(), mySeat()).wishes; const i = +t.dataset.k; if (i > 0) { [w[i - 1], w[i]] = [w[i], w[i - 1]]; saveBD(); render(); } },
+    wishClear() { const b = bd(cur(), mySeat()); b.wishes = []; b.peek = ''; saveBD(); render(); },
     setAttr(t) {
       const d = cur(); const b = bd(d, mySeat()); const k = t.dataset.k; let v = +t.dataset.v;
       if (v === b.attrs[k] && v > 0) v = v - 1; // 再点一次当前等级=降一级
