@@ -2626,36 +2626,96 @@ body[data-tab=game] main{max-width:1800px}
   const amGM = () => isOnline() ? !!S.online.gm : true;
 
   // ---------------- 网络 ----------------
+  // 针对国内网络：请求超时自动重试（带同一个操作编号，服务器只执行一次，不会重复出牌）；
+  // 推送断了自动重连；推送被代理缓冲/长时间收不到就改为轮询；手机切回前台立刻重连。
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   async function api(url, data) {
-    const r = await fetch(url, data ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {});
-    const j = await r.json().catch(() => ({ error: '服务器无响应' }));
-    if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
-    return j;
+    const body = data ? Object.assign({ cid: rid() }, data) : null;
+    for (let i = 0; ; i++) {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tm = ctl && setTimeout(() => ctl.abort(), 15000);
+      let r;
+      try {
+        r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl && ctl.signal } : { cache: 'no-store', signal: ctl && ctl.signal });
+      } catch (e) {
+        if (i < 3) { await sleep(700 * (i + 1)); continue; }
+        throw new Error('网络不稳定，没连上服务器，请稍后再试');
+      } finally { if (tm) clearTimeout(tm); }
+      if ([502, 503, 504].includes(r.status) && i < 3) { await sleep(700 * (i + 1)); continue; }
+      const j = await r.json().catch(() => ({ error: '服务器无响应（' + r.status + '）' }));
+      if (!r.ok || j.error) { const e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+      return j;
+    }
   }
+  /** 订阅服务器推送。返回 {close, refresh}。onGone：房间/对局已不存在 */
+  function live(url, onData, onState, onGone) {
+    let es = null, closed = false, last = Date.now(), fails = 0, stalls = 0, pollT = null, mode = 'sse', sseRetryAt = 0;
+    const state = ok => { if (onState) onState(ok); };
+    const got = d => { last = Date.now(); fails = 0; stalls = 0; state(true); try { onData(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } };
+    function openSSE() {
+      if (closed) return;
+      if (typeof EventSource === 'undefined') return startPoll();
+      mode = 'sse'; last = Date.now();
+      es = new EventSource(url);
+      es.onmessage = ev => got(ev.data);
+      es.addEventListener('ping', () => { last = Date.now(); stalls = 0; state(true); });
+      es.addEventListener('gone', ev => { let why = ''; try { why = JSON.parse(ev.data).reason; } catch (e) { /* */ } stop(); if (onGone) onGone(why); });
+      es.onerror = () => {
+        state(false);
+        if (es && es.readyState === 2) { es = null; fails++; if (fails >= 3) startPoll(); else setTimeout(() => { if (!closed && mode === 'sse' && !es) openSSE(); }, 1000 * fails); }
+      };
+    }
+    async function pollOnce() {
+      try { got(await api(url.replace('/events?', '/state?'))); }
+      catch (e) { if (e.status === 410 || e.status === 403) { stop(); if (onGone) onGone(e.message); return; } state(false); }
+    }
+    function startPoll() {
+      if (closed) return;
+      if (es) { es.close(); es = null; }
+      mode = 'poll'; sseRetryAt = Date.now() + 60000;
+      const tick = async () => {
+        if (closed || mode !== 'poll') return;
+        await pollOnce();
+        if (closed || mode !== 'poll') return;
+        if (Date.now() > sseRetryAt) { fails = 0; openSSE(); return; } // 每分钟试一次能不能恢复推送
+        pollT = setTimeout(tick, document.hidden ? 8000 : 2500);
+      };
+      tick();
+    }
+    function reconnect() { if (closed) return; if (es) { es.close(); es = null; } clearTimeout(pollT); fails = 0; openSSE(); }
+    // 心跳 15 秒一次；40 秒什么都没收到说明连接“假活”（常见于运营商/代理），重连；连续两次就改轮询
+    const watch = setInterval(() => { if (closed || mode !== 'sse' || Date.now() - last < 40000) return; state(false); if (++stalls >= 2) startPoll(); else reconnect(); }, 5000);
+    const vis = () => { if (!document.hidden && Date.now() - last > 5000) { if (mode === 'poll') pollOnce(); else reconnect(); } };
+    document.addEventListener('visibilitychange', vis); window.addEventListener('online', reconnect);
+    function stop() { closed = true; if (es) es.close(); es = null; clearTimeout(pollT); clearInterval(watch); document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', reconnect); }
+    openSSE();
+    return { close: stop, refresh: pollOnce };
+  }
+  function setConn(ok) { if (S.connected !== ok) { S.connected = ok; renderTop(); } }
   function connect() {
     if (S.es) { S.es.close(); S.es = null; }
     if (!isOnline()) return;
     const o = S.online;
     const q = o.gm ? `key=${encodeURIComponent(S.gmKey)}` : `token=${encodeURIComponent(o.token)}`;
-    const es = new EventSource(`/api/room/events?room=${encodeURIComponent(o.room)}&${q}`);
-    S.es = es;
-    es.onmessage = ev => {
-      const v = JSON.parse(ev.data);
-      const prev = S.view;
-      S.view = v;
-      S.clockSkew = v.serverNow - Date.now();
-      if (prev && prev.pickNo !== v.pickNo) S.sel = null;
-      if (prev && prev.phase !== v.phase) onPhaseChange(v.phase);
-      S.connected = true;
-      render();
-    };
-    es.onerror = () => { S.connected = false; renderTop(); };
+    S.es = live(`/api/room/events?room=${encodeURIComponent(o.room)}&${q}`, applyView, setConn, why => { toast(why || '房间已关闭', 1); A.leave(); });
+  }
+  function applyView(v) {
+    if (!v) return;
+    const prev = S.view;
+    if (prev && prev.id === v.id && v.updatedAt < prev.updatedAt) return; // 重试/乱序到达的旧数据不覆盖新的
+    S.view = v;
+    S.clockSkew = v.serverNow - Date.now();
+    if (prev && prev.pickNo !== v.pickNo) S.sel = null;
+    if (prev && prev.phase !== v.phase) onPhaseChange(v.phase);
+    render();
   }
   async function dispatch(action) {
     try {
       if (isOnline()) {
         const o = S.online;
-        await api('/api/room/act', o.gm ? { room: o.room, key: S.gmKey, action } : { room: o.room, token: o.token, action });
+        const j = await api('/api/room/act', o.gm ? { room: o.room, key: S.gmKey, action } : { room: o.room, token: o.token, action });
+        if (j.view) applyView(j.view); // 不等推送，操作结果立刻显示
       } else {
         const before = S.draft.phase, pk = S.draft.pickNo;
         E.act(S.draft, 0, action);
@@ -2778,7 +2838,7 @@ body[data-tab=game] main{max-width:1800px}
     $('#top').innerHTML = `
       <div class="brand"><b>时缝之战 · 轮抓</b><span>圣杯杀</span></div>
       <nav class="tabs">${TABS.map(([k, n]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-a="tab" data-k="${k}">${n}</button>`).join('')}</nav>
-      <div class="conn ${isOnline() && S.connected ? 'on' : ''}"><i></i>${isOnline() ? `联机 · 房间 ${esc(S.online.room)}${S.online.gm ? ' · GM' : ''}` : (S.server ? '单机（服务器可用）' : '单机模式')}${ph ? ' · ' + ph : ''}</div>`;
+      <div class="conn ${isOnline() && S.connected ? 'on' : ''}"><i></i>${isOnline() ? `${S.online.solo ? '单人（服务器运算）' : `联机 · 房间 ${esc(S.online.room)}`}${S.online.gm ? ' · GM' : ''}${S.connected ? '' : ' · 重连中…'}` : (S.server ? '单机（服务器可用）' : '单机模式')}${ph ? ' · ' + ph : ''}</div>`;
   }
 
   function render() {
@@ -3128,7 +3188,7 @@ body[data-tab=game] main{max-width:1800px}
     const fieldIds = Array.isArray(d.field) ? d.field : [];
     return `<div class="banner"><div><div class="big">轮抓已完成</div><div class="muted small">${fieldIds.length || d.field} 项丢入场内。下一步去「幻身建卡」。</div></div><span class="sp"></span>
       <button class="btn pri" data-a="tab" data-k="build">去建卡</button>
-      ${!isOnline() ? '<button class="btn danger" data-a="soloReset">重新开一局</button>' : ''}</div>
+      ${!isOnline() || S.online.solo ? '<button class="btn danger" data-a="soloReset">重新开一局</button>' : ''}</div>
       ${fieldIds.length ? `<div class="row" style="margin-bottom:10px"><h3 style="margin:0">丢入场内（${fieldIds.length}）</h3><span class="sp"></span><button class="btn sm" data-a="exportField">复制场内池文本</button></div>
       <div class="hand">${fieldIds.map(id => cardHTML(d.cards[id], { act: 'peekCard' })).join('')}</div>` : ''}`;
   }
@@ -3348,8 +3408,8 @@ body[data-tab=game] main{max-width:1800px}
     if (!S.server) {
       return `<h2>联机</h2><div class="sub">当前是单机文件打开的，联机需要GM开一个服务器。</div>
         <div class="panel col"><b>GM 开服务器（一次性设置）</b>
-        <div class="small">1. 安装 Node.js（18 或以上）。<br>2. 把发布包里的 <code>server.js</code>、<code>engine.js</code>、<code>parser.js</code>、<code>rules.js</code>、<code>index.html</code> 放在同一个文件夹。<br>3. 在该文件夹打开终端运行：<code>node server.js --gm 你的GM密码 --port 8080</code><br>4. 局域网的朋友打开终端里显示的地址即可；跨网络可以用云服务器，或 frp / cpolar / Cloudflare Tunnel 之类把 8080 端口映射出去。</div>
-        <div class="small muted">服务器零依赖，不需要 npm install；房间和素材库存在 data/ 目录里，重启不丢。</div></div>`;
+        <div class="small">1. 安装 Node.js（22 或以上）。<br>2. 用整个项目文件夹（<code>index.html</code> 和 <code>server/</code> 目录）。<br>3. 在项目文件夹打开终端运行：<code>node server/server.js --gm 你的GM密码 --port 8080</code><br>4. 打开终端里显示的地址即可。正式部署到云服务器见 <code>deploy/部署说明.md</code>。</div>
+        <div class="small muted">服务器零依赖，不需要 npm install；洗牌、结算和AI都在服务器上运行；房间、对局和素材库存在 data/ 目录里，重启不丢。</div></div>`;
     }
     const rooms = S.rooms || [];
     return `<div class="row" style="margin-bottom:6px"><h2>联机</h2><span class="sp"></span><button class="btn" data-a="refreshRooms">刷新</button>${isOnline() ? '<button class="btn danger" data-a="leave">退出房间</button>' : ''}</div>
@@ -3376,9 +3436,17 @@ body[data-tab=game] main{max-width:1800px}
     async libReset() { if (await ask('用本届内置素材覆盖当前素材库？你导入/修改的内容会丢失。', { danger: true, yes: '覆盖' })) { S.lib = JSON.parse(JSON.stringify(SEED)); saveLib(); render(); } },
     exAll(t) { const v = t.dataset.v === '1'; libCards().forEach(c => { if (v) S.setup.exclude[c.id] = true; else delete S.setup.exclude[c.id]; }); LS.set('setup', S.setup); render(); },
     groupDetail(t) { groupDetail(t.dataset.k); },
-    soloStart() {
+    async soloStart() {
       const st = S.setup;
       const cards = setupPool();
+      if (S.server) { // 有服务器时，单人轮抓也在服务器上算（AI代抓、配包都在服务器）
+        try {
+          const j = await api('/api/solo/draft', { cards, config: st.config, seats: st.seats.slice(0, st.config.seats).map(s => ({ name: s.name, style: s.style || 'balanced' })) });
+          S.online = { room: j.id, token: j.token, seat: j.seat, solo: true }; LS.set('online', S.online);
+          S.view = null; S.sel = null; connect(); render(); window.scrollTo(0, 0);
+        } catch (e) { toast(e.message, 1); }
+        return;
+      }
       const seats = st.seats.slice(0, st.config.seats).map((s, i) => ({ name: s.name, bot: i !== 0 }));
       try {
         const d = E.newDraft({ cards, config: st.config, seatsInit: seats });
@@ -3387,7 +3455,15 @@ body[data-tab=game] main{max-width:1800px}
         S.draft = d; S.sel = null; saveSolo(); render(); window.scrollTo(0, 0);
       } catch (e) { toast(e.message, 1); }
     },
-    async soloReset() { if (await ask('结束当前单机轮抓，回到设置页？', { danger: true, yes: '结束' })) { S.draft = null; LS.del('solo'); Object.keys(S.buildDraft).filter(k => k.startsWith('solo:')).forEach(k => delete S.buildDraft[k]); LS.set('buildDraft', S.buildDraft); S.tab = 'draft'; render(); } },
+    async soloReset() {
+      if (isOnline() && S.online.solo) {
+        if (!(await ask('结束当前单人轮抓，回到设置页？', { danger: true, yes: '结束' }))) return;
+        const o = S.online;
+        try { await api('/api/room/act', { room: o.room, token: o.token, action: { type: 'delete' } }); } catch (e) { /* 已经不在了也没关系 */ }
+        Object.keys(S.buildDraft).filter(k => k.startsWith(o.room + ':')).forEach(k => delete S.buildDraft[k]); LS.set('buildDraft', S.buildDraft);
+        A.leave(); S.tab = 'draft'; render(); return;
+      }
+      if (await ask('结束当前单机轮抓，回到设置页？', { danger: true, yes: '结束' })) { S.draft = null; LS.del('solo'); Object.keys(S.buildDraft).filter(k => k.startsWith('solo:')).forEach(k => delete S.buildDraft[k]); LS.set('buildDraft', S.buildDraft); S.tab = 'draft'; render(); } },
     selCard(t) { const d = cur(); const s = d.seats[mySeat()]; if (s.selection) return; const id = t.dataset.id; S.peekId = id; if (t.classList.contains('illegal')) S.sel = null; else S.sel = id; render(); },
     confirmPick() { if (S.sel) dispatch({ type: 'pick', card: S.sel }); },
     unpick() { dispatch({ type: 'unpick' }); },
@@ -3506,7 +3582,7 @@ body[data-tab=game] main{max-width:1800px}
   });
 
   // 给对局模块用的公共工具
-  window.SGUI = { S, LS, esc, fmtBody, cardColor, cn, modal, toast, ask, copy, exportText, api, render, usurperModel, usurperSlots, cur, isOnline };
+  window.SGUI = { S, LS, esc, fmtBody, cardColor, cn, modal, toast, ask, copy, exportText, api, live, setConn, render, usurperModel, usurperSlots, cur, isOnline };
   // ---------------- 启动 ----------------
   render();
   (async () => {
@@ -3516,7 +3592,7 @@ body[data-tab=game] main{max-width:1800px}
         if (j.online) {
           S.server = true; S.rooms = j.rooms;
           if (S.gmKey) { try { const lib = await api('/api/library?key=' + encodeURIComponent(S.gmKey)); if (Object.keys(lib.cards || {}).length) { S.lib = lib; } } catch (e) { S.gmKey = ''; LS.del('gmKey'); } }
-          if (isOnline()) { if (j.rooms.some(r => r.id === S.online.room)) connect(); else A.leave(); }
+          if (isOnline()) { if (S.online.solo || j.rooms.some(r => r.id === S.online.room)) connect(); else A.leave(); }
           render();
         }
       } catch (e) { /* 不是联机服务器 */ }
@@ -3813,8 +3889,9 @@ body[data-tab=game] main{max-width:1800px}
         const o = GS.online;
         const body = { game: o.game, action };
         if (o.gm) { body.key = S.gmKey; if (!gmAct) { body.asGroup = gid; body.asRole = role || 's'; } }
-        else body.token = o.token;
-        await api('/api/game/act', body);
+        else { body.token = o.token; body.role = o.role || 's'; }
+        const j = await api('/api/game/act', body);
+        if (j.view) applyGameView(j.view); // 不等推送，操作结果立刻显示
       } else {
         Gm.act(GS.local, gmAct ? { gm: true } : { group: gid, role: role || 's' }, action);
         saveLocal(); rerender();
@@ -3827,11 +3904,15 @@ body[data-tab=game] main{max-width:1800px}
     if (GS.es) { GS.es.close(); GS.es = null; }
     if (!isOnlineGame()) return;
     const o = GS.online;
-    const q = o.gm ? `key=${encodeURIComponent(S.gmKey)}` : `token=${encodeURIComponent(o.token)}`;
-    const es = new EventSource(`/api/game/events?game=${encodeURIComponent(o.game)}&${q}`);
-    GS.es = es;
-    es.onmessage = ev => { GS.view = JSON.parse(ev.data); if (S.tab === 'game') rerender(); };
-    es.onerror = () => {};
+    const q = o.gm ? `key=${encodeURIComponent(S.gmKey)}` : `token=${encodeURIComponent(o.token)}&role=${encodeURIComponent(o.role || 's')}`;
+    GS.es = X.live(`/api/game/events?game=${encodeURIComponent(o.game)}&${q}`, applyGameView, X.setConn, why => { toast(why || '对局已结束', 1); A.gleave(); });
+  }
+  function applyGameView(v) {
+    if (!v) return;
+    const prev = GS.view;
+    if (prev && prev.id === v.id && !!prev.gm === !!v.gm && prev.role === v.role && v.updatedAt < prev.updatedAt) return; // 旧数据不覆盖新的
+    GS.view = v;
+    if (S.tab === 'game') rerender();
   }
 
   // ---------- 地图 ----------
@@ -3981,7 +4062,7 @@ body[data-tab=game] main{max-width:1800px}
     if (!v) return renderNoGame();
     const isGMView = !!v.gm;
     const all = (full() || v).groups;
-    const solo = !isOnlineGame() && GS.local && GS.local.solo;
+    const solo = isOnlineGame() ? (GS.online.solo ? { roles: GS.online.solo.roles } : null) : (GS.local && GS.local.solo);
     if (solo && GS.as === 'gm') GS.as = 'g0:' + solo.roles[0];
     const switcher = solo ? `<div class="gsw"><span class="muted">单人对战　你是 <b style="color:var(--text)">${esc(all[0].name)}</b></span>${solo.roles.length > 1 ? solo.roles.map(r => `<button class="tab2 ${GS.as === 'g0:' + r ? 'on' : ''}" data-a="gas" data-k="g0:${r}">${r === 's' ? '幻身' : '篡者'}</button>`).join('') : `<span class="muted">· ${solo.roles[0] === 's' ? '幻身（篡者由AI操作）' : '篡者（幻身由AI操作）'}</span>`}<span class="sp"></span><span class="muted small">其他 ${all.length - 1} 组由AI操作</span><button class="btn sm danger" data-a="gquit">结束本局</button></div>`
       : amGM() ? `<div class="gsw"><span>视角</span><button class="tab2 ${GS.as === 'gm' ? 'on' : ''}" data-a="gas" data-k="gm">GM</button>${all.map(g => `<span class="gpair ${g.alive ? '' : 'deadu'}"><b>${esc(g.name)}</b><button class="tab2 ${GS.as === g.id + ':s' ? 'on' : ''}" data-a="gas" data-k="${g.id}:s">幻身</button><button class="tab2 ${GS.as === g.id + ':u' ? 'on' : ''}" data-a="gas" data-k="${g.id}:u">篡者</button></span>`).join('')}
@@ -3997,9 +4078,14 @@ body[data-tab=game] main{max-width:1800px}
     return `<div class="shead"><div class="sbig">${big}</div><div class="ssub">${esc(sub)}</div>${chainLine(v) ? `<div class="small" style="margin-top:6px">${chainLine(v)}</div>` : ''}${v.akasha && v.akasha.loc ? `<div class="small" style="color:var(--gilt);margin-top:4px">★ 阿克夏之钥在 ${esc(v.akasha.loc)}</div>` : ''}</div>`;
   }
   // ---------- 没有对局 ----------
+  // 单人对战用的轮抓：连着服务器时用服务器上的轮抓房间，否则用本地的
+  const serverDraft = () => (S.server && S.online && S.online.token && S.view) ? S.view : null;
+  const localDraft = () => S.draft || (S.view && S.view.phase === 'done' ? S.view : null);
   function renderNoGame() {
-    const d = S.draft;
+    const d = serverDraft() || S.draft;
     const draftOk = d && ['building', 'done'].includes(d.phase);
+    const ld = localDraft();
+    const localOk = ld && ['building', 'done'].includes(ld.phase);
     const maps = Object.values(Gm.MAPS);
     let online = '';
     if (S.server) {
@@ -4016,7 +4102,7 @@ body[data-tab=game] main{max-width:1800px}
     return `<div class="row"><h2>对局</h2></div>
       <div class="sub">完整的一局：回合与阶段、行动点同时提交、地图移动与侦查、据点、遭遇与宣战、战斗。规则硬性部分由系统结算；技能效果由玩家点「使用」扣消耗、进CD，GM手动结算。</div>
       <h3>单人对战 AI</h3>
-      <div class="sub" style="margin-top:0">选一组当你的角色，其他组全部由AI操作。你可以只操作幻身（篡者交给AI）、只操作篡者，或者两个都自己来。篡者卡用「篡者建卡」页填好的那张。</div>
+      <div class="sub" style="margin-top:0">选一组当你的角色，其他组全部由AI操作。你可以只操作幻身（篡者交给AI）、只操作篡者，或者两个都自己来。篡者卡用「篡者建卡」页填好的那张。${serverDraft() ? '<br>对局在服务器上运算，AI 也由服务器操作；关掉网页再打开可以接着打。' : ''}</div>
       ${draftOk ? `<div class="row">
         <label class="f">你的组<select id="sgroup">${d.seats.map((x, i) => x.kept ? `<option value="${i}">${esc((x.build && x.build.cls) || ('第' + (i + 1) + '组'))}${x.build && x.build.trueName ? '　' + esc(x.build.trueName) : ''}${i === 0 ? '（你抓的）' : ''}</option>` : '').join('')}</select></label>
         <label class="f">你操作<select id="srole"><option value="su">幻身和篡者</option><option value="s">只操作幻身</option><option value="u">只操作篡者</option></select></label>
@@ -4026,7 +4112,7 @@ body[data-tab=game] main{max-width:1800px}
       <hr class="sep">
       <h3>本地测试（一个人扮演所有组）</h3>
       <div class="sub" style="margin-top:0">一个人同时扮演GM和所有组，在顶部切换视角，适合测规则。</div>
-      ${draftOk ? `<div class="row"><label class="f">地图<select id="gmap">${maps.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
+      ${localOk ? `<div class="row"><label class="f">地图<select id="gmap">${maps.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
         <label class="f">参与组数<select id="gcount">${[2, 3, 4, 5, 6, 7].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <button class="btn pri" data-a="gcreateLocal" style="align-self:flex-end">开一局本地测试</button></div>` : '<div class="notice">先去「轮抓」页单机抓一轮，并在「幻身建卡」页完成建卡。</div>'}
       ${online}`;
@@ -4518,13 +4604,37 @@ body[data-tab=game] main{max-width:1800px}
 
   // ---------- 事件 ----------
   const A = {
-    gas(t) { GS.as = t.dataset.k; LS.set('gameAs', GS.as); GS.sel = []; GS.f = {}; rerender(); },
-    gquit: async () => { if (await ask('结束并删除本地测试对局？', { danger: true, yes: '结束' })) { GS.local = null; LS.del('game'); rerender(); } },
+    gas(t) {
+      GS.as = t.dataset.k; LS.set('gameAs', GS.as); GS.sel = []; GS.f = {};
+      if (isOnlineGame() && GS.online.solo) { // 单人同时操作幻身和篡者：切换视角要向服务器要另一份视图
+        GS.online.role = GS.as.split(':')[1] || 's'; LS.set('gameOnline', GS.online); GS.view = null; connect();
+      }
+      rerender();
+    },
+    gquit: async () => {
+      if (isOnlineGame() && GS.online.solo) {
+        if (!(await ask('结束并删除这局单人对战？', { danger: true, yes: '结束' }))) return;
+        try { await api('/api/game/act', { game: GS.online.game, token: GS.online.token, action: { type: 'delete' } }); } catch (e) { /* 已经不在了也没关系 */ }
+        A.gleave(); return;
+      }
+      if (await ask('结束并删除本地测试对局？', { danger: true, yes: '结束' })) { GS.local = null; LS.del('game'); rerender(); }
+    },
     gleave() { GS.online = null; LS.del('gameOnline'); if (GS.es) GS.es.close(); GS.view = null; GS.as = 'gm'; rerender(); },
-    gcreateSolo() {
+    async gcreateSolo() {
       const d = S.draft;
+      const q = sel => document.querySelector(sel).value;
+      if (serverDraft()) { // 连着服务器：对局和AI都在服务器上跑
+        const me = +q('#sgroup'); const mode = q('#srole'); const n = +q('#scount');
+        const u = S.usurper || {};
+        const us = (u.name || u.title || Object.values(u.abil || {}).some(Boolean)) ? usurperFromTab() : null;
+        try {
+          const j = await api('/api/solo/game', { room: S.online.room, token: S.online.token, seat: me, mode, count: n, mapId: q('#smap'), usurper: us });
+          GS.online = { game: j.id, token: j.token, group: j.group, role: mode[0], solo: { roles: j.roles } }; LS.set('gameOnline', GS.online);
+          GS.as = 'g0:' + mode[0]; LS.set('gameAs', GS.as); GS.view = null; connect(); rerender();
+        } catch (e) { toast(e.message, 1); }
+        return;
+      }
       try {
-        const q = sel => document.querySelector(sel).value;
         const me = +q('#sgroup'); const mode = q('#srole'); const n = +q('#scount');
         const { groups, pool } = Gm.groupsFromDraft(d, null, Math.floor(Math.random() * 1e6));
         const mine = d.seats.map((x, i) => i).filter(i => d.seats[i].kept).indexOf(me);
@@ -4540,7 +4650,7 @@ body[data-tab=game] main{max-width:1800px}
       } catch (e) { toast(e.message, 1); }
     },
     gcreateLocal() {
-      const d = S.draft;
+      const d = localDraft();
       try {
         const n = +document.querySelector('#gcount').value;
         const { groups, pool } = Gm.groupsFromDraft(d, null);

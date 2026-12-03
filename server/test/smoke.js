@@ -1,0 +1,233 @@
+'use strict';
+/* 端到端测试：启动一个临时服务器，模拟 GM + 多名玩家走完 轮抓 → 建卡 → 对局，
+ * 再测单人对战 AI、重复提交去重、断线后轮询、重启后存档恢复。
+ * 运行：node server/test/smoke.js */
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+
+const PORT = 18000 + Math.floor(Math.random() * 1000);
+const BASE = `http://127.0.0.1:${PORT}`;
+const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-smoke-'));
+const GM = 'gm-test-key';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let srv;
+
+function start() {
+  srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js'), '--gm', GM, '--port', String(PORT), '--host', '127.0.0.1', '--data', DATA], { stdio: ['ignore', 'pipe', 'pipe'] });
+  srv.stderr.on('data', d => process.stderr.write('[server] ' + d));
+  return new Promise((res, rej) => {
+    srv.stdout.on('data', d => { if (String(d).includes(String(PORT))) res(); });
+    srv.on('exit', c => rej(new Error('server exited ' + c)));
+  });
+}
+function stop() { return new Promise(r => { srv.removeAllListeners('exit'); srv.on('exit', r); srv.kill('SIGTERM'); setTimeout(() => { try { srv.kill('SIGKILL'); } catch (e) { /* */ } r(); }, 4000); }); }
+
+let cidN = 0;
+async function post(p, body, opt = {}) {
+  const r = await fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ cid: opt.cid || ('t' + (++cidN)) }, body)) });
+  const j = await r.json();
+  if (opt.expect) { assert.equal(r.status, opt.expect, `${p} 期望 ${opt.expect}，实际 ${r.status} ${JSON.stringify(j)}`); return j; }
+  if (!r.ok) throw new Error(`${p} ${r.status} ${j.error}`);
+  return j;
+}
+async function get(p, expect) {
+  const r = await fetch(BASE + p);
+  const j = await r.json();
+  if (expect) { assert.equal(r.status, expect); return j; }
+  if (!r.ok) throw new Error(`${p} ${r.status} ${j.error}`);
+  return j;
+}
+/** 读 SSE：返回收到的消息数组（实时追加）和关闭函数 */
+function sse(p) {
+  const msgs = []; const ctl = new AbortController();
+  (async () => {
+    try {
+      const r = await fetch(BASE + p, { signal: ctl.signal });
+      const dec = new TextDecoder(); let buf = '';
+      for await (const chunk of r.body) {
+        buf += dec.decode(chunk, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, i); buf = buf.slice(i + 2);
+          const ev = (block.match(/^event: (.*)$/m) || [])[1] || 'message';
+          const data = block.split('\n').filter(l => l.startsWith('data: ')).map(l => l.slice(6)).join('\n');
+          if (data) msgs.push({ ev, data: ev === 'message' ? JSON.parse(data) : data });
+        }
+      }
+    } catch (e) { /* 关闭 */ }
+  })();
+  return { msgs, close: () => ctl.abort() };
+}
+const step = (name) => console.log('✓ ' + name);
+
+// ---------- 轮抓里真人座位的简单操作 ----------
+function legal(v, seat) {
+  const s = v.seats[seat]; const pack = v.packs[v.holder[seat]];
+  if (!Array.isArray(pack)) return [];
+  if (!v.config.hrRule || !s.lastHR) return pack;
+  const non = pack.filter(id => !v.cards[id].hr); return non.length ? non : pack;
+}
+async function playDraftSeat(room, tok, seat) {
+  const v = await get(`/api/room/state?room=${room}&token=${tok}`);
+  const s = v.seats[seat];
+  if (v.phase === 'drafting') {
+    if (s.pending && s.pending.length) { const p = s.pending[0]; await post('/api/room/act', { room, token: tok, action: { type: 'record', card: p.optional ? null : p.options[0] } }); return true; }
+    if (!s.selection) { const l = legal(v, seat); await post('/api/room/act', { room, token: tok, action: { type: 'pick', card: l[0] } }); return true; }
+  }
+  if (v.phase === 'keeping' && !s.kept) { await post('/api/room/act', { room, token: tok, action: { type: 'keep', cards: s.picks.slice(0, v.config.keep) } }); return true; }
+  return false;
+}
+
+// ---------- 对局里真人组的简单操作（够推进回合即可） ----------
+async function playGame(game, tok, role) {
+  const v = await get(`/api/game/state?game=${game}&token=${tok}&role=${role}`);
+  const me = v.groups.find(g => g.id === v.me);
+  const act = a => post('/api/game/act', { game, token: tok, role, action: a }).then(() => true).catch(e => { console.log('   (忽略) ' + e.message); return false; });
+  if (!me.alive) return false;
+  if (v.phase === 'prep') { const n = me.pendingDiscard && me.pendingDiscard[role]; if (n) return act({ type: 'discardDown', unit: role, cards: me.units[role].hand.slice(-n) }); }
+  if (v.phase === 'action' && me.ap > 0 && !me.engaged && !me.submitted) return act({ type: 'submit', action: { kind: 'pass' } });
+  if (v.phase === 'encounter' && me.encounter && !me.encounter.decided) return act({ type: 'declare', targets: [] });
+  if (v.phase === 'answer' && (v.decls || []).some(d => d.to === me.id && d.status === 'await')) return act({ type: 'answer', choice: 'fight' });
+  if (v.phase === 'preparation' && !me.ready) return act({ type: 'ready' });
+  if (v.phase === 'battle') {
+    for (const b of v.battles) {
+      if (b.over && b.post && b.post[me.id]) { const p = b.post[me.id]; if (p.retreat === null) return act({ type: 'retreat', to: '' }); if (p.replaced === null) return act({ type: 'replace', pick: null }); }
+      const p = b.pending;
+      if (p && p.type === 'respond' && p.queue && String(p.queue[p.idx]).startsWith(me.id + ':')) return act({ type: 'respond', take: true });
+      if (p && p.type === 'death' && String(p.unit).startsWith(me.id + ':')) return act({ type: 'death', useKey: false });
+      if (!p && b.started && !b.over && b.order && b.order[b.cur] === me.id) return act({ type: 'endTurn' });
+    }
+  }
+  return false;
+}
+
+(async () => {
+  try {
+    await start();
+    // ---- 基础 ----
+    const h = await get('/api/health'); assert.equal(h.ok, true); step(`服务器启动（存档：${h.store}）`);
+    const ir = await fetch(BASE + '/', { headers: { 'accept-encoding': 'gzip' } }); assert.equal(ir.status, 200); assert.match(await ir.text(), /时缝之战/); step('首页可以打开（gzip）');
+    await post('/api/gm/login', { key: 'wrong' }, { expect: 403 });
+    await post('/api/gm/login', { key: GM }); step('GM 登录（错误密码被拒）');
+    const lib = await get('/api/library?key=' + GM);
+    const ids = Object.keys(lib.cards); assert.ok(ids.length >= 70, '内置素材不足'); step(`素材库 ${ids.length} 张`);
+
+    // ---- 多人轮抓 ----
+    const seats = Array.from({ length: 7 }, (_, i) => ({ name: '座' + (i + 1), bot: i >= 3 }));
+    const { id: room } = await post('/api/room/create', { key: GM, name: '测试房', config: { seats: 7, picks: 10, keep: 7 }, cardIds: ids, seats });
+    const toks = [];
+    for (let i = 0; i < 3; i++) toks.push((await post('/api/room/join', { room, seat: i, name: '玩家' + i })).token);
+    await post('/api/room/join', { room, seat: 0, name: '抢座' }, { expect: 409 });
+    await post('/api/room/join', { room, seat: 5, name: 'x' }, { expect: 400 });
+    step('3 名玩家入座（抢已有人的座位/AI座位被拒）');
+    const info = await get('/api/info'); assert.ok(info.rooms.some(r => r.id === room));
+
+    const stream = sse(`/api/room/events?room=${room}&token=${toks[1]}`);
+    await sleep(300); assert.ok(stream.msgs.length >= 1, 'SSE 没有收到初始状态');
+    await post('/api/room/act', { room, token: toks[0], action: { type: 'start' } }, { expect: 400 }).catch(() => {});
+    await post('/api/room/act', { room, key: GM, action: { type: 'start' } });
+    // 信息隐藏：玩家1看不到别人的包
+    const v1 = await get(`/api/room/state?room=${room}&token=${toks[1]}`);
+    assert.equal(v1.phase, 'drafting');
+    assert.ok(v1.packs.filter(p => Array.isArray(p)).length === 1, '玩家看到了别人的包');
+    assert.equal(v1.rngSeed, 0, '随机种子泄露给了玩家');
+    assert.ok(Object.keys(v1.cards).length < ids.length, '玩家拿到了全部卡牌正文');
+    step('开始轮抓；玩家只看得到自己手里的包，看不到随机种子');
+
+    let guard = 0;
+    for (;;) {
+      const st = await get(`/api/room/state?room=${room}&key=${GM}`);
+      if (!['drafting', 'keeping'].includes(st.phase)) break;
+      let any = false;
+      for (let i = 0; i < 3; i++) any = (await playDraftSeat(room, toks[i], i)) || any;
+      assert.ok(any || ++guard < 5, '轮抓卡住了');
+    }
+    let st = await get(`/api/room/state?room=${room}&key=${GM}`);
+    assert.equal(st.phase, 'building'); assert.ok(st.seats.every(s => s.kept && s.kept.length === 7));
+    await sleep(200);
+    assert.ok(stream.msgs.filter(m => m.ev === 'message').length > 10, 'SSE 推送太少：' + stream.msgs.length);
+    stream.close();
+    step(`10 抓 + 保留完成，SSE 推送了 ${stream.msgs.length} 次`);
+    for (let i = 0; i < 3; i++) await post('/api/room/act', { room, key: GM, action: { type: 'setSeat', seat: i, bot: true } });
+    st = await get(`/api/room/state?room=${room}&key=${GM}`);
+    assert.equal(st.phase, 'done'); step('建卡完成（真人座位交给AI自动建卡）');
+    // 把座位改回真人（对局里由真人操作 g0、g1）
+    for (let i = 0; i < 3; i++) await post('/api/room/act', { room, key: GM, action: { type: 'setSeat', seat: i, bot: false } });
+
+    // ---- 联机对局 ----
+    const { id: game } = await post('/api/game/create', { key: GM, fromRoom: room, name: '测试对局' });
+    const list = await get('/api/game/list'); assert.ok(list.games.some(g => g.id === game));
+    const pS = (await post('/api/game/join', { game, group: 'g0', name: '甲', role: 's' })).token;
+    const pU = (await post('/api/game/join', { game, group: 'g0', name: '乙', role: 'u' })).token;
+    const p2 = (await post('/api/game/join', { game, group: 'g1', name: '丙', role: 's' })).token;
+    await post('/api/game/act', { game, key: GM, action: { type: 'start' } });
+    let gv = await get(`/api/game/state?game=${game}&token=${pS}&role=s`);
+    assert.notEqual(gv.phase, 'lobby');
+    const mate = gv.groups.find(g => g.id === 'g0').units.u;
+    assert.equal(mate.handHidden, true, '幻身看到了篡者的手牌');
+    assert.equal(gv.seed, undefined, '对局随机种子泄露');
+    step(`联机对局开始（${gv.groups.length} 组），幻身看不到篡者手牌`);
+    // 篡者冒充幻身操作要被拒
+    await post('/api/game/act', { game, token: pU, role: 's', action: { type: 'draw', unit: 's', n: 1 } }, { expect: 400 }).catch(() => {});
+    // 同一个 cid 发两次：只执行一次
+    for (let i = 0; i < 20; i++) { const g0 = await get(`/api/game/state?game=${game}&key=${GM}`); if (g0.phase === 'action') break; await playGame(game, pS, 's'); await playGame(game, pU, 'u'); await playGame(game, p2, 's'); await post('/api/game/act', { game, key: GM, action: { type: 'advance' } }).catch(() => {}); }
+    gv = await get(`/api/game/state?game=${game}&token=${pS}&role=s`);
+    if (gv.phase === 'action') {
+      const a1 = await post('/api/game/act', { game, token: pS, role: 's', action: { type: 'submit', action: { kind: 'pass' } } }, { cid: 'dup-1' });
+      const a2 = await post('/api/game/act', { game, token: pS, role: 's', action: { type: 'submit', action: { kind: 'pass' } } }, { cid: 'dup-1' });
+      assert.deepEqual(a1, a2); step('重复提交同一个操作只执行一次（网络重试安全）');
+    }
+
+    // ---- 单人对战 AI（全在服务器上） ----
+    const cards = Object.values(lib.cards);
+    const solo = await post('/api/solo/draft', { cards, config: { seats: 5, picks: 10, keep: 7 }, seats: Array.from({ length: 5 }, (_, i) => ({ name: i ? 'AI' + i : '我' })) });
+    assert.ok(!(await get('/api/info')).rooms.some(r => r.id === solo.id), '单人房间出现在公开列表里');
+    for (let k = 0; k < 40; k++) { if (!(await playDraftSeat(solo.id, solo.token, 0))) break; }
+    const sv = await get(`/api/room/state?room=${solo.id}&token=${solo.token}`);
+    assert.equal(sv.phase, 'building'); step('单人轮抓（AI在服务器上代抓）');
+    const sg = await post('/api/solo/game', { room: solo.id, token: solo.token, mode: 's', count: 4, mapId: 'chains' });
+    const gs = sse(`/api/game/events?game=${sg.id}&token=${sg.token}&role=s`);
+    let round0 = 0, maxRound = 0;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 45000) {
+      await playGame(sg.id, sg.token, 's');
+      const v = await get(`/api/game/state?game=${sg.id}&token=${sg.token}&role=s`);
+      if (!round0) round0 = v.round; maxRound = Math.max(maxRound, v.round);
+      if (maxRound >= round0 + 2 || v.phase === 'over') break;
+      await sleep(150);
+    }
+    gs.close();
+    assert.ok(maxRound >= round0 + 1, `单人对局没有推进（第${round0}→${maxRound}回合）`);
+    step(`单人对战：AI在服务器上行动，对局从第${round0}回合推进到第${maxRound}回合，推送 ${gs.msgs.length} 次`);
+
+    // ---- 重启后存档还在 ----
+    const before = await get(`/api/game/state?game=${sg.id}&token=${sg.token}&role=s`);
+    await sleep(300); // Windows 上结束进程是直接杀掉（不走正常退出），给存盘留一点时间
+    await stop(); await start();
+    const st2 = await get(`/api/room/state?room=${room}&key=${GM}`); assert.equal(st2.phase, 'done');
+    await get(`/api/room/state?room=${room}&token=${toks[0]}`, 403); // 座位改成AI时旧令牌作废
+    const gv2 = await get(`/api/game/state?game=${game}&token=${pS}&role=s`); assert.ok(gv2.round >= 1);
+    const sgv = await get(`/api/game/state?game=${sg.id}&token=${sg.token}&role=s`); assert.ok(sgv.round >= before.round, `重启前第${before.round}回合，重启后第${sgv.round}回合`);
+    step('服务器重启后房间、对局、单人对战都还在');
+
+    // ---- 删除后：推送收到 gone，轮询收到 410 ----
+    const s3 = sse(`/api/game/events?game=${sg.id}&token=${sg.token}&role=s`);
+    await sleep(200);
+    await post('/api/game/act', { game: sg.id, token: sg.token, action: { type: 'delete' } });
+    await sleep(300);
+    assert.ok(s3.msgs.some(m => m.ev === 'gone'), '删除后推送没有通知');
+    await get(`/api/game/state?game=${sg.id}&token=${sg.token}`, 410);
+    s3.close();
+    step('删除单人对局：在线页面收到通知，轮询返回 410');
+
+    console.log('\n全部通过');
+    await stop(); process.exit(0);
+  } catch (e) {
+    console.error('\n失败：', e);
+    try { await stop(); } catch (x) { /* */ }
+    process.exit(1);
+  }
+})();

@@ -1,0 +1,4 @@
+data/
+data-dev/
+*.tar.gz
+node_modules/
