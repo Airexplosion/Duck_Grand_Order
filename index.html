@@ -350,7 +350,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 /* 手牌：扇形排开，悬停抬起，选中再抬高 */
 .fan{display:flex;align-items:flex-end;gap:14px;margin:8px 0 6px;min-height:118px}
 .fan.big{min-height:146px}
-.fanc{display:flex;align-items:flex-end;flex:1;min-width:0;padding:22px 0 4px 6px;overflow-x:auto;overflow-y:visible;scrollbar-width:thin}
+.fanc{display:flex;align-items:flex-end;flex:1;min-width:0;padding:22px 0 4px 6px;overflow:visible;flex-wrap:nowrap}
 .pile{flex:none;width:46px;height:64px;border-radius:5px;display:grid;place-items:center;font:700 14px var(--serif);color:var(--paper);background:repeating-linear-gradient(135deg,#3b2b2e 0 6px,#33262a 6px 12px);border:1px solid rgba(236,228,214,.25);box-shadow:2px 2px 0 #241a1c,4px 4px 0 #1f1618}
 .pile.disc{background:var(--table2);box-shadow:none;color:var(--muted);border-style:dashed}
 .pc{flex:none;position:relative;width:70px;height:98px;margin-left:calc(-1 * var(--ov,0px));border:0;border-radius:6px;background:var(--paper);color:var(--pink);cursor:pointer;padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
@@ -520,7 +520,7 @@ body[data-tab=game] main{max-width:1800px}
 .gmain{display:flex;flex-direction:column;gap:18px;min-width:0}
 .gtop{min-width:0}
 .gbot{min-width:0;border-top:1px solid var(--line);padding-top:16px}
-.gside{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;padding-left:20px;border-left:1px solid var(--line);scrollbar-width:thin}
+.gside{padding-left:20px;border-left:1px solid var(--line)}
 @media(max-width:1000px){.gside{position:static;max-height:none;padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:16px}}
 .shead{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
 .sbig{font:900 34px/1.1 var(--serif);letter-spacing:2px}
@@ -529,7 +529,7 @@ body[data-tab=game] main{max-width:1800px}
 .sh{font:700 14px var(--serif);margin-bottom:6px;letter-spacing:1px}
 .gside .gpanel{border:0;padding:0;margin:0}
 .gside .gpanel h3{font-size:15px}
-.gside .glog{max-height:360px}
+.gside .glog{max-height:none;overflow:visible}
 .gside .ab2{padding:3px 0}
 .gside .ab2 .abn{font-size:13px}
 .gside .torder{font-size:13px}
@@ -2142,6 +2142,143 @@ body[data-tab=game] main{max-width:1800px}
     log(g, `${grp.name} 的篡者卡已更新：${grp.units.u.name}`, 'gm');
   }
 
+
+  // ---------- AI（单人对战用） ----------
+  // grp.bot = {s:true,u:true} 表示这个角色由AI操作；两个都是AI时，这组的共同决定（移动、宣战…）也由AI做
+  const isBot = (grp, k) => !!(grp.bot && grp.bot[k]);
+  const groupBot = grp => isBot(grp, 's') && isBot(grp, 'u');
+  const hpPct = grp => { const s = grp.units.s; return s.dead ? 0 : s.hp / s.hpMax; };
+  function pickR(g, arr) { return arr[Math.floor(rngNext(g) * arr.length)]; }
+  function tryAct(g, grp, role, a, fallback) {
+    try { act(g, { group: grp.id, role }, a); return a; }
+    catch (e) { if (fallback) { try { act(g, { group: grp.id, role }, fallback); return fallback; } catch (e2) { /* 放弃 */ } } return null; }
+  }
+  function botResponse(g, b, p) {
+    const tref = p.queue[p.idx]; const grp = groupOfRef(g, tref); const k = tref.split(':')[1];
+    const tryUnit = kk => {
+      const u = grp.units[kk]; if (u.dead || !isBot(grp, kk)) return null;
+      if (kk === 'u' && k === 's') return null; // 篡者不能替幻身响应
+      if (g.round <= grp.noCardsUntil) return null;
+      const legal = u.hand.filter(id => g.cards[id].kind !== 'loc' && canRespond(p, g.cards[id].color, BEATEN_BY[p.color] || 'r').ok)
+        .sort((x, y) => (g.cards[x].kind === 'base' ? 0 : 1) - (g.cards[y].kind === 'base' ? 0 : 1));
+      if (legal.length < p.difficulty) return null;
+      const cards = legal.slice(0, p.difficulty);
+      return { type: 'respond', unit: kk, cards, declared: cards.map(() => BEATEN_BY[p.color] || 'r') };
+    };
+    const own = tryUnit(k) || (k === 'u' ? tryUnit('s') : null);
+    if (own) return { role: own.unit, a: own };
+    const us = grp.units.u;
+    if (isBot(grp, 'u') && !us.dead && !us.styleUsed && colorSet(p.color).some(c => BEATEN_BY[c] === us.style)) return { role: 'u', a: { type: 'respond', style: true } };
+    if (isBot(grp, k)) return { role: k, a: { type: 'respond', take: true } };
+    return null;
+  }
+  function botChooseAction(g, grp) {
+    const loc = grp.loc; const us = grp.units.u;
+    const locCards = us.hand.filter(id => g.cards[id].kind === 'loc');
+    const opts = [];
+    const known = new Set(); grp.intel.filter(i => i.r === g.round).forEach(i => { if (i.units.length) known.add(i.loc); });
+    const adj = grp.adjMoved ? [] : adjMoves(g, loc).map(m => m.to);
+    const brave = hpPct(grp) >= 0.5;
+    if (!brave && grp.strongholds.some(l => l !== loc)) return { kind: 'move', mode: 'stronghold', to: grp.strongholds.find(l => l !== loc) };
+    const hunt = adj.filter(l => known.has(l));
+    if (brave && hunt.length && rngNext(g) < 0.7) return { kind: 'move', mode: 'adj', to: pickR(g, hunt) };
+    const alone = !aliveGroups(g).some(o => o.id !== grp.id && o.loc === loc);
+    const w = [];
+    if (adj.length) w.push([45, () => ({ kind: 'move', mode: 'adj', to: pickR(g, adj) })]);
+    const ch = chainMoves(g, loc); if (ch.length) w.push([10, () => ({ kind: 'move', mode: 'chain', to: pickR(g, ch) })]);
+    const st = scoutTargets(g, loc); w.push([25, () => ({ kind: 'scout', target: pickR(g, st.main), extra: st.extra.length ? pickR(g, st.extra) : undefined })]);
+    const here = locCards.find(id => g.cards[id].loc === loc);
+    if (here && !grp.strongholds.includes(loc) && g.round > grp.noCardsUntil) w.push([10, () => ({ kind: 'build', card: here, remove: grp.strongholds.length >= 2 ? grp.strongholds[0] : undefined })]);
+    const away = locCards.filter(id => g.cards[id].loc !== loc);
+    if (away.length && g.round > grp.noCardsUntil) w.push([6, () => { const c = pickR(g, away); return { kind: 'move', mode: 'card', card: c, to: g.cards[c].loc }; }]);
+    if (alone && grp.absorb > 0) w.push([60, () => ({ kind: 'absorb' })]);
+    else if (alone) w.push([8, () => ({ kind: 'absorb' })]);
+    w.push([4, () => ({ kind: 'pass' })]);
+    const tot = w.reduce((t, x) => t + x[0], 0); let r = rngNext(g) * tot;
+    for (const [n, f] of w) { if ((r -= n) <= 0) return f(); }
+    return { kind: 'pass' };
+  }
+  /** 让一个AI做一个决定。做了返回描述 {gid, role, type, mine}，没有要做的返回 null */
+  function botAct(g) {
+    if (!g.groups.some(x => x.bot)) return null;
+    const ph = g.phase;
+    for (const grp of aliveGroups(g)) {
+      if (ph === 'prep') for (const k of ['s', 'u']) { const n = grp.pendingDiscard[k]; if (n && isBot(grp, k)) { const u = grp.units[k]; return tryAct(g, grp, k, { type: 'discardDown', unit: k, cards: u.hand.slice(-n) }) && { gid: grp.id, role: k, type: 'discard' }; } }
+      if (!groupBot(grp)) continue;
+      if (ph === 'action' && grp.ap > 0 && !grp.engaged && !grp.submitted) { const a = botChooseAction(g, grp); tryAct(g, grp, 's', { type: 'submit', action: a }, { type: 'submit', action: { kind: 'pass' } }); return { gid: grp.id, type: 'submit' }; }
+      if (ph === 'encounter' && grp.encounter && !grp.encounter.decided) {
+        const others = grp.encounter.others.filter(id => !G(g, id).engaged || rngNext(g) < 0.3);
+        const go = others.length && hpPct(grp) >= 0.4 && rngNext(g) < 0.75;
+        tryAct(g, grp, 's', { type: 'declare', targets: go ? [pickR(g, others)] : [] }); return { gid: grp.id, type: 'declare' };
+      }
+      if (ph === 'answer' && g.decls.some(x => x.to === grp.id && x.status === 'await')) {
+        const f = canFlee(g, grp);
+        const a = (hpPct(grp) < 0.35 && f.ok) ? { type: 'answer', choice: 'flee', to: pickR(g, f.dests) } : { type: 'answer', choice: 'fight' };
+        tryAct(g, grp, 's', a, { type: 'answer', choice: 'fight' }); return { gid: grp.id, type: 'answer' };
+      }
+      if (ph === 'preparation' && !grp.ready) { tryAct(g, grp, 's', { type: 'ready' }); return { gid: grp.id, type: 'ready' }; }
+    }
+    if (ph === 'battle') {
+      for (const b of g.battles) {
+        if (b.over) {
+          for (const id in b.post) {
+            const grp = G(g, id); const p = b.post[id]; if (!groupBot(grp)) continue;
+            if (p.retreat === null) { tryAct(g, grp, 's', { type: 'retreat', to: '' }); return { gid: id, type: 'post', battle: b.id }; }
+            if (p.replaced === null) {
+              const s = grp.units.s; const old = s.abilities.filter(a => a.type !== 'class').sort((x, y) => (x.hr ? 1 : 0) - (y.hr ? 1 : 0))[0];
+              const pick = p.offer.find(pid => { const o = g.pool.find(x => x.pid === pid); return o && o.hr; });
+              tryAct(g, grp, 's', pick && old && !old.hr ? { type: 'replace', pick, replace: old.id } : { type: 'replace', pick: null }, { type: 'replace', pick: null });
+              return { gid: id, type: 'post', battle: b.id };
+            }
+          }
+          continue;
+        }
+        if (!b.started) continue;
+        const p = b.pending;
+        if (p && p.type === 'respond') {
+          const r = botResponse(g, b, p); if (!r) continue;
+          const grp = groupOfRef(g, p.queue[p.idx]);
+          tryAct(g, grp, r.role, r.a, { type: 'respond', take: true }); return { gid: grp.id, type: 'respond', battle: b.id };
+        }
+        if (p && p.type === 'death') {
+          const grp = groupOfRef(g, p.unit); if (!isBot(grp, 'u') && !grp.units.u.dead) continue;
+          if (!isBot(grp, 'u') && !isBot(grp, p.unit.split(':')[1])) continue;
+          const us = grp.units.u; const canKey = !us.dead && us.keys > 0 && !(b.forced && us.keys <= 1);
+          tryAct(g, grp, 'u', { type: 'death', useKey: canKey }, { type: 'death', useKey: false }); return { gid: grp.id, type: 'death', battle: b.id };
+        }
+        if (p) continue;
+        const grp = curGroup(g, b);
+        if (!grp) continue;
+        b.botDone = b.botDone || {};
+        const doneKey = grp.id + '@' + b.round;
+        // 只有幻身是AI（玩家操作篡者）：回合一开始AI幻身先出牌，之后交给玩家
+        const attackerK = isBot(grp, 's') && !grp.units.s.dead ? 's' : (isBot(grp, 'u') && !grp.units.u.dead && grp.units.s.dead ? 'u' : null);
+        if (!attackerK || (b.botDone[doneKey] && !groupBot(grp))) continue;
+        const u = grp.units[attackerK];
+        const foes = b.groups.filter(id => id !== grp.id && G(g, id).alive).flatMap(id => ['s', 'u'].map(k => G(g, id).units[k]).filter(x => !x.dead));
+        const cards = u.hand.filter(id => g.cards[id].kind !== 'loc');
+        const lowFoe = foes.slice().sort((x, y) => (x.role === 'servant' ? 0 : 1) - (y.role === 'servant' ? 0 : 1) || x.hp - y.hp)[0];
+        const reserve = lowFoe && lowFoe.hp <= u.dmg * 2 ? 0 : 1;
+        if (b.actionsLeft > 0 && foes.length && cards.length > reserve && u.mp + u.extraMp >= 1 && g.round > grp.noCardsUntil) {
+          const card = pickR(g, cards);
+          const ok = tryAct(g, grp, attackerK, { type: 'attack', unit: attackerK, card, declared: pickR(g, ['r', 'g', 'b']), targets: [lowFoe.ref], bonus: 0 });
+          if (ok) return { gid: grp.id, type: 'attack', battle: b.id };
+        }
+        if (groupBot(grp)) { tryAct(g, grp, 's', { type: 'endTurn' }); return { gid: grp.id, type: 'endTurn', battle: b.id }; }
+        b.botDone[doneKey] = true;
+        continue;
+      }
+    }
+    return null;
+  }
+  /** 单人模式：这次AI的动作是否和玩家所在的战斗有关（决定动画节奏） */
+  function botTouches(g, res, gid) {
+    if (!res) return false;
+    if (res.gid === gid) return true;
+    if (res.battle) { const b = g.battles.find(x => x.id === res.battle); return !!(b && b.groups.includes(gid)); }
+    return false;
+  }
+
   // ---------- 入口 ----------
   function snapshot(g) { const s = clone(Object.assign({}, g, { history: [] })); g.history.push(s); if (g.history.length > 30) g.history.shift(); }
 
@@ -2437,7 +2574,7 @@ body[data-tab=game] main{max-width:1800px}
     return { groups, pool };
   }
 
-  const api = { newGame, groupsFromDraft, addGroup, act, viewFor, canRespond, parseColor, colorLabel, adjMoves, chainMoves, scoutTargets, openChain, canFlee, mapOf, layerOf, COLOR_NAME, PHASE_NAME, DMG_TYPES, BEATEN_BY, handSize, MAPS };
+  const api = { newGame, groupsFromDraft, botAct, botTouches, addGroup, act, viewFor, canRespond, parseColor, colorLabel, adjMoves, chainMoves, scoutTargets, openChain, canFlee, mapOf, layerOf, COLOR_NAME, PHASE_NAME, DMG_TYPES, BEATEN_BY, handSize, MAPS };
   if (isNode) module.exports = api; else root.SGGame = api;
 })(typeof self !== 'undefined' ? self : this);
 </script>
@@ -3844,8 +3981,12 @@ body[data-tab=game] main{max-width:1800px}
     if (!v) return renderNoGame();
     const isGMView = !!v.gm;
     const all = (full() || v).groups;
-    const switcher = amGM() ? `<div class="gsw"><span>视角</span><button class="tab2 ${GS.as === 'gm' ? 'on' : ''}" data-a="gas" data-k="gm">GM</button>${all.map(g => `<span class="gpair ${g.alive ? '' : 'deadu'}"><b>${esc(g.name)}</b><button class="tab2 ${GS.as === g.id + ':s' ? 'on' : ''}" data-a="gas" data-k="${g.id}:s">幻身</button><button class="tab2 ${GS.as === g.id + ':u' ? 'on' : ''}" data-a="gas" data-k="${g.id}:u">篡者</button></span>`).join('')}
+    const solo = !isOnlineGame() && GS.local && GS.local.solo;
+    if (solo && GS.as === 'gm') GS.as = 'g0:' + solo.roles[0];
+    const switcher = solo ? `<div class="gsw"><span class="muted">单人对战　你是 <b style="color:var(--text)">${esc(all[0].name)}</b></span>${solo.roles.length > 1 ? solo.roles.map(r => `<button class="tab2 ${GS.as === 'g0:' + r ? 'on' : ''}" data-a="gas" data-k="g0:${r}">${r === 's' ? '幻身' : '篡者'}</button>`).join('') : `<span class="muted">· ${solo.roles[0] === 's' ? '幻身（篡者由AI操作）' : '篡者（幻身由AI操作）'}</span>`}<span class="sp"></span><span class="muted small">其他 ${all.length - 1} 组由AI操作</span><button class="btn sm danger" data-a="gquit">结束本局</button></div>`
+      : amGM() ? `<div class="gsw"><span>视角</span><button class="tab2 ${GS.as === 'gm' ? 'on' : ''}" data-a="gas" data-k="gm">GM</button>${all.map(g => `<span class="gpair ${g.alive ? '' : 'deadu'}"><b>${esc(g.name)}</b><button class="tab2 ${GS.as === g.id + ':s' ? 'on' : ''}" data-a="gas" data-k="${g.id}:s">幻身</button><button class="tab2 ${GS.as === g.id + ':u' ? 'on' : ''}" data-a="gas" data-k="${g.id}:u">篡者</button></span>`).join('')}
       <span class="sp"></span>${!isOnlineGame() ? '<button class="btn sm danger" data-a="gquit">结束本地对局</button>' : '<button class="btn sm" data-a="gleave">离开对局</button>'}</div>` : `<div class="gsw"><span class="muted">${esc((v.groups.find(g => g.id === v.me) || {}).name || '')} · ${v.role === 'u' ? '篡者' : '幻身'}视角</span><span class="sp"></span><button class="btn sm" data-a="gleave">离开对局</button></div>`;
+    scheduleBots();
     if (v.phase === 'lobby') return switcher + lobbyHTML(v, isGMView);
     return switcher + (isGMView ? gmHTML(v) : playerHTML(v));
   }
@@ -3874,8 +4015,17 @@ body[data-tab=game] main{max-width:1800px}
     }
     return `<div class="row"><h2>对局</h2></div>
       <div class="sub">完整的一局：回合与阶段、行动点同时提交、地图移动与侦查、据点、遭遇与宣战、战斗。规则硬性部分由系统结算；技能效果由玩家点「使用」扣消耗、进CD，GM手动结算。</div>
-      <h3>本地测试对局</h3>
-      <div class="sub" style="margin-top:0">用你在「轮抓」页单机抓完、建好卡的结果开一局。一个人同时扮演GM和所有组，在顶部切换视角，适合熟悉流程、测规则。</div>
+      <h3>单人对战 AI</h3>
+      <div class="sub" style="margin-top:0">选一组当你的角色，其他组全部由AI操作。你可以只操作幻身（篡者交给AI）、只操作篡者，或者两个都自己来。篡者卡用「篡者建卡」页填好的那张。</div>
+      ${draftOk ? `<div class="row">
+        <label class="f">你的组<select id="sgroup">${d.seats.map((x, i) => x.kept ? `<option value="${i}">${esc((x.build && x.build.cls) || ('第' + (i + 1) + '组'))}${x.build && x.build.trueName ? '　' + esc(x.build.trueName) : ''}${i === 0 ? '（你抓的）' : ''}</option>` : '').join('')}</select></label>
+        <label class="f">你操作<select id="srole"><option value="su">幻身和篡者</option><option value="s">只操作幻身</option><option value="u">只操作篡者</option></select></label>
+        <label class="f">对手组数<select id="scount">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n + 1}" ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="f">地图<select id="smap">${maps.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
+        <button class="btn pri" data-a="gcreateSolo" style="align-self:flex-end">开始单人对战</button></div>` : '<div class="notice">先去「轮抓」页单机抓一轮，并在「幻身建卡」页完成建卡。</div>'}
+      <hr class="sep">
+      <h3>本地测试（一个人扮演所有组）</h3>
+      <div class="sub" style="margin-top:0">一个人同时扮演GM和所有组，在顶部切换视角，适合测规则。</div>
       ${draftOk ? `<div class="row"><label class="f">地图<select id="gmap">${maps.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
         <label class="f">参与组数<select id="gcount">${[2, 3, 4, 5, 6, 7].map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <button class="btn pri" data-a="gcreateLocal" style="align-self:flex-end">开一局本地测试</button></div>` : '<div class="notice">先去「轮抓」页单机抓一轮，并在「幻身建卡」页完成建卡。</div>'}
@@ -3978,7 +4128,9 @@ body[data-tab=game] main{max-width:1800px}
           <div class="small muted">逃离：公开弃置所有地点牌，到其中一张对应的地点或自己的据点；到下回合结束前不能使用、消耗任何牌。</div></div>`;
       }
       case 'preparation': return me.engaged ? `<div class="prompt hot"><b>备战阶段</b>　可以用备战能力（右边能力列表）。${me.ready ? '<span class="ok">已准备，等对手</span>' : '<button class="btn pri sm" data-a="gready">准备完毕</button>'}</div>` : '';
-      case 'battle': { const b = (v.battles || []).find(x => x.post && x.post[me.id] && (x.post[me.id].retreat === null || x.post[me.id].replaced === null)); return b ? postHTML(v, me, b) : ''; }
+      case 'battle': { const b = (v.battles || []).find(x => x.post && x.post[me.id] && (x.post[me.id].retreat === null || x.post[me.id].replaced === null)); return b ? postHTML(v, me, b) : (me.engaged ? '' : '<div class="prompt">其他组在战斗，等他们打完…</div>'); }
+      case 'end': return GS.local && GS.local.solo ? '<div class="prompt">本回合结束，马上进入下一回合…</div>' : '';
+      case 'over': { const alive = v.groups.filter(g => g.alive); return `<div class="prompt hot"><b>游戏结束</b>　${alive.length === 1 ? esc(alive[0].name) + ' 获得阿克夏之钥' : ''}</div>`; }
     }
     return '';
   }
@@ -4296,7 +4448,7 @@ body[data-tab=game] main{max-width:1800px}
   }
 
   function logHTML(v) {
-    const list = (v.log || []).slice().reverse().slice(0, GS.showAllLog ? 400 : 60);
+    const list = (v.log || []).slice().reverse().slice(0, GS.showAllLog ? 400 : 30);
     return `<div class="row" style="margin-bottom:6px"><h3 style="margin:0">记录</h3><span class="sp"></span><button class="btn sm ghost" data-a="glogmore">${GS.showAllLog ? '收起' : '更多'}</button></div>
       <div class="glog">${list.map(l => `<div class="${l.vis === 'all' ? '' : l.vis === 'gm' ? 'lgm' : 'lpriv'}"><span class="no">${l.r}${l.s ? '.' + l.s : ''}</span>${esc(l.text)}</div>`).join('')}</div>`;
   }
@@ -4369,6 +4521,24 @@ body[data-tab=game] main{max-width:1800px}
     gas(t) { GS.as = t.dataset.k; LS.set('gameAs', GS.as); GS.sel = []; GS.f = {}; rerender(); },
     gquit: async () => { if (await ask('结束并删除本地测试对局？', { danger: true, yes: '结束' })) { GS.local = null; LS.del('game'); rerender(); } },
     gleave() { GS.online = null; LS.del('gameOnline'); if (GS.es) GS.es.close(); GS.view = null; GS.as = 'gm'; rerender(); },
+    gcreateSolo() {
+      const d = S.draft;
+      try {
+        const q = sel => document.querySelector(sel).value;
+        const me = +q('#sgroup'); const mode = q('#srole'); const n = +q('#scount');
+        const { groups, pool } = Gm.groupsFromDraft(d, null, Math.floor(Math.random() * 1e6));
+        const mine = d.seats.map((x, i) => i).filter(i => d.seats[i].kept).indexOf(me);
+        const order = [groups[mine]].concat(groups.filter((_, i) => i !== mine));
+        const used = order.slice(0, n);
+        const u = S.usurper || {};
+        if (u.name || u.title || Object.values(u.abil || {}).some(Boolean)) used[0].usurper = usurperFromTab();
+        const g = Gm.newGame({ name: '单人对战', mapId: q('#smap'), groups: used, pool: pool.concat(order.slice(n).flatMap(x => x.servant.abilities.filter(a => a.type !== 'class'))) });
+        g.groups.forEach((x, i) => { x.bot = i === 0 ? { s: !mode.includes('s'), u: !mode.includes('u') } : { s: true, u: true }; });
+        g.solo = { group: 'g0', roles: mode.split('') };
+        Gm.act(g, { gm: true }, { type: 'start' });
+        GS.local = g; GS.as = 'g0:' + mode[0]; LS.set('gameAs', GS.as); saveLocal(); rerender();
+      } catch (e) { toast(e.message, 1); }
+    },
     gcreateLocal() {
       const d = S.draft;
       try {
@@ -4502,6 +4672,19 @@ body[data-tab=game] main{max-width:1800px}
     gakasha(el) { send({ type: 'akasha', loc: el.value }, true); },
   };
 
+  // 单人对战：AI一步一步行动，和玩家同场的动作放慢，让动画播完
+  let botTimer = null;
+  function scheduleBots(delay) {
+    if (botTimer || isOnlineGame() || !GS.local || !GS.local.solo) return;
+    botTimer = setTimeout(() => {
+      botTimer = null;
+      const g = GS.local; if (!g || !g.solo || S.tab !== 'game') return;
+      let r = null;
+      try { r = Gm.botAct(g); } catch (e) { console.error(e); }
+      if (r) { saveLocal(); const near = Gm.botTouches(g, r, g.solo.group); rerender(); scheduleBots(near ? (r.type === 'attack' ? 1300 : 900) : 30); return; }
+      if (g.phase === 'end') { try { Gm.act(g, { gm: true }, { type: 'advance' }); saveLocal(); rerender(); } catch (e) { /* */ } }
+    }, delay != null ? delay : 350);
+  }
   // 给动画层的上下文
   function fxInfo() {
     const v = viewAs(); if (!v) return null;
