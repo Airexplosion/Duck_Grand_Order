@@ -4178,8 +4178,13 @@ body[data-tab=game] main{max-width:1800px}
           const j = await api('/api/solo/draft', { cards, config: st.config, seats: st.seats.slice(0, st.config.seats).map(s => ({ name: s.name, style: s.style || 'balanced' })) });
           S.online = { room: j.id, token: j.token, seat: j.seat, solo: true }; LS.set('online', S.online);
           S.view = null; S.sel = null; connect(); render(); window.scrollTo(0, 0);
-        } catch (e) { toast(e.message, 1); }
-        return;
+          return;
+        } catch (e) {
+          // 服务器拒绝（有状态码）就提示；完全连不上就退回本机轮抓，单人模式不依赖服务器
+          if (e.status) { toast(e.message, 1); return; }
+          S.server = false; renderTop();
+          toast('服务器连不上，改为在本机轮抓');
+        }
       }
       const seats = st.seats.slice(0, st.config.seats).map((s, i) => ({ name: s.name, bot: i !== 0 }));
       try {
