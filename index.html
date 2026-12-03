@@ -4654,7 +4654,28 @@ body[data-tab=game] main{max-width:1800px}
     if (fallbackEl) return center(rectOf(fallbackEl));
     return { x: window.innerWidth / 2, y: edge === 'top' ? -80 : window.innerHeight + 80 };
   }
-  function tablePoint() { const t = q('[data-fxtable]'); return t ? center(rectOf(t)) : { x: window.innerWidth / 2, y: window.innerHeight / 2 }; }
+  function tablePoint() { const t = q('[data-fxtable]'); return avoidPop(t ? center(rectOf(t)) : { x: window.innerWidth / 2, y: window.innerHeight / 2 }); }
+  // 遇袭/交战弹窗开着时，桌面上的牌放到弹窗旁边，不挡住弹窗
+  function avoidPop(p, half) {
+    const w = q('.warpop'); if (!w) return p;
+    const r = w.getBoundingClientRect(); const hw = (half || 60) + 18;
+    if (p.x < r.left - hw || p.x > r.right + hw || p.y < r.top - 90 || p.y > r.bottom + 90) return p;
+    const y = Math.max(100, Math.min(window.innerHeight - 100, r.top + r.height * 0.42));
+    if (r.left - hw >= hw) return { x: r.left - hw, y };
+    if (r.right + hw <= window.innerWidth - hw) return { x: r.right + hw, y };
+    return { x: p.x, y: Math.max(90, r.top - 95) };
+  }
+  // 已经落在桌面上的牌：弹窗后出现时挪开
+  function dodgePop() {
+    const els = [ST.onTable].concat(ST.respEls || []).filter(e => e && e.isConnected);
+    if (!els.length || !q('.warpop')) return;
+    els.forEach((el, i) => {
+      const c = center(rectOf(el)); const to = avoidPop(c);
+      if (to.x === c.x && to.y === c.y) return;
+      const tf = getComputedStyle(el).transform; const cur = tf === 'none' ? '' : tf;
+      el.animate([{ transform: cur || 'none' }, { transform: `translate(${to.x - c.x + i * 14}px,${to.y - c.y + i * 10}px) ${cur}` }], { duration: 300, easing: 'ease-out', fill: 'forwards' });
+    });
+  }
 
   async function play(ev, ctx) {
     const me = ctx.me; const names = ctx.names;
@@ -4672,7 +4693,7 @@ body[data-tab=game] main{max-width:1800px}
       }
       case 'respond': {
         const from = mine(ev.unit) ? srcPoint('card:' + (ev.cards[0] && ev.cards[0].id), unitEl(ev.unit), 'bottom') : (unitEl(ev.unit) ? center(rectOf(unitEl(ev.unit))) : { x: window.innerWidth / 2, y: -80 });
-        const to = tablePoint(); to.x += 70; to.y += 18;
+        const t0 = tablePoint(); const to = avoidPop({ x: t0.x + 70, y: t0.y + 18 });
         const els = [];
         for (const c of ev.cards) { els.push(await fly(c, from, to, { big: true, rot: 8, dur: 480 })); to.x += 26; }
         ST.respEls = els;
@@ -4725,6 +4746,7 @@ body[data-tab=game] main{max-width:1800px}
   /** 渲染后调用：先做FLIP，再排队播放新事件 */
   function after(view, ctx) {
     flip();
+    dodgePop();
     if (!view || !view.fx) return;
     const key = ctx.key;
     if (ST.lastKey !== key) { ST.gen = (ST.gen || 0) + 1; ST.lastKey = key; if (ST.layer) ST.layer.innerHTML = ''; ST.onTable = null; ST.respEls = null; }
@@ -4740,7 +4762,7 @@ body[data-tab=game] main{max-width:1800px}
   }
   function reset(key) { delete ST.seen[key]; }
 
-  window.SGFx = { before, after, reset, banner, pop };
+  window.SGFx = { before, after, reset, banner, pop, avoidPop };
 })();
 </script>
 <script>/* 时缝之战 · 对局界面（玩家视角 / GM视角 / 本地测试） */
