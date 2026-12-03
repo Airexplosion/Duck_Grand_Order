@@ -1614,10 +1614,15 @@ body[data-tab=game] main{max-width:1800px}
       const a = { k: 'attack', color: COLORS[m[3]], times: m[1] === 'X次' ? 'X' : (m[1] ? num(m[1].replace('次', '')) || 1 : 1) };
       if (m[2]) a.diff = +m[2];
       const d = s.match(/响应难度(?:为|依次为)?(\d)/); if (d && !a.diff) a.diff = +d[1];
+      // 响应难度随局面变化：“为你本回合已使用的技能/宝具数量（至多为3）”
+      const dd = s.match(/响应难度为你本回合已使用的技能[\/／与和]?宝具(?:的)?数量(?:[（(]至多为?(\d)[)）])?/);
+      if (dd) { a.diffDyn = 'used'; if (dd[1]) a.diffMax = +dd[1]; }
       const mu = s.match(/\[伤害基准\*(\d+)\]/); if (mu) a.mul = +mu[1];
       const ty = s.match(/(贯穿|真实|钝性|固定)伤害/); if (ty) a.type = DT[ty[1]];
       const b = s.match(/具有(\d+)点增伤/); if (b) a.bonus = +b[1];
       if (/所有(?:其他组)?(?:角色|从者)/.test(s)) a.aoe = true;
+      // 打哪里：当前地点 / 指定地点（战斗外按地点结算目标）
+      if (/当前地点/.test(s)) a.where = 'here'; else if (/(?:指定|任意|一个|任一)(?:相邻)?地点/.test(s)) a.where = 'pick';
       if (/包括自己/.test(s)) a.self = true;
       fx.push(a);
       // 攻击句里其他分句：描述攻击本身的吃掉，其余照常认
@@ -1755,6 +1760,18 @@ body[data-tab=game] main{max-width:1800px}
         s.parts.push({ raw: mm ? mm[2] : ln, fx: r.fx, gm: r.gm, trig: '', when: '', manual: true });
       }
     }
+    // 5) 注释里的改色条件：“若你同时持有[A]与[B]，此次攻击视为[红蓝双色]” → 挂到攻击上，由引擎按持有的能力判断
+    const DUAL = { '红蓝': 'rb', '蓝红': 'rb', '红绿': 'rg', '绿红': 'rg', '绿蓝': 'gb', '蓝绿': 'gb' };
+    R.notes = R.notes.filter(t => {
+      const m = t.match(/同时持有((?:\[[^\]]+\][与和、]?)+)[^。]*?视为\[?(红蓝|蓝红|红绿|绿红|绿蓝|蓝绿)双色/);
+      const atk = m && R.segs.flatMap(s => s.parts.flatMap(p => p.fx)).find(e => e.k === 'attack');
+      if (!atk) return true;
+      atk.alt = { need: (m[1].match(/\[([^\]]+)\]/g) || []).map(x => x.slice(1, -1)), color: DUAL[m[2]] };
+      return false;
+    });
+    // 括号里的“（至多为3）”在分句时被去掉了，回到原文找上限
+    const dmax = String(body).match(/已使用的技能[\/／与和]?宝具(?:的)?数量[（(]至多为?(\d)/);
+    if (dmax) R.segs.forEach(s => s.parts.forEach(p => p.fx.forEach(e => { if (e.k === 'attack' && e.diffDyn && !e.diffMax) e.diffMax = +dmax[1]; })));
     // 统计
     let ok = 0, left = 0;
     for (const s of R.segs) {
@@ -1782,7 +1799,7 @@ body[data-tab=game] main{max-width:1800px}
       case 'search': return '从牌堆检索一张特殊牌（没有则摸一张）';
       case 'reshuffle': return '重洗牌堆';
       case 'stat': return `${({ apMax: '行动点', dmg: '伤害基准', actions: '动作', handLimit: '手牌上限', mpMax: 'MP上限', hpMax: 'HP上限', dr: '减伤', bonus: '增伤' })[e.stat]}+${e.n}${e.heal ? `并回复${e.heal}HP` : ''}（常驻）`;
-      case 'attack': return `${e.aoe ? '对所有其他组角色' : ''}${e.times !== 1 ? (e.times === 'X' ? 'X次' : e.times + '次') : ''}${CN[e.color] || ''}攻击${e.diff ? '，响应难度' + e.diff : ''}${e.mul ? `，伤害基准×${e.mul}` : ''}${e.type ? '，' + DTN[e.type] + '伤害' : ''}${e.bonus ? `，${e.bonus}点增伤` : ''}`;
+      case 'attack': return `${e.aoe ? '对所有其他组角色' : ''}${e.times !== 1 ? (e.times === 'X' ? 'X次' : e.times + '次') : ''}${CN[e.color] || ''}攻击${e.alt ? `（同时持有${e.alt.need.map(x => '[' + x + ']').join('与')}时视为${CN[e.alt.color]}双色）` : ''}${e.diff ? '，响应难度' + e.diff : ''}${e.diffDyn === 'used' ? `，响应难度=本回合已使用的技能/宝具数${e.diffMax ? '（至多' + e.diffMax + '）' : ''}` : ''}${e.mul ? `，伤害基准×${e.mul}` : ''}${e.type ? '，' + DTN[e.type] + '伤害' : ''}${e.bonus ? `，${e.bonus}点增伤` : ''}`;
       default: return e.k;
     }
   }
@@ -2225,6 +2242,7 @@ body[data-tab=game] main{max-width:1800px}
         if (u.role === 'usurper') u.styleUsed = false;
         u.ac = 0; // [临时]AC 回合结束清零（如有持续AC由GM修改）
         if (u.tmpExtraMp) { u.extraMp = Math.max(0, u.extraMp - u.tmpExtraMp); u.tmpExtraMp = 0; }
+        u.usedRound = 0; // 本回合已使用的技能/宝具数量
         expireStatuses(g, u);
         // [临时] 的衍生牌回合结束时消失
         for (const z of ['hand', 'deck', 'discard']) u[z] = u[z].filter(id => !(g.cards[id] && g.cards[id].temp));
@@ -2328,7 +2346,13 @@ body[data-tab=game] main{max-width:1800px}
     // 2) 能力（扣费、CD，效果由GM结算）
     for (const grp of list.filter(x => x.submitted.kind === 'ability')) {
       const a = grp.submitted; const u = grp.units[a.unit || 's'];
-      try { useAbilityCore(g, grp, u, a.abilityId, Object.assign({}, a, { mp: a.mp || 0, cards: (a.cards || []).filter(c => grp.units.s.hand.includes(c) || grp.units.u.hand.includes(c)), hp: a.hp || 0 })); }
+      try {
+        const ab = useAbilityCore(g, grp, u, a.abilityId, Object.assign({}, a, { mp: a.mp || 0, cards: (a.cards || []).filter(c => grp.units.s.hand.includes(c) || grp.units.u.hand.includes(c)), hp: a.hp || 0 }));
+        // 行动阶段用能力发动的攻击（炮击、射击）：战斗外攻击，等目标响应
+        const seg = ab.fx && ab.fx.segs[+a.seg || 0];
+        const atkE = a.attack && seg && seg.parts.flatMap(p => p.fx).find(e => e.k === 'attack');
+        if (atkE) { try { abilityAttack(g, grp, u, ab, atkE, a); } catch (e) { log(g, `【攻击未能发动】${e.message}`, [grp.id]); } }
+      }
       catch (e) { log(g, `【能力未能使用】${e.message}`, [grp.id]); }
     }
     // 3) 建立据点
@@ -2555,15 +2579,51 @@ body[data-tab=game] main{max-width:1800px}
     if (allDone) { g.phase = 'end'; log(g, '战斗阶段结束，进入结束阶段'); }
   }
 
-  function attack(g, grp, a) {
+  // 战斗外的攻击（射击、炮击、备战环节的范围宝具……）：不占战斗回合，挂在 g.strikes 上，等目标各自响应
+  function fieldStrikes(g) { return g.strikes || (g.strikes = []); }
+  // 找到现在等 grp 处理的那次攻击（战斗内的 b，或战斗外的 strike）
+  function holderFor(g, grp, type) {
     const b = g.battles.find(x => x.id === grp.battle && !x.over);
-    if (!b || g.phase !== 'battle') throw new Error('现在不在战斗中');
-    if (b.pending) throw new Error('上一次攻击还没结算完');
-    if (curGroup(g, b).id !== grp.id) throw new Error('还没轮到你们');
+    const list = (b ? [b] : []).concat(g.strikes || []);
+    return list.find(h => { const p = h.pending; if (!p || p.type !== type) return false; const ref = type === 'respond' ? p.queue[p.idx] : p.unit; return groupOfRef(g, ref).id === grp.id; }) || null;
+  }
+  // 能力自带的攻击（战斗内外通用）
+  function abilityAttack(g, grp, u, ab, atkE, a) {
+    const at = a.attack || {};
+    // 响应难度：玩家可以改（GM判定）；“本回合已使用的技能/宝具数量”这类随局面变化的由引擎算
+    let diff = atkE.diff || 1;
+    if (atkE.diffDyn === 'used') diff = Math.max(1, Math.min(atkE.diffMax || 99, u.usedRound || 0));
+    if (at.diff != null && at.diff !== '') diff = Math.max(1, +at.diff || 1);
+    // 同时持有某些能力时改色（如同时持有红宝石与蓝宝石视为红蓝双色）
+    let color = atkE.color === 'rainbow' ? (at.declared || 'r') : atkE.color;
+    const norm = s => String(s).replace(/[\s☆★·・]/g, '');
+    if (atkE.alt && atkE.alt.need.every(n => u.abilities.some(x => norm(x.name).includes(norm(n))))) color = atkE.alt.color;
+    const inBattle = g.phase === 'battle' && g.battles.some(x => x.id === grp.battle && !x.over);
+    attack(g, grp, { unit: u.ref.split(':')[1], source: 'ability', abilityId: ab.id, color, targets: at.targets, loc: inBattle ? undefined : at.loc, difficulty: diff, amount: u.dmg * (atkE.mul || 1), bonus: atkE.bonus || 0, dmgType: atkE.type || 'normal', mpCost: 0, note: atkE.aoe ? '范围攻击' : '' });
+  }
+  // 被战斗外攻击打到、还没响应的组，不能先结束本阶段
+  function strikeBlock(g, grp) {
+    const s = (g.strikes || []).find(x => x.pending && (x.pending.type === 'respond' ? groupOfRef(g, x.pending.queue[x.pending.idx]).id === grp.id : groupOfRef(g, x.pending.unit).id === grp.id) || (x.srcGroup === grp.id && x.pending));
+    if (s) throw new Error(s.srcGroup === grp.id ? '你们发起的攻击还在等对方响应' : '先处理打到你们的攻击');
+  }
+  function attack(g, grp, a) {
+    const b0 = g.battles.find(x => x.id === grp.battle && !x.over);
+    const inBattle = !!(b0 && g.phase === 'battle');
+    let b;
+    if (inBattle) {
+      b = b0;
+      if (b.pending) throw new Error('上一次攻击还没结算完');
+      if (curGroup(g, b).id !== grp.id) throw new Error('还没轮到你们');
+    } else {
+      if (['lobby', 'over'].includes(g.phase)) throw new Error('现在不能攻击');
+      if (grp.engaged && g.phase === 'battle') throw new Error('你们在战斗中，战斗里的攻击要轮到你们才能进行');
+      if (fieldStrikes(g).some(s => s.srcGroup === grp.id)) throw new Error('你们上一次攻击还没结算完');
+      b = { id: 'S' + (g.strikeSeq = (g.strikeSeq || 0) + 1), field: true, srcGroup: grp.id, groups: [grp.id], pending: null, damaged: false };
+    }
     const u = grp.units[a.unit || 's'];
     if (!u || u.dead) throw new Error('这个角色不能行动');
-    const cost = 1 + (+a.extraActions || 0);
-    if (b.actionsLeft < cost) throw new Error('动作不够');
+    const cost = inBattle ? 1 + (+a.extraActions || 0) : 0;
+    if (inBattle && b.actionsLeft < cost) throw new Error('动作不够');
     let color, fromRainbow = false, cardId = null, src;
     if (a.source === 'style') {
       if (u.role !== 'usurper') throw new Error('只有篡者有战术风格');
@@ -2583,13 +2643,21 @@ body[data-tab=game] main{max-width:1800px}
       if (color === 'rainbow') { if (!['r', 'g', 'b'].includes(a.declared)) throw new Error('万色牌要宣言一种颜色'); color = a.declared; fromRainbow = true; }
       src = c.name;
     }
-    const targets = (a.targets || [a.target]).filter(Boolean);
+    let targets = (a.targets || [a.target]).filter(Boolean);
+    // 战斗外可以指定地点：该地点所有其他组的角色都是目标（炮火阵列、饱和炮击这类）
+    if (!inBattle && a.loc) {
+      if (!mapOf(g).nodes.some(n => n.id === a.loc)) throw new Error('没有这个地点');
+      targets = aliveGroups(g).filter(o => o.id !== grp.id && o.loc === a.loc).flatMap(o => ['s', 'u'].filter(k => !o.units[k].dead).map(k => o.units[k].ref));
+      if (!targets.length) throw new Error(`${a.loc} 没有其他组的角色`);
+    }
     if (!targets.length) throw new Error('要选择目标');
     for (const t of targets) {
       const tu = U(g, t); const tg = groupOfRef(g, t);
-      if (!tu || tu.dead || !b.groups.includes(tg.id)) throw new Error('目标不在这场战斗里');
+      if (!tu || tu.dead || !tg || !tg.alive) throw new Error('目标不存在或已退场');
+      if (inBattle && !b.groups.includes(tg.id)) throw new Error('目标不在这场战斗里');
       if (tg.id === grp.id) throw new Error('不能攻击自己组');
     }
+    if (!inBattle) b.groups = [...new Set([grp.id].concat(targets.map(t => groupOfRef(g, t).id)))];
     // 特殊牌（技能牌/衍生牌）牌面上的攻击效果
     const cfx = cardId ? g.cards[cardId].cfx : null;
     const atk = (cfx && cfx.atk) || {};
@@ -2598,7 +2666,8 @@ body[data-tab=game] main{max-width:1800px}
     if (atk.mul) auto.push(`伤害基准×${atk.mul}`); if (atk.type) auto.push(DMG_TYPES[atk.type].n); if (atk.mp) auto.push(`额外消耗${atk.mp}MP`);
     const mpCost = (a.source === 'style' ? 0 : (a.mpCost != null && a.mpCost !== '' ? +a.mpCost : (a.source === 'ability' ? 0 : 1))) + (atk.mp || 0);
     spendMp(u, mpCost);
-    b.actionsLeft -= cost;
+    if (inBattle) b.actionsLeft -= cost;
+    else fieldStrikes(g).push(b);
     const snapC = cardId ? cardSnap(g, cardId) : null;
     if (cardId) discardCard(u, cardId);
     if (a.source === 'style') u.styleUsed = true;
@@ -2615,17 +2684,17 @@ body[data-tab=game] main{max-width:1800px}
       if (cfx.gm && cfx.gm.length) log(g, `GM请结算：${grp.name} 的【${snapC.name}】${cfx.gm.join('；')}`, 'gm');
     }
     fx(g, { type: 'attack', from: u.ref, targets: b.pending.queue.slice(), card: snapC || { name: src, color, kind: a.source }, color, src }, b.groups);
-    log(g, `${unitLabel(g, u)} 用 ${src} 发起${colorLabel(color)}攻击 → ${b.pending.queue.map(t => unitLabel(g, U(g, t))).join('，')}${b.pending.difficulty > 1 ? `（响应难度${b.pending.difficulty}）` : ''}${b.pending.note ? '：' + b.pending.note : ''}`, b.groups);
+    log(g, `${unitLabel(g, u)} 用 ${src} 发起${inBattle ? '' : '（战斗外）'}${colorLabel(color)}攻击 → ${b.pending.queue.map(t => unitLabel(g, U(g, t))).join('，')}${b.pending.difficulty > 1 ? `（响应难度${b.pending.difficulty}）` : ''}${b.pending.note ? '：' + b.pending.note : ''}`, b.groups);
+    if (!inBattle) log(g, `${grp.name} 发起战斗外攻击（${src}），等待目标响应`, 'gm');
     if (b.pending.unrespondable) { while (b.pending && b.pending.type === 'respond') hitCurrent(g, b, '无法响应'); }
   }
   function orderTargets(g, refs) { return refs.slice().sort((x, y) => agiOf(groupOfRef(g, y)) - agiOf(groupOfRef(g, x))); }
 
   // 目标组做出响应
   function respond(g, grp, a) {
-    const b = g.battles.find(x => x.id === grp.battle && !x.over);
-    if (!b || !b.pending || b.pending.type !== 'respond') throw new Error('现在没有需要你响应的攻击');
-    const p = b.pending; const tref = p.queue[p.idx]; const tgrp = groupOfRef(g, tref);
-    if (tgrp.id !== grp.id) throw new Error('现在不是你们响应');
+    const b = holderFor(g, grp, 'respond');
+    if (!b) throw new Error('现在没有需要你们响应的攻击');
+    const p = b.pending; const tref = p.queue[p.idx];
     if (a.take) { hitCurrent(g, b, '不响应'); return; }
     if (a.style) {
       const us = grp.units.u;
@@ -2697,7 +2766,12 @@ body[data-tab=game] main{max-width:1800px}
   function advancePending(g, b) {
     const p = b.pending;
     p.idx++;
-    if (p.idx >= p.queue.length) { b.pending = null; checkBattleEndAfterKill(g, b); return; }
+    while (p.idx < p.queue.length && U(g, p.queue[p.idx]).dead) p.idx++; // 中途退场的目标跳过
+    if (p.idx >= p.queue.length) {
+      b.pending = null;
+      if (b.field) { g.strikes = (g.strikes || []).filter(s => s !== b); log(g, `战斗外攻击结算完毕：${p.results.map(r => `${unitLabel(g, U(g, r.t))}${r.hit ? `受到${r.dmg}` : '响应成功'}`).join('，')}`, b.groups); return; }
+      checkBattleEndAfterKill(g, b); return;
+    }
     if (p.unrespondable) hitCurrent(g, b, '无法响应');
   }
   function applyDamage(g, u, base, bonus, type) {
@@ -2710,9 +2784,9 @@ body[data-tab=game] main{max-width:1800px}
     return { hp: amt, absorbed, reduced, before };
   }
   function deathChoice(g, grp, a) {
-    const b = g.battles.find(x => x.id === grp.battle && !x.over);
+    const b = holderFor(g, grp, 'death');
     const p = b && b.pending;
-    if (!p || p.type !== 'death' || groupOfRef(g, p.unit).id !== grp.id) throw new Error('现在没有需要你处理的濒死');
+    if (!p) throw new Error('现在没有需要你处理的濒死');
     const tu = U(g, p.unit);
     const us = grp.units.u;
     if (a.useKey) {
@@ -2768,6 +2842,7 @@ body[data-tab=game] main{max-width:1800px}
     if (seg && seg.charge) { ab.charge = Math.max(0, (ab.charge || 0) - seg.charge.need); }
     const cd = seg && seg.cd ? seg.cd : ab.cd;
     if (cd) ab.cdLeft = cd;
+    u.usedRound = (u.usedRound || 0) + 1;
     const cost = [o.mp ? `${o.mp}MP` : '', o.extraMp ? `${o.extraMp}额外MP` : '', o.hp ? `${o.hp}HP` : '', (o.cards || []).length ? `${o.cards.length}张牌` : '', o.keys ? `${o.keys}秘钥` : '', seg && seg.charge ? `${seg.charge.need}充能` : ''].filter(Boolean).join('+');
     const vis = grp.battle ? (g.battles.find(x => x.id === grp.battle) || {}).groups : [grp.id];
     fx(g, { type: 'ability', unit: u.ref, name: ab.name }, vis || [grp.id]);
@@ -2867,6 +2942,20 @@ body[data-tab=game] main{max-width:1800px}
   function botAct(g) {
     if (!g.groups.some(x => x.bot)) return null;
     const ph = g.phase;
+    // 战斗外的攻击：AI目标先响应/处理濒死
+    for (const s of (g.strikes || [])) {
+      const p = s.pending; if (!p) continue;
+      if (p.type === 'respond') {
+        const r = botResponse(g, s, p); if (!r) continue;
+        const grp = groupOfRef(g, p.queue[p.idx]);
+        tryAct(g, grp, r.role, r.a, { type: 'respond', take: true }); return { gid: grp.id, type: 'respond', strike: s.id };
+      }
+      if (p.type === 'death') {
+        const grp = groupOfRef(g, p.unit); if (!isBot(grp, 'u') && !isBot(grp, p.unit.split(':')[1])) continue;
+        const us = grp.units.u;
+        tryAct(g, grp, 'u', { type: 'death', useKey: !us.dead && us.keys > 0 }, { type: 'death', useKey: false }); return { gid: grp.id, type: 'death', strike: s.id };
+      }
+    }
     for (const grp of aliveGroups(g)) {
       if (ph === 'prep') for (const k of ['s', 'u']) { const n = grp.pendingDiscard[k]; if (n && isBot(grp, k)) { const u = grp.units[k]; return tryAct(g, grp, k, { type: 'discardDown', unit: k, cards: u.hand.slice(-n) }) && { gid: grp.id, role: k, type: 'discard' }; } }
       if (!groupBot(grp)) continue;
@@ -2941,6 +3030,7 @@ body[data-tab=game] main{max-width:1800px}
     if (!res) return false;
     if (res.gid === gid) return true;
     if (res.battle) { const b = g.battles.find(x => x.id === res.battle); return !!(b && b.groups.includes(gid)); }
+    if (res.strike) { const s = (g.strikes || []).find(x => x.id === res.strike); return !s || s.groups.includes(gid); }
     return false;
   }
 
@@ -2978,6 +3068,7 @@ body[data-tab=game] main{max-width:1800px}
       }
       case 'submit': {
         if (g.phase !== 'action') throw new Error('现在不是行动阶段');
+        strikeBlock(g, grp);
         if (grp.engaged || grp.ap <= 0) throw new Error('你们这个行动点不能行动');
         const desc = validateAction(g, grp, a.action);
         grp.submitted = Object.assign({}, a.action, { desc });
@@ -2998,6 +3089,7 @@ body[data-tab=game] main{max-width:1800px}
       }
       case 'ready': {
         if (g.phase !== 'preparation') throw new Error('现在不是备战阶段');
+        strikeBlock(g, grp);
         grp.ready = true;
         if (aliveGroups(g).every(x => x.ready)) startBattles(g);
         return;
@@ -3025,18 +3117,22 @@ body[data-tab=game] main{max-width:1800px}
         const seg0 = ab0 && ab0.fx && ab0.fx.segs[+a.seg || 0];
         const atkE = a.attack && seg0 && seg0.parts.flatMap(p => p.fx).find(e => e.k === 'attack');
         if (atkE) {
-          if (!inBattle) throw new Error('能力攻击要在战斗中使用；不在战斗里请取消勾选“发动攻击”，由GM结算');
-          if (b.pending) throw new Error('上一次攻击还没结算完');
-          if (curGroup(g, b).id !== grp.id) throw new Error('还没轮到你们');
-          if (!(a.attack.targets || []).length) throw new Error('要选择攻击目标');
+          if (inBattle) {
+            if (b.pending) throw new Error('上一次攻击还没结算完');
+            if (curGroup(g, b).id !== grp.id) throw new Error('还没轮到你们');
+          } else {
+            if (['lobby', 'over'].includes(g.phase)) throw new Error('现在不能攻击');
+            if (fieldStrikes(g).some(s => s.srcGroup === grp.id)) throw new Error('你们上一次攻击还没结算完');
+            if (a.attack.loc && !aliveGroups(g).some(o => o.id !== grp.id && o.loc === a.attack.loc)) throw new Error(`${a.attack.loc} 没有其他组的角色`);
+          }
+          if (!(a.attack.targets || []).length && !(a.attack.loc && !inBattle)) throw new Error('要选择攻击目标');
           if (seg0.charge && (ab0.charge || 0) < seg0.charge.need) throw new Error(`充能不足（${ab0.charge || 0}/${seg0.charge.need}）`);
         } else if (seg0 && seg0.charge && (ab0.charge || 0) < seg0.charge.need) throw new Error(`充能不足（${ab0.charge || 0}/${seg0.charge.need}）`);
         useAbilityCore(g, grp, u, a.abilityId, a);
         if (inBattle && cost) b.actionsLeft -= cost;
         if (atkE) {
-          const mul = atkE.mul || 1;
-          b.actionsLeft += 1; // attack() 自己会扣 1 个动作；能力的动作消耗已在上面扣过
-          attack(g, grp, { unit: a.unit || 's', source: 'ability', abilityId: ab0.id, color: atkE.color === 'rainbow' ? (a.attack.declared || 'r') : atkE.color, targets: a.attack.targets, difficulty: atkE.diff || 1, amount: u.dmg * mul, bonus: atkE.bonus || 0, dmgType: atkE.type || 'normal', mpCost: 0, note: atkE.aoe ? '范围攻击' : '' });
+          if (inBattle) b.actionsLeft += 1; // attack() 自己会扣 1 个动作；能力的动作消耗已在上面扣过
+          abilityAttack(g, grp, u, ab0, atkE, a);
         }
         return;
       }
@@ -3134,7 +3230,17 @@ body[data-tab=game] main{max-width:1800px}
         return;
       }
       case 'setMap': { if (g.phase !== 'lobby') throw new Error('开局后不能换地图'); g.mapId = a.mapId; return; }
+      case 'strikeHit': { // GM：目标迟迟不响应，判定命中当前目标
+        const s = (g.strikes || []).find(x => x.id === a.strike);
+        if (!s || !s.pending || s.pending.type !== 'respond') throw new Error('这次攻击不在等响应');
+        hitCurrent(g, s, '未响应（GM判定命中）'); return;
+      }
+      case 'strikeCancel': {
+        const s = (g.strikes || []).find(x => x.id === a.strike); if (!s) throw new Error('没有这次攻击');
+        g.strikes = g.strikes.filter(x => x !== s); log(g, 'GM取消了一次战斗外攻击', s.groups); return;
+      }
       case 'advance': {
+        if ((g.strikes || []).some(s => s.pending)) throw new Error('还有战斗外攻击没结算完（等目标响应，或用「强制命中」）');
         if (g.phase === 'prep') { aliveGroups(g).forEach(x => x.pendingDiscard = {}); maybeLeavePrep(g); return; }
         if (g.phase === 'action') { resolveStep(g); return; }
         if (g.phase === 'encounter') { aliveGroups(g).forEach(x => { if (x.encounter) x.encounter.decided = true; }); resolveEncounters(g); return; }
@@ -3225,6 +3331,7 @@ body[data-tab=game] main{max-width:1800px}
     const vis = new Set();
     for (const k of ['s', 'u']) { const u = me.units[k]; [...u.deck, ...u.hand, ...u.discard].forEach(id => vis.add(id)); }
     v.battles = g.battles.filter(b => b.groups.includes(gid)).map(b => clone(b));
+    v.strikes = (g.strikes || []).filter(s => s.groups.includes(gid)).map(s => clone(s)); // 战斗外的攻击（自己发起的或打到自己的）
     v.battles.forEach(b => { if (b.pending && b.pending.type === 'respond') { /* 公开信息 */ } });
     v.cards = {}; vis.forEach(id => v.cards[id] = g.cards[id]);
     v.decls = g.decls.filter(x => x.to === gid || x.from.includes(gid));
@@ -4808,6 +4915,23 @@ body[data-tab=game] main{max-width:1800px}
     mooncell: 'MoonCancer', 'player/faker': 'Pretender', brokenrole: 'BrokenArcher', nonclass: 'Unknown', chaos: 'All', gatekeeper: 'Ruler', gunner: 'Extra-I', launcher: 'Extra-II',
     lostman: 'Extra', monster: 'Extra', dragonexile: 'Extra', polyhedron: 'Extra', missflower: 'Extra', strayer: 'Extra', another: 'Extra', eclipse: 'Extra', ruler: 'Ruler', mooncancer: 'MoonCancer', pretender: 'Pretender' };
   const CLASS_ICON = {}; for (const k in ICON_FILE) CLASS_ICON[k] = `assets/class/Class-${ICON_FILE[k]}-Gold.webp`;
+  // Original icons for project-specific classes.
+  CLASS_ICON['gunner'] = 'assets/class/Class-Gunner-Gold.png';
+  CLASS_ICON['launcher'] = 'assets/class/Class-Launcher-Gold.png';
+  CLASS_ICON['mooncell'] = 'assets/class/Class-Mooncell-Gold.png';
+  CLASS_ICON['player/faker'] = 'assets/class/Class-PlayerFaker-Gold.png';
+  CLASS_ICON['gatekeeper'] = 'assets/class/Class-GateKeeper-Gold.png';
+  CLASS_ICON['lostman'] = 'assets/class/Class-Lostman-Gold.png';
+  CLASS_ICON['monster'] = 'assets/class/Class-Monster-Gold.png';
+  CLASS_ICON['dragonexile'] = 'assets/class/Class-DragonExile-Gold.png';
+  CLASS_ICON['polyhedron'] = 'assets/class/Class-Polyhedron-Gold.png';
+  CLASS_ICON['missflower'] = 'assets/class/Class-Missflower-Gold.png';
+  CLASS_ICON['strayer'] = 'assets/class/Class-Strayer-Gold.png';
+  CLASS_ICON['brokenrole'] = 'assets/class/Class-BrokenRole-Gold.png';
+  CLASS_ICON['another'] = 'assets/class/Class-Another-Gold.png';
+  CLASS_ICON['chaos'] = 'assets/class/Class-Chaos-Gold.png';
+  CLASS_ICON['eclipse'] = 'assets/class/Class-Eclipse-Gold.png';
+  CLASS_ICON['nonclass'] = 'assets/class/Class-Nonclass-Gold.png';
   const clsKey = cls => String(cls || '').replace(/\s+/g, '').toLowerCase();
   function classIcon(cls, extra) {
     const src = CLASS_ICON[clsKey(cls)];
@@ -4904,7 +5028,7 @@ body[data-tab=game] main{max-width:1800px}
       <span class="sp"></span>${!isOnlineGame() ? '<button class="btn sm danger" data-a="gquit">结束本地对局</button>' : '<button class="btn sm" data-a="gleave">离开对局</button>'}</div>` : `<div class="gsw"><span class="muted">${esc((v.groups.find(g => g.id === v.me) || {}).name || '')} · 你是${GS.online && GS.online.role === 'u' ? '篡者' : '幻身'}</span><span class="muted small" style="margin-left:14px">操作</span>${['s', 'u'].map(r => `<button class="tab2 ${(v.role || 's') === r ? 'on' : ''}" data-a="gctl" data-k="${r}">${r === 's' ? '幻身' : '篡者'}${GS.online && GS.online.role === r ? '（自己）' : '（队友）'}</button>`).join('')}<span class="sp"></span><button class="btn sm" data-a="gleave">离开对局</button></div>`;
     scheduleBots();
     if (v.phase === 'lobby') return switcher + lobbyHTML(v, isGMView);
-    return switcher + (isGMView ? gmHTML(v) : playerHTML(v) + warPopup(v));
+    return switcher + (isGMView ? gmHTML(v) : playerHTML(v) + (incomingStrike(v, v.groups.find(g => g.id === v.me) || {}) ? '' : warPopup(v)) + strikePopup(v));
   }
   // 宣战 / 被宣战：弹窗（可以先收起看地图）
   function warPopup(v) {
@@ -4940,6 +5064,54 @@ body[data-tab=game] main{max-width:1800px}
     }
     if (!body) return '';
     if (GS.warHidden === key) return `<button class="wreopen" data-a="gwarShow">${v.phase === 'answer' ? '⚔ 有人对你们宣战 — 点这里回应' : '⚔ 遭遇 — 点这里决定是否宣战'}</button>`;
+    return `<div class="warbg"><div class="warpop">${body}</div></div>`;
+  }
+  // 战斗外的攻击：找到现在等我们处理的那一次（响应或濒死）
+  function incomingStrike(v, me) {
+    for (const s of (v.strikes || [])) {
+      const p = s.pending; if (!p) continue;
+      if (p.type === 'respond' && p.queue[p.idx].split(':')[0] === me.id) return s;
+      if (p.type === 'death' && p.unit.split(':')[0] === me.id) return s;
+    }
+    return null;
+  }
+  // 战斗外被攻击：临时弹窗，选牌响应 / 战术风格 / 承受；濒死时用秘钥
+  function strikePopup(v) {
+    const me = v.groups.find(g => g.id === v.me); if (!me) return '';
+    const gname = id => (v.groups.find(g => g.id === id) || {}).name || '—';
+    const uname = ref => { const [gid, k] = ref.split(':'); return gname(gid) + (k === 's' ? '·幻身' : '·篡者'); };
+    const s = incomingStrike(v, me);
+    if (!s) {
+      const mine = (v.strikes || []).filter(x => x.srcGroup === me.id && x.pending);
+      return mine.length ? `<div class="wwait">你们的战斗外攻击：等待 ${esc(mine.map(x => x.pending.type === 'respond' ? uname(x.pending.queue[x.pending.idx]) : uname(x.pending.unit) + '（濒死）').join('、'))} 处理…</div>` : '';
+    }
+    const p = s.pending; const role = v.role || 's'; const f = GS.f;
+    const key = s.id + '.' + p.type + '.' + (p.idx || 0);
+    if (GS.warHidden === key) return `<button class="wreopen" data-a="gwarShow">⚔ ${p.type === 'respond' ? '你们被攻击了 — 点这里响应' : '濒死 — 点这里处理'}</button>`;
+    const hideBtn = `<button class="btn" data-a="gwarHide" data-k="${key}">先看看局面</button>`;
+    let body;
+    if (p.type === 'respond') {
+      const tref = p.queue[p.idx]; const tk = tref.split(':')[1];
+      // 被打的是我：我出牌；被打的是篡者队友：幻身也可以替他响应（与战斗内规则一致）
+      const respK = tk === role || (role === 's' && tk === 'u') ? role : null;
+      const ru = respK && me.units[respK];
+      const us = me.units.u;
+      const styleOk = role === 'u' && !us.dead && !us.styleUsed && ['r', 'g', 'b'].includes(us.style) && BEAT(p.color) === us.style;
+      const legal = c => !!f.override || Gm.canRespond(p, c.color, (f.decl2 || {})[c.id] || BEAT(p.color)).ok;
+      const sel = ru ? GS.sel.filter(id => ru.hand.includes(id)) : [];
+      const hand = ru && !ru.dead ? `<div class="matehand" style="justify-content:center;margin:10px 0">${ru.hand.map(id => { const c = v.cards[id]; if (!c || c.kind === 'loc') return ''; const ok = legal(c); return `<button class="${pcClass(c)} mini ${GS.sel.includes(id) ? 'on' : ''} ${ok ? 'glow' : 'dim'}" data-a="gpick" data-id="${id}" title="${esc(cardTip(c))}">${face(c)}</button>`; }).join('') || '<span class="dim small">没有手牌</span>'}</div>` : '';
+      const who = tk === role ? '你被攻击了' : tk === 's' ? '队友幻身被攻击了（由幻身响应）' : '队友篡者被攻击了，你可以替他响应';
+      body = `<div class="wkick red">遇　袭</div><h2>${esc(uname(p.from))} 用 ${esc(p.src)} 攻击 ${esc(uname(tref))}</h2>
+        <div class="sub"><b>${esc(Gm.colorLabel(p.color))}</b>攻击　${esc(Gm.DMG_TYPES[p.dmgType].n)} <b>${p.base}${p.bonus ? '+' + p.bonus : ''}</b>　响应难度 <b>${p.difficulty}</b>${p.note ? '<br>' + esc(p.note) : ''}${p.queue.length > 1 ? `<br><span class="muted">这次攻击的目标：${esc(p.queue.map(uname).join('、'))}</span>` : ''}</div>
+        <div class="small">${who}${ru ? `：选 ${p.difficulty} 张能响应的牌（亮的可以）` : ''}</div>${hand}
+        ${sel.filter(id => v.cards[id].color === 'rainbow').map(id => `<label class="f">万色「${esc(v.cards[id].name)}」宣言<select data-on="gdecl2" data-k="${id}">${['r', 'g', 'b'].map(c => `<option value="${c}" ${((f.decl2 || {})[id] || BEAT(p.color)) === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>`).join('')}
+        ${ru ? `<label class="chk small"><input type="checkbox" data-on="gf" data-k="override" ${f.override ? 'checked' : ''}> 特殊响应（能力允许的方式，不检查颜色）</label>` : ''}
+        <div class="row wbtns">${hideBtn}<span class="sp"></span>${styleOk ? '<button class="btn" data-a="grespStyle">战术风格响应</button>' : ''}${tk === role ? '<button class="btn danger" data-a="gtake">不响应，承受</button>' : ''}${ru ? `<button class="btn pri big" data-a="grespond" ${sel.length >= p.difficulty ? '' : 'disabled'}>打出响应</button>` : ''}${!ru && tk !== role ? '<span class="muted small">等队友决定</span>' : ''}</div>`;
+    } else {
+      const us = me.units.u;
+      body = `<div class="wkick red">濒　死</div><h2>${esc(uname(p.unit))}</h2><div class="sub">可以用篡者的秘钥防止这次致命伤害。</div>
+        <div class="row wbtns">${hideBtn}<span class="sp"></span>${role === 'u' && !us.dead && us.keys > 0 ? `<button class="btn pri" data-a="gdeath" data-k="key">使用秘钥（剩 ${us.keys}）</button>` : `<span class="muted small">${role === 's' ? '秘钥由篡者使用' : '没有可用的秘钥'}</span>`}<button class="btn danger" data-a="gdeath" data-k="die">接受死亡</button></div>`;
+    }
     return `<div class="warbg"><div class="warpop">${body}</div></div>`;
   }
   function headerHTML(v) {
@@ -5380,6 +5552,9 @@ body[data-tab=game] main{max-width:1800px}
       <aside class="gside">${headerHTML(v)}
         <div class="sblock">${label ? `<button class="btn pri" style="width:100%;justify-content:center" data-a="gadvance">${label}</button>` : ''}${waiting ? `<div class="small warn" style="margin-top:8px">${waiting}</div>` : ''}
           <div class="row" style="margin-top:10px"><button class="btn sm" data-a="gundo" ${v.canUndo ? '' : 'disabled'}>撤销上一步</button></div></div>
+        ${(v.strikes || []).filter(s => s.pending).map(s => { const p = s.pending; const gn = r => { const [gid, k] = r.split(':'); return ((v.groups.find(x => x.id === gid) || {}).name || gid) + (k === 's' ? '·幻身' : '·篡者'); };
+          return `<div class="sblock"><div class="small"><b>战斗外攻击</b>　${esc(gn(p.type === 'respond' ? p.from : p.resume.from))} 用 ${esc(p.type === 'respond' ? p.src : p.resume.src)}<br>${p.type === 'respond' ? `等待 ${esc(gn(p.queue[p.idx]))} 响应（${p.idx + 1}/${p.queue.length}）` : `${esc(gn(p.unit))} 濒死，等待处理`}</div>
+            <div class="row" style="margin-top:6px">${p.type === 'respond' ? `<button class="btn sm" data-a="gstrike" data-k="strikeHit|${s.id}">判定命中当前目标</button>` : ''}<button class="btn sm ghost" data-a="gstrike" data-k="strikeCancel|${s.id}">取消这次攻击</button></div></div>`; }).join('')}
         <div class="sblock"><select data-on="gakasha" style="width:100%"><option value="">阿克夏之钥：未降落</option>${m.nodes.map(n => `<option ${v.akasha.loc === n.id ? 'selected' : ''}>${esc(n.id)}</option>`).join('')}</select>
           <div class="row" style="margin-top:10px"><input type="text" id="gann" placeholder="公告（所有人可见）" style="flex:1;font-size:12px"><button class="btn sm" data-a="gannounce">发布</button></div></div>
         <div class="sblock">${logHTML(v)}</div></aside></div>`;
@@ -5437,6 +5612,23 @@ body[data-tab=game] main{max-width:1800px}
     const notes = fx.notes.map(t => `<div class="fxg">注：${esc(t)}</div>`).join('');
     return `<div class="fxbox">${o.head !== false ? `<div class="fxtop"><b>技能解析</b><span class="ok small">自动 ${fx.stat.auto}</span><span class="warn small">交给GM ${fx.stat.gm}</span></div>` : ''}${segs}${st}${tk}${notes}</div>`;
   }
+  // 能力攻击的设置：战斗内选对手；战斗外选看得到的角色，或按地点打（当前地点/指定地点的所有其他组角色）
+  function atkPanel(v, g, u, atkE, b, enemies) {
+    const m = Gm.MAPS[v.mapId] || Gm.MAPS.chains;
+    const decl = atkE.color === 'rainbow' ? `<label class="f">万色宣言<select id="uDecl">${['r', 'g', 'b'].map(x => `<option value="${x}">${CN[x]}</option>`).join('')}</select></label>` : '';
+    const dyn = atkE.diffDyn === 'used' ? Math.max(1, Math.min(atkE.diffMax || 99, (u.usedRound || 0) + 1)) : '';
+    const diff = `<label class="f">响应难度<input type="number" min="1" id="uADiff" value="${dyn || atkE.diff || 1}">${atkE.diffDyn ? '<span class="small dim">按本回合已用技能/宝具数（含这次）自动算，可改</span>' : ''}</label>`;
+    let tg;
+    if (b) tg = `<div class="row small" style="margin-top:6px">${enemies.map(t => `<label class="chk"><input type="checkbox" data-atkt="${t.ref}" ${atkE.aoe ? 'checked' : ''}> ${esc(t.label)}</label>`).join('')}</div>`;
+    else {
+      const seen = v.groups.filter(o => o.id !== g.id && o.alive && (o.here || o.units)).flatMap(o => ['s', 'u'].map(kk => ({ ref: o.id + ':' + kk, label: o.name + (kk === 's' ? '·幻身' : '·篡者'), dead: o.units && o.units[kk] && o.units[kk].dead })).filter(x => !x.dead));
+      const defLoc = atkE.where === 'here' || (atkE.aoe && atkE.where !== 'pick') ? g.loc : '';
+      tg = `<label class="f">目标${atkE.where === 'pick' ? '地点' : ''}<select id="uAtkLoc"><option value="" ${defLoc || atkE.where === 'pick' ? '' : 'selected'}>选看得到的角色</option>${m.nodes.map(n => `<option value="${esc(n.id)}" ${n.id === defLoc ? 'selected' : ''}>${esc(n.id)}${n.id === g.loc ? '（当前地点）' : ''} 的所有其他组角色</option>`).join('')}</select></label>
+        <div class="row small" style="margin-top:6px">${seen.map(t => `<label class="chk"><input type="checkbox" data-atkt="${t.ref}"> ${esc(t.label)}</label>`).join('') || '<span class="dim">这里看不到其他组；按地点攻击会打到那里的所有其他组角色</span>'}</div>
+        <div class="small dim">战斗外攻击：目标会收到弹窗选择响应或承受，结算完才能结束这个阶段。</div>`;
+    }
+    return `<div class="gpanel" style="margin-top:10px;padding:10px"><label class="chk"><input type="checkbox" id="uAtk" checked> 发动攻击：${esc(window.SGAnalyze.fxText(atkE))}</label>${tg}<div class="grid2">${decl}${diff}</div></div>`;
+  }
   function abilityModal(ref, id, use) {
     const v = viewAs(); const [gid, k] = ref.split(':');
     const g = v.groups.find(x => x.id === gid); const u = g.units[k]; const a = u.abilities.find(x => x.id === id);
@@ -5459,7 +5651,8 @@ body[data-tab=game] main{max-width:1800px}
       <div class="card full" style="margin:14px 0"><div class="body" style="border:0;margin:0;padding:0">${fmtBody(a.body)}</div></div>
       ${fxSummary(fx, { pick: use, segPick: use, seg: seg0, trig: use || hasTrig })}
       ${(use || hasTrig) && (needTarget || hasTrig) && tgtOpts.length ? `<label class="f" style="margin-top:10px">效果的目标（让目标获得层数等）<select id="uTgt"><option value="">（不选）</option>${tgtOpts.map(t => `<option value="${t.ref}">${esc(t.label)}</option>`).join('')}</select></label>` : ''}
-      ${use ? `${atkE ? `<div class="gpanel" style="margin-top:10px;padding:10px"><label class="chk"><input type="checkbox" id="uAtk" ${b ? 'checked' : 'disabled'}> 发动攻击：${esc(window.SGAnalyze.fxText(atkE))}</label>${b ? `<div class="row small" style="margin-top:6px">${enemies.map(t => `<label class="chk"><input type="checkbox" data-atkt="${t.ref}" ${atkE.aoe ? 'checked' : ''}> ${esc(t.label)}</label>`).join('')}</div>${atkE.color === 'rainbow' ? `<label class="f">万色宣言<select id="uDecl">${['r', 'g', 'b'].map(x => `<option value="${x}">${CN[x]}</option>`).join('')}</select></label>` : ''}` : '<div class="small dim">不在战斗中：攻击部分交给GM</div>'}</div>` : ''}
+      ${use && atkE ? atkPanel(v, g, u, atkE, b, enemies) : ''}
+      ${use ? `
       <div class="grid2" style="margin-top:10px">
         <label class="f">消耗MP<input type="number" min="0" id="uMp" value="${val(c.mp)}"></label>
         <label class="f">由谁付MP<select id="uPayer"><option value="">自己</option>${k === 's' ? '<option value="u">篡者（宝具联动）</option>' : ''}</select></label>
@@ -5484,9 +5677,13 @@ body[data-tab=game] main{max-width:1800px}
       go.onclick = async () => {
         const pick = [...bg.querySelectorAll('[data-pick]')].filter(x => x.checked && +x.dataset.pick.split('|')[0] === seg0).map(x => x.dataset.pick.split('|')[1]);
         const body = { type: 'useAbility', unit: k, abilityId: id, seg: seg0, pick: fx ? pick : undefined, mp: +q('#uMp').value || 0, extraMp: +q('#uXMp').value || 0, payer: q('#uPayer').value, hp: +q('#uHp').value || 0, keys: +q('#uKeys').value || 0, actions: q('#uAct') ? +q('#uAct').value || 0 : 0, free: q('#uFree') ? q('#uFree').checked : false, note: q('#uNote').value, cards: GS.sel.slice(), target: q('#uTgt') ? q('#uTgt').value : '' };
-        if (atkE && q('#uAtk') && q('#uAtk').checked) body.attack = { targets: [...bg.querySelectorAll('[data-atkt]')].filter(x => x.checked).map(x => x.dataset.atkt), declared: q('#uDecl') ? q('#uDecl').value : undefined };
+        if (atkE && q('#uAtk') && q('#uAtk').checked) {
+          const mode = q('#uAtkLoc') ? q('#uAtkLoc').value : '';
+          body.attack = { targets: mode ? [] : [...bg.querySelectorAll('[data-atkt]')].filter(x => x.checked).map(x => x.dataset.atkt), loc: mode || undefined, declared: q('#uDecl') ? q('#uDecl').value : undefined, diff: q('#uADiff') ? q('#uADiff').value : '' };
+          if (!body.attack.loc && !body.attack.targets.length) return toast('要选择攻击目标（或选一个地点）', 1);
+        }
         let ok;
-        if (use === 'ap') { const x = Object.assign({}, body, { kind: 'ability' }); delete x.type; delete x.free; delete x.actions; delete x.attack; ok = await send({ type: 'submit', action: x }); }
+        if (use === 'ap') { const x = Object.assign({}, body, { kind: 'ability' }); delete x.type; delete x.free; delete x.actions; ok = await send({ type: 'submit', action: x }); }
         else ok = await send(body);
         if (ok) { GS.sel = []; GS.f.uSeg = null; bg.remove(); }
       };
@@ -5680,13 +5877,15 @@ body[data-tab=game] main{max-width:1800px}
     gendTurn() { send({ type: 'endTurn' }); },
     grespU(t) { GS.f.respUnit = t.dataset.k; GS.sel = []; rerender(); },
     async grespond() {
-      const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const b = v.battles.find(x => x.id === me.battle); const p = b.pending;
+      const v = viewAs(); const me = v.groups.find(g => g.id === v.me);
+      const st = incomingStrike(v, me); const b = st || v.battles.find(x => x.id === me.battle); const p = b.pending;
       const k = v.role || 's';
       const cards = GS.sel.filter(id => me.units[k].hand.includes(id));
       const declared = cards.map(id => (GS.f.decl2 || {})[id] || BEAT(p.color));
       if (await send({ type: 'respond', unit: k, cards, declared, override: !!GS.f.override })) GS.f = {};
     },
     grespStyle() { send({ type: 'respond', style: true }); },
+    gstrike(t) { const [type, strike] = t.dataset.k.split('|'); send({ type, strike }, true); },
     gtake() { send({ type: 'respond', take: true }); },
     gdeath(t) { send({ type: 'death', useKey: t.dataset.k === 'key' }); },
     gretreat() { send({ type: 'retreat', to: document.querySelector('#gretreat').value }); },

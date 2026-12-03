@@ -92,4 +92,46 @@ assert.ok(!sA.statuses['白'], '白3回合后到期');
 assert.strictEqual(sA.mpMax, mp0, 'MP上限恢复');
 assert.ok(!sA.hand.concat(sA.deck, sA.discard).some(id => g.cards[id].name.startsWith('光与暗')), '临时牌回合结束消失');
 console.log('✓ [白] 到期、MP上限恢复；[临时]光与暗消失');
+// 战斗外攻击：备战环节对当前地点所有其他组角色的范围攻击，目标逐个响应/承受，结算完才能推进阶段
+{
+  const IL = { name: '多元重奏饱和炮击', type: 'noble', body: '[CD4]<3MP+3牌>备战环节使用，对当前地点所有其他组角色进行一次红色攻击，造成[伤害基准*2]点伤害，响应难度为你本回合已使用的技能/宝具数量（至多为3）。\n*若你同时持有[魔法☆红宝石]与[魔法☆蓝宝石]，此次攻击视为[红蓝双色]。' };
+  const RUBY = { name: '魔法☆红宝石', body: '[被动]无。' }, SAPH = { name: '魔法☆蓝宝石', body: '[被动]无。' };
+  const g2 = Gm.newGame({ seed: 11, mapId: 'chains', groups: [
+    { name: 'I', start: '', servant: sv([IL, RUBY, SAPH]), usurper: { name: 'u' } },
+    { name: 'J', start: '', servant: sv([SK.fang]), usurper: { name: 'u' } },
+    { name: 'K', start: '', servant: sv([SK.fang]), usurper: { name: 'u' } },
+  ] });
+  Gm.act(g2, GM, { type: 'start' });
+  const [I, J, K] = g2.groups; J.loc = I.loc; K.loc = '深渊' === I.loc ? '海底' : '深渊';
+  const atkFx = g2.groups[0].units.s.abilities.find(a => a.name === IL.name).fx.segs[0].parts.flatMap(p => p.fx).find(e => e.k === 'attack');
+  assert.ok(atkFx.aoe && atkFx.where === 'here' && atkFx.diffDyn === 'used' && atkFx.diffMax === 3 && atkFx.alt.color === 'rb', '解析：范围、当前地点、动态难度、改色');
+  g2.phase = 'preparation';
+  const sI = I.units.s; sI.mp = 9; sI.usedRound = 1; // 本回合已经用过一个技能
+  const ab = sI.abilities.find(a => a.name === IL.name);
+  const cards = sI.hand.slice(0, 3);
+  const jS = J.units.s, jU = J.units.u; jS.ac = 0; jU.ac = 0; jS.dr = 0; jU.dr = 0;
+  const hpS = jS.hp, hpU = jU.hp;
+  Gm.act(g2, { group: 'g0', role: 's' }, { type: 'useAbility', unit: 's', abilityId: ab.id, seg: 0, mp: 3, cards, attack: { loc: I.loc } });
+  const st = g2.strikes[0];
+  assert.ok(st && st.pending.type === 'respond', '战斗外攻击在等响应');
+  assert.strictEqual(st.pending.queue.map(r => r.split(':')[0]).sort().join(), 'g1,g1','只打到同地点的其他组（K不在这里）');
+  assert.strictEqual(st.pending.difficulty, 2, '响应难度=本回合已用技能数（含这次）');
+  assert.strictEqual(st.pending.color, 'rb', '同时持有红宝石与蓝宝石：红蓝双色');
+  assert.throws(() => Gm.act(g2, GM, { type: 'advance' }), /没结算完/);
+  assert.throws(() => Gm.act(g2, { group: 'g1', role: 's' }, { type: 'ready' }), /先处理/);
+  // 第一个目标承受，第二个目标也承受
+  Gm.act(g2, { group: 'g1', role: st.pending.queue[0].split(':')[1] }, { type: 'respond', take: true });
+  Gm.act(g2, { group: 'g1', role: st.pending.queue[1].split(':')[1] }, { type: 'respond', take: true });
+  assert.ok(!g2.strikes.length, '结算完攻击移除');
+  assert.strictEqual(hpS - jS.hp, Math.max(0, sI.dmg * 2), '幻身受到 伤害基准×2');
+  assert.ok(hpU - jU.hp > 0, '篡者也受到伤害');
+  Gm.act(g2, { group: 'g1', role: 's' }, { type: 'ready' });
+  console.log('✓ 战斗外范围攻击：只打同地点、动态响应难度2、红蓝双色、逐个承受、结算前不能推进');
+  // AI 被战斗外攻击时自己响应/承受，不会卡住
+  J.bot = { s: true, u: true }; ab.cdLeft = 0; sI.mp = 9;
+  Gm.act(g2, { group: 'g0', role: 's' }, { type: 'useAbility', unit: 's', abilityId: ab.id, seg: 0, mp: 3, attack: { loc: I.loc } });
+  for (let i = 0; i < 10 && g2.strikes.length; i++) Gm.botAct(g2);
+  assert.ok(!g2.strikes.length, 'AI处理完了战斗外攻击');
+  console.log('✓ AI 目标自动响应战斗外攻击');
+}
 console.log('全部通过');
