@@ -345,6 +345,131 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .gmap .mnode rect.pill2.mfight{fill:#6e2620;stroke:#e2735f}
 .gmap .mnode rect.pill2.psh{fill:#2a2a36;stroke:#8a86a8;stroke-dasharray:3 2}
 .gmap .mnode text.pt{font:600 14px var(--sans);fill:#f3ece0;letter-spacing:0}
+
+/* ========= 出牌桌面 ========= */
+/* 手牌：扇形排开，悬停抬起，选中再抬高 */
+.fan{display:flex;align-items:flex-end;gap:14px;margin:8px 0 6px;min-height:118px}
+.fan.big{min-height:146px}
+.fanc{display:flex;align-items:flex-end;flex:1;min-width:0;padding:22px 0 4px 6px;overflow-x:auto;overflow-y:visible;scrollbar-width:thin}
+.pile{flex:none;width:46px;height:64px;border-radius:5px;display:grid;place-items:center;font:700 14px var(--serif);color:var(--paper);background:repeating-linear-gradient(135deg,#3b2b2e 0 6px,#33262a 6px 12px);border:1px solid rgba(236,228,214,.25);box-shadow:2px 2px 0 #241a1c,4px 4px 0 #1f1618}
+.pile.disc{background:var(--table2);box-shadow:none;color:var(--muted);border-style:dashed}
+.pc{flex:none;position:relative;width:70px;height:98px;margin-left:calc(-1 * var(--ov,0px));border:0;border-radius:6px;background:var(--paper);color:var(--pink);cursor:pointer;padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  transform:translateY(var(--y,0)) rotate(var(--r,0));transform-origin:50% 120%;transition:transform .16s ease,box-shadow .16s ease,opacity .16s;box-shadow:0 6px 14px -6px rgba(0,0,0,.8),inset 0 0 0 1px rgba(0,0,0,.12);border-top:6px solid var(--cc,#b9ae9e)}
+.fan.big .pc{width:84px;height:118px}
+.pc:hover{transform:translateY(calc(var(--y,0px) - 14px)) rotate(var(--r,0)) scale(1.06);z-index:5}
+.pc.on{transform:translateY(-24px) rotate(0) scale(1.08);z-index:6;box-shadow:0 0 0 3px var(--seal),0 16px 24px -10px rgba(0,0,0,.9)}
+.pc.dim{opacity:.38;filter:saturate(.4)}
+.pc.glow{box-shadow:0 0 0 2px var(--gilt),0 0 18px rgba(198,160,75,.55),0 6px 14px -6px rgba(0,0,0,.8)}
+.pc.glow.on{box-shadow:0 0 0 3px var(--seal),0 0 18px rgba(198,160,75,.55)}
+.pc[tabindex="-1"]{cursor:default}
+.pc .g{font:900 34px/1 var(--serif);color:var(--cc,#8a7f72);margin-top:6px}
+.fan.big .pc .g{font-size:42px}
+.pc .t{font-size:11px;color:var(--pmuted)}
+.pc .nm{font:700 13px/1.25 var(--serif);text-align:center;word-break:break-all;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.pc i{font-style:normal;font-size:10px;color:var(--pmuted)}
+.pc.cr{--cc:var(--red)}.pc.cg{--cc:var(--green)}.pc.cb{--cc:var(--blue)}.pc.ck{--cc:#141212}.pc.cwh{--cc:#fff}.pc.cy{--cc:var(--yellow)}
+.pc.cw{border-image:linear-gradient(90deg,var(--red),var(--green),var(--blue)) 1}
+.pc.crb{border-image:linear-gradient(90deg,var(--red) 50%,var(--blue) 50%) 1}.pc.crg{border-image:linear-gradient(90deg,var(--red) 50%,var(--green) 50%) 1}.pc.cgb{border-image:linear-gradient(90deg,var(--green) 50%,var(--blue) 50%) 1}
+.pc.loc{background:#e7e0d2;border-top-color:#8a7f72}
+.pc.loc .nm{font-size:15px;margin-top:14px}
+
+/* 牌桌 */
+.gtable{border-radius:10px;background:radial-gradient(120% 90% at 50% 45%,#2a1f22 0%,#1e1618 70%,#191214 100%);box-shadow:inset 0 0 0 1px rgba(236,228,214,.07),inset 0 30px 80px rgba(0,0,0,.35);padding:16px 22px 18px}
+.thead{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:13px}
+.thead b{font-family:var(--serif);font-size:18px}
+.torder{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.torder span{padding:1px 6px;color:var(--muted)}.torder span.curt{background:var(--seal);color:#fff}.torder span.mine{font-weight:700}.torder i{font-style:normal;color:var(--dim);font-size:11px}
+.tfoes{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 34px;padding:18px 0 6px}
+.fgroup .fname{font:700 15px var(--serif);text-align:center;margin-bottom:8px}
+.fgroup.cur .fname{color:#fff}
+.turnmark{font:12px var(--sans);background:var(--seal);color:#fff;padding:1px 6px;margin-left:8px;vertical-align:2px}
+.fseats{display:flex;gap:12px}
+.seat2{position:relative;width:150px;padding:10px 12px 10px;border-radius:8px;background:rgba(236,228,214,.04);border:1px solid var(--line);transition:border-color .15s,background .15s}
+.seat2.pickable{cursor:pointer}
+.seat2.pickable:hover{border-color:var(--gilt);background:rgba(198,160,75,.08)}
+.seat2.tsel{border-color:var(--seal);background:rgba(184,53,42,.14)}
+.seat2.targeted,.myseat.targeted{box-shadow:0 0 0 2px var(--seal),0 0 24px rgba(184,53,42,.4)}
+.seat2 .sn{font:700 14px var(--serif)}
+.seat2 .hp{display:flex;align-items:baseline;gap:4px;margin:4px 0 2px}
+.seat2 .hp b{font:700 22px var(--serif)}
+.seat2 .hp span{color:var(--muted);font-size:12px}
+.seat2 .hp .gbar{flex:1}
+.gbar.big{height:7px;width:auto;min-width:60px}
+.gbar.low i{background:var(--err)}
+.backs{display:flex;align-items:center;height:30px;margin-top:4px}
+.backs i{width:18px;height:26px;border-radius:3px;margin-left:-10px;background:repeating-linear-gradient(135deg,#4a3538 0 4px,#3a2a2d 4px 8px);border:1px solid rgba(236,228,214,.3);transform:rotate(calc((var(--i) - 3) * 4deg))}
+.backs i:first-child{margin-left:0}
+.backs span{margin-left:8px;font-size:12px;color:var(--muted)}
+.tmark{position:absolute;top:-9px;right:8px;background:var(--seal);color:#fff;font-size:11px;padding:0 6px}
+.tfelt{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.1fr);gap:24px;align-items:center;margin:14px 0;padding:18px;border-radius:10px;background:radial-gradient(80% 120% at 30% 50%,rgba(198,160,75,.06),transparent 70%);border:1px dashed rgba(236,228,214,.12)}
+@media(max-width:800px){.tfelt{grid-template-columns:1fr}}
+.tplay{display:flex;align-items:center;justify-content:center;gap:18px;min-height:180px}
+.tcard{flex:none;width:118px;height:166px;border-radius:8px;background:var(--paper);color:var(--pink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 10px 10px;border-top:9px solid var(--cc,#b9ae9e);box-shadow:0 18px 30px -12px rgba(0,0,0,.9);transform:rotate(-3deg)}
+.tcard.cr{--cc:var(--red)}.tcard.cg{--cc:var(--green)}.tcard.cb{--cc:var(--blue)}.tcard.ck{--cc:#141212}.tcard.cy{--cc:var(--yellow)}.tcard.cw{border-image:linear-gradient(90deg,var(--red),var(--green),var(--blue)) 1}
+.tcard .g{font:900 58px/1 var(--serif);color:var(--cc);margin-top:10px}
+.tcard .nm{font:700 17px/1.3 var(--serif);text-align:center;margin-top:16px}
+.tcard .t,.tcard i{font-size:12px;color:var(--pmuted);font-style:normal}
+.tinfo{font-size:13.5px;line-height:1.7}
+.tinfo b{font-family:var(--serif)}
+.tinfo.big{font:700 22px/1.5 var(--serif);text-align:center}
+.tinfo.big .muted{font:13px var(--sans)}
+.tctl{display:flex;flex-direction:column;gap:12px}
+.tctl.hot{border-left:3px solid var(--seal);padding-left:16px}
+.tq{font-family:var(--serif);font-size:15px}
+.more summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+.more summary:hover{color:var(--text)}
+.tme{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:900px){.tme{grid-template-columns:1fr}}
+.myseat{padding:10px 12px;border-radius:8px;border:1px solid transparent}
+.myseat.active{border-color:rgba(184,53,42,.55);background:rgba(184,53,42,.06)}
+.myseat .mh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:13px}
+.myseat .mh[data-a]{cursor:pointer}
+.myseat .mh b{font:700 16px var(--serif)}
+.myseat .mh .hp b{font-size:18px}
+.myseat .mh .gbar{width:90px}
+.pickme{font-size:11px;color:var(--gilt);border:1px solid rgba(198,160,75,.5);padding:0 6px;margin-left:auto}
+.myseat.active .pickme{color:#fff;background:var(--seal);border-color:var(--seal)}
+
+/* ========= 动画层 ========= */
+.fxlayer{position:fixed;inset:0;pointer-events:none;z-index:150}
+.fxcard{position:fixed;border-radius:7px;background:var(--paper);color:var(--pink);border-top:7px solid var(--cc);box-shadow:0 22px 40px -14px rgba(0,0,0,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;will-change:transform}
+.fxcard.rainbow{border-image:linear-gradient(90deg,var(--red),var(--green),var(--blue)) 1}
+.fxcard .g{font:900 44px/1 var(--serif);color:var(--cc)}
+.fxcard.big .g{font-size:60px}
+.fxcard .nm{font:700 15px/1.3 var(--serif);text-align:center}
+.fxcard span{font-size:12px;color:var(--pmuted)}
+.fxcard i{font-style:normal;font-size:11px;color:var(--pmuted)}
+.fxpop{position:fixed;font:900 40px var(--serif);white-space:nowrap;text-shadow:0 2px 0 #000,0 0 18px rgba(0,0,0,.7)}
+.fxpop.dmg{color:#ff6b57}
+.fxpop.zero{color:var(--muted)}
+.fxpop.guard{color:var(--gilt);font-size:34px;letter-spacing:6px}
+.fxpop.ac{color:#9fc3ff;font-size:22px}
+.fxpop.abil{color:#e7d2ff;font-size:22px}
+.fxbanner{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);padding:18px 70px;text-align:center;background:linear-gradient(90deg,transparent,rgba(27,21,23,.96) 18%,rgba(27,21,23,.96) 82%,transparent);border-top:1px solid rgba(236,228,214,.25);border-bottom:1px solid rgba(236,228,214,.25);white-space:nowrap}
+.fxbanner b{display:block;font:900 46px/1.1 var(--serif);letter-spacing:8px;color:var(--text)}
+.fxbanner span{display:block;font-size:14px;color:var(--muted);margin-top:6px;letter-spacing:2px}
+.fxbanner.red b{color:#ff7b6a}.fxbanner.gold b{color:var(--gilt)}
+.fxring{position:fixed;width:60px;height:60px;border-radius:50%;border:3px solid}
+.fxtoken{position:fixed;min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:grid;place-items:center;background:#3a2e30;color:#fff;font:700 15px var(--sans);box-shadow:0 0 0 2px var(--paper),0 10px 20px rgba(0,0,0,.6)}
+.fxtoken.me{background:var(--seal)}
+.fxdice{position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);display:flex;gap:14px;background:rgba(27,21,23,.96);border:1px solid var(--line2);padding:14px 18px;border-radius:8px}
+.fxdice div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:90px}
+.fxdice span{font:700 14px var(--serif)}
+.fxdice b{font:900 30px var(--serif);color:var(--gilt);font-variant-numeric:tabular-nums}
+.fxdice i{font-style:normal;font-size:11px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.pc,.seat2{transition:none}}
+@media(max-width:700px){
+  .pc{width:54px;height:78px;padding:6px 4px 4px;border-top-width:5px}
+  .fan.big .pc{width:62px;height:88px}
+  .pc .g{font-size:26px;margin-top:2px}.fan.big .pc .g{font-size:30px}
+  .pc .nm{font-size:11px}
+  .pile{width:34px;height:50px;font-size:12px}
+  .fan,.fan.big{min-height:96px;gap:8px}
+  .seat2{width:142px}
+  .tcard{width:96px;height:136px}.tcard .g{font-size:46px}
+  .gtable{padding:12px 10px}
+  .fxbanner b{font-size:32px;letter-spacing:4px}.fxbanner{padding:14px 40px}
+}
 </style></head>
 <body><header class="top" id="top"></header><main id="main"></main>
 <script id="seed-library" type="application/json">{"cards":{"m001":{"id":"m001","name":"燧发枪","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2]备战环节，你可以对\"燧发枪\"进行装填2枚燧发枪子弹（上限为8）。每当你进行普通攻击时，你可以同步消耗1枚子弹，令此次攻击消耗MP-1且具有1点增伤。","kind":["CD2"],"file":"0b9548c4.txt"},"m002":{"id":"m002","name":"缎带之网","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2]备战环节，你可以对\"缎带束缚\"进行装填，装填2枚缎带弹（上限为6）。每当你进行攻击时，你可以同步消耗1枚缎带弹，令本次攻击转变为[红色]。","kind":["CD2"],"file":"0b9548c4.txt"},"m003":{"id":"m003","name":"枪械华尔兹","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"A027","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]每当你任意种类的非通用子弹归零时，你抽一张牌。","kind":["被动"],"file":"0b9548c4.txt"},"m004":{"id":"m004","name":"前辈的从容","hr":false,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你消耗你的最后一枚子弹进行攻击时，此次攻击伤害基准+4。","kind":["被动"],"file":"0b9548c4.txt"},"m005":{"id":"m005","name":"Tiro Finale","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"noble","code":"B013","location":"","pool":"dark","pools":["dark","open"],"body":"[红色][卡牌1]\n战斗阶段使用，对一名其他组角色进行一次[红色]攻击，造成[伤害基准*1]点伤害并具有2X点增伤，响应难度2。X为本局游戏中你使用【Tiro Finale】的次数-1。\n[被动]你每消耗6枚子弹，便将于弃牌堆中的此牌洗入牌堆。","kind":["卡牌1","被动"],"file":"0b9548c4.txt"},"m006":{"id":"m006","name":"魔弹的帷幕","hr":false,"character":"巴麻美","source":"魔法少女小圆","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD1]\u003c1行动点+3MP>行动阶段，你可以对\"魔弹的帷幕\"进行装填，装填2枚帷幕弹（上限为4）。\n[CD3]战斗阶段，你可以消耗X枚帷幕弹（X至多为3），对当前地点所有其他组角色（aoe）各进行X次[无色]攻击，造成[伤害基准*1]点伤害。","kind":["CD1"],"file":"0b9548c4.txt"},"m007":{"id":"m007","name":"勇者之证","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]战斗阶段开始时，你每有一项等级不高于D的属性，直至该次战斗阶段结束，你的伤害基准+1。","kind":["被动"],"file":"13853eba.txt"},"m008":{"id":"m008","name":"勇者之拳","hr":false,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c1MP+1牌>对目标进行一次[无色]攻击，若该次攻击被响应则使目标随机弃置一张普通牌。如果你当前HP少于50%HP上限，则效果改为被指定为该次攻击的目标在响应前，随机弃置一张普通牌。","kind":["CD3"],"file":"13853eba.txt"},"m009":{"id":"m009","name":"精灵加护","hr":false,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]当你即将受到大于你的25%HP上限的伤害时，使该次伤害降至你25%（向上取整）HP上限。（优先结算减伤/AC）","kind":["被动"],"file":"13853eba.txt"},"m010":{"id":"m010","name":"如果有麻烦就商量","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]当你受到你自身无法响应的攻击时，抽1张牌。\n[被动]当你受到你自身无法响应的攻击时，你的纂者无法以任何方法协助或替你响应。\n——勇者部五条款之四：如果有麻烦就自己憋着。","kind":["被动"],"file":"13853eba.txt"},"m011":{"id":"m011","name":"满开/大满开","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"noble","code":"B015","location":"","pool":"dark","pools":["dark","open"],"body":"[CD1]\u003c-/5层散华>\n一段解放：直至该次战斗阶段结束，你的伤害基准+3，动作+1。该次战斗阶段结束时，使你一个随机属性下降2级，然后获得一层[散华]\n*可突破下限，突破下限的表现为每减少1级，对应数值便减少1（HP上限特殊地减少5）。\n二段解放：恢复因该宝具一段解放下降的属性，且该轮次内你的下次普通攻击不消耗动作，响应难度+1。该次战斗阶段结束时不会因一段解放的效果下降属性及获得[散华]。\n[散华]：无效果，不能因除该宝具外的任何效果影响增减层数。","kind":["CD1"],"file":"13853eba.txt"},"m012":{"id":"m012","name":"封印之仪","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"noble","code":"B016","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌1][无色]\n攻击使用时须额外消耗2MP，无法选择纂者为目标，若目标HP低于50%HP上限，该牌的响应难度+2，造成[伤害基准*2]点贯穿伤害。\n[被动]每个目标限一次，当一个目标因你造成的伤害使HP低于50%HP上限时，若手卡中没有此卡，则立刻从牌堆或弃牌堆中检索此卡加入手卡。","kind":["卡牌1","被动"],"file":"13853eba.txt"},"m013":{"id":"m013","name":"心宿","hr":false,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"A009","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌2][红色]\n攻击使用时，可额外指定当前地点1名其他角色为目标。命中后令目标获得1层[螯刺]。\n[螯刺]：上限1。持有者获得来源为你的状态时，层数额外+1。回合结束时移除。","kind":["卡牌2"],"file":"2c8f46c9.txt"},"m014":{"id":"m014","name":"房宿","hr":false,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"A010","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌2][红色]\n攻击命中后令目标获得3层[蝎毒]。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["卡牌2"],"file":"2c8f46c9.txt"},"m015":{"id":"m015","name":"尾宿","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[卡牌3][万色]\n[被动]根据你本回合内使用过的不同名特殊牌数量，你的【尾宿】牌获得以下效果：\n不小于2：攻击使用后，令目标获得1层[螯刺]。\n不小于3：攻击使用后，令目标获得3层[蝎毒]。\n不小于5：攻击使用时，响应难度+1。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。\n[螯刺]：上限1。持有者获得来源为你的状态时，层数额外+1。回合结束时移除。","kind":["卡牌3","被动"],"file":"2c8f46c9.txt"},"m016":{"id":"m016","name":"蜜卡艾露","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你的攻击被响应后，令响应者获得1层[蝎毒]。\n[CD3]\u003c1MP>备战环节或战斗阶段，令当前地点一名其他组角色获得X层[蝎毒]，X为你的伤害基准。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["被动","CD3"],"file":"2c8f46c9.txt"},"m017":{"id":"m017","name":"不幸的诅咒","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2][被动]你受到伤害后，当前地点所有其他角色（包括你的御主）各弃置1张手牌；其中每名其他组角色，获得3层[蝎毒]。若此次弃置的牌包含了三种不同颜色，则你抽一张牌。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["被动","CD2"],"file":"2c8f46c9.txt"},"m018":{"id":"m018","name":"天蝎座箭雨","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你解锁[卫星]。\n[被动]你获得[远距射击]；若你已拥有[远距射击]，则你在行动阶段的普通攻击额外令目标获得1层[蝎毒]。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。\n*[卫星]：上限9。你每次使用特殊牌进行攻击便获得1点。达到上限时，清空[卫星]，然后你可以将弃牌堆中至多X张来源为阳夏木蜜柑的特殊牌加入手牌，X为你拥有的来源为阳夏木蜜柑的技能与宝具数量。","kind":["被动"],"file":"2c8f46c9.txt"},"m019":{"id":"m019","name":"目醒","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"A017","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]你免疫令你动作减少或失去动作的效果。\n[被动]若你当前HP不大于上限的一半，你具有2点增伤。","kind":["被动"],"file":"2c98b8ee.txt"},"m020":{"id":"m020","name":"Ene的电脑纪行","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"A","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]你每进行一次临格移动，你抽一张牌。\n[CD3]\u003c2行动点>你可以移动到任意相邻地点，无视通行路径，不占用相邻移动次数。","kind":["被动","CD3"],"file":"2c98b8ee.txt"},"m021":{"id":"m021","name":"跨屏入侵","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3][自由]\u003c1MP>战斗阶段，查看当前地点一名其他组角色的1张随机手牌，该角色本轮无法使用或消耗那张牌。","kind":["CD3","自由"],"file":"2c98b8ee.txt"},"m022":{"id":"m022","name":"恶性弹窗·耳机演绎者","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c1MP>备战环节，当前地点所有其他组角色在战斗阶段首轮动作-1。","kind":["CD3"],"file":"2c98b8ee.txt"},"m023":{"id":"m023","name":"神圣梦魇","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD5]\u003c3MP+3蓝>战斗阶段，对当前地点一名其他组角色连续进行三次[蓝色]攻击，响应难度依次为1、2、3。每有一次未命中，令下一次攻击具有2点增伤。","kind":["CD5"],"file":"2c98b8ee.txt"},"m024":{"id":"m024","name":"电子之躯","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每局游戏限一次，你即将死亡时，防止之，你的HP回复至8，并进入[电子体]直至游戏结束。\n*[电子体]：你无法替换下本宝具；你自动响应红色普通攻击；你的伤害基准-2；你无法吸收残灵。","kind":["被动"],"file":"2c98b8ee.txt"},"m025":{"id":"m025","name":"夜天之书","hr":true,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"A021","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]该技能不可替换，游戏开始时于公屏展示。\n[被动]轮抓阶段，每当一个轮抓包经过你手中传递给下一位玩家时，你可以[记录]其中一项仍留在包内的技能/连携技能。仅当你最终保留本技能时，这些[记录]生效。\n[被动]你可以随时获知所[记录]的能力的当前持有者。","kind":["被动"],"file":"31ac6ffc.txt"},"m026":{"id":"m026","name":"无主的魔导书","hr":true,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]游戏开始时，若你的技能组中高稀有度的技能/连携技能不超过3个，你获得4点属性加点。\n[被动]若本技能在轮抓结束时被丢入场内，则[夜天之书]的持有者获得以下效果：[自由]每局游戏限一次，无需满足条件且无需支付消耗，使用一项曾记录过名称的技能/连携技能。主动技能视为使用一次；被动技能获得其效果直至回合结束。","kind":["被动","自由"],"file":"31ac6ffc.txt"},"m027":{"id":"m027","name":"蒐集","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每回合结束时，若你本回合参加过战斗，你可以额外记录一项本次战斗已公开信息中的技能/连携技能名称。\n[CD2][被动]当其他组角色使用了一项你曾记录过名称的技能/连携技能时，你获悉其角色与地点，并摸一张牌。","kind":["被动","CD2"],"file":"31ac6ffc.txt"},"m028":{"id":"m028","name":"守护骑士报告","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3][反制]本组角色即将受到伤害时使用：此次伤害-3，然后你对伤害来源进行一次无消耗的蓝色普通攻击。","kind":["CD3","反制"],"file":"31ac6ffc.txt"},"m029":{"id":"m029","name":"拉格纳洛克","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD4]\u003c2MP+2牌>备战阶段或战斗阶段，对当前地点所有其他组角色进行一次[蓝色]攻击，响应难度2，造成[伤害基准*1]点伤害。对每名目标，此次攻击具有X点增伤，X为该目标当前装备的能力中你曾记录过名称的数量。","kind":["CD4"],"file":"31ac6ffc.txt"},"m030":{"id":"m030","name":"夜天之王","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD5][自由]\u003c3MP>选择一项已记录的技能/连携技能（不包含不可替换的技能/连携技能），获得其效果直至本回合结束；若其为主动技能，你可以立即使用一次（仍需支付其消耗）。","kind":["CD5","自由"],"file":"31ac6ffc.txt"},"m031":{"id":"m031","name":"夺取圆环之理","hr":false,"character":"晓美焰","source":"叛逆的物语","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c3牌+3MP>进行一次黑色普通攻击。\n[被动]每轮限2次，每当你的攻击命中时，赋予目标随机一张手牌[临时]。\n[被动]你所在地点的所有角色无法消耗/使用具有[临时]的卡牌。","kind":["被动","CD3"],"file":"6a34283d.txt"},"m032":{"id":"m032","name":"满开、希望之种","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"A013","location":"","pool":"dark","pools":["dark","open"],"body":"[CD2]\u003c3MP+3红>\n对当前地点所有其他组角色各进行一次响应难度为2的[红色]攻击，造成[伤害基准*2]的伤害。\n每使用一次后，便选择一项效果获得之（不可重复选择）：\n1.使用后，返还1点MP。\n2.使用后，返还1张红牌。","kind":["CD2"],"file":"7c34dfbd.txt"},"m033":{"id":"m033","name":"因果编织","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"A014","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]备战环节，你将一张手牌[临时]变为[无色]，然后抽一张牌，将其[临时]变为[红色]。","kind":["CD3"],"file":"7c34dfbd.txt"},"m034":{"id":"m034","name":"故事未终","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"IA形态|[被动]于能力替换阶段，若你未替换任何能力，则抽3张牌，然后将其中任意张牌弃置。然后将该技能切换至B形态。\nIB形态|[被动]于能力替换阶段，若你未替换任何能力，则选择一项CD不小于3的能力，使其当前CD-1。然后将该技能切换至A形态。","kind":["被动"],"file":"7c34dfbd.txt"},"m035":{"id":"m035","name":"终章创世纪","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每当你使用消耗不小于3点MP 的能力\n时，你获得1层[白]；每当你使用消耗不小于3张牌的能力时，你获得一层[黑]\n[白]：每层白使你的MP上限+1，上限3层，持续3回合。\n[黑]：每层黑使你的手牌上限+1，上限3层，持续3回合。\n*每层[白]/[黑]单独计算持续时间，超出上限时失去最先获得的层数。","kind":["被动"],"file":"7c34dfbd.txt"},"m036":{"id":"m036","name":"祈愿之矢","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"noble","code":"B007","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c3 牌+3MP>将三张具有[临时][抹消]的牌加入你的手中，他们的颜色随机从[红色]、[白色]、[无色]中选择。\n若三张颜色全一致/全不一致，你额外选择一张加入你的手牌。","kind":["CD3"],"file":"7c34dfbd.txt"},"m037":{"id":"m037","name":"圆环之理","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[卡牌1][颜色不明]\nIA形态|该卡牌获得白色，响应使用时令本次攻击响应难度-1。然后重洗你的牌堆。\n[自由]\u003c3MP>行动阶段开始时或战斗阶段内，将该卡牌切换为B形态。\nIB 形态|该卡牌获得黑色，攻击使用后重洗你的牌堆。\n[自由]\u003c3牌>行动阶段开始时或战斗阶段内，将该卡牌切换为 A形态。","kind":["卡牌1","自由"],"file":"7c34dfbd.txt"},"m038":{"id":"m038","name":"库洛之书","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]本技能不可替换。\n[被动]游戏开始时，将6张库洛牌依次随机替换你的牌堆中的六张牌。\n》》库洛牌·X\n[卡牌6][万色]\n以下效果在其对应时机使用时额外生效：\n[风]攻击命中后，目标本轮动作-1。\n[跳]响应成功后，你本轮和下一轮获得1点[临时]动作。\n[剑]攻击使用时，伤害基准+2。\n[飞]行动阶段消耗1行动点使用：移动至任一相邻地点，无视单向与无法通行。\n[水]攻击使用后，目标下一次响应需额外支付1张牌。\n[镜]响应成功后，消耗1MP立刻对攻击者进行一次与此次攻击同色的普通攻击。","kind":["卡牌6","被动"],"file":"a456e2ab.txt"},"m039":{"id":"m039","name":"收服","hr":false,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[自由][充能12/24]选择一张你的手牌替换为指定库洛牌。\n[被动]每当你成功响应一次攻击，本技能充能+1；每当你所在组击杀一名其他组角色，本技能充能+12。","kind":["被动","充能","自由"],"file":"a456e2ab.txt"},"m040":{"id":"m040","name":"星之杖共鸣","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"A007","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]游戏开始时/替换上时于公屏展示。第12回合开始时，将你所有区域的【库洛牌】转化为小樱牌。没有库洛牌的场合改为将6张不同的【库洛牌】依次洗入你的牌堆中。\n》》小樱牌\n保留原库洛牌效果，不计入手牌上限。","kind":["被动"],"file":"a456e2ab.txt"},"m041":{"id":"m041","name":"封印兽与审判者的守护","hr":false,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"A008","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]备战环节，选择触发以下一项：\n① 太阳：你获得1点[临时]额外MP，且本回合内你的[红色]攻击具有1点增伤。\n② 月亮：你获得3[临时]AC，且本回合内你受到其他组[蓝色]攻击时具有1点减伤。","kind":["CD3"],"file":"a456e2ab.txt"},"m042":{"id":"m042","name":"隐藏着黑暗力量的钥匙啊——封印解除！","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"noble","code":"B003","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c2MP> 备战环节或战斗阶段使用，从牌堆中检索一张特殊牌加入手牌（若牌堆中没有，则改为摸一张牌）。","kind":["CD3"],"file":"a456e2ab.txt"},"m043":{"id":"m043","name":"以小樱之名命令你——库洛牌转换！","hr":true,"character":"木之本樱","source":"","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[自由][充能5]战斗阶段，将一张[光与暗（Light & Dark）加入手牌。\n》》光与暗（Light & Dark）\n[卡牌1][万色][临时][抹消]\n攻击使用时，响应难度+1；响应使用时可无视响应难度自动成功。\n[被动] 每当你使用一张特殊牌后，该宝具获得1点充能。","kind":["卡牌1","被动","充能","自由"],"file":"a456e2ab.txt"},"m044":{"id":"m044","name":"魔法☆蓝宝石","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"备战环节，若你的MP已满，你可以失去X点MP，直至回合结束：你接下来的X次蓝色普通攻击MP消耗-1且具有1点增伤，你获得X/2点[临时]AC（向下取整）。\n*若你同时持有[魔法☆红宝石]，只需失去一次MP，红蓝两者各获得X次效果。","kind":[],"file":"ff4882ef.txt"},"m045":{"id":"m045","name":"魔法☆红宝石","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"备战环节，若你的MP已满，你可以失去X点MP，直至回合结束：你接下来的X次红色普通攻击MP消耗-1且具有1点增伤，你获得X/2点[临时]AC（向下取整）。\n*若你同时持有[魔法☆蓝宝石]，只需失去一次MP，红蓝两者各获得X次效果。","kind":[],"file":"ff4882ef.txt"},"m046":{"id":"m046","name":"愉快型☆魔术礼装","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每项技能/宝具每回合限一次，主动使用时，你获得2点[临时]AC。（每回合最多触发3次）\n[CD1][被动]当你的AC不少于6点时，获得2点[临时]额外MP。","kind":["被动","CD1"],"file":"ff4882ef.txt"},"m047":{"id":"m047","name":"可疑的药","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"A004","location":"","pool":"dark","pools":["dark","open"],"body":"[CD2]\u003c2MP>宣言一色，抽两张牌，然后弃置其中不含你所宣言颜色的牌。\n*若你同时持有[魔法☆红宝石]与[魔法☆蓝宝石]，则你可以宣言红蓝双色。","kind":["CD2"],"file":"ff4882ef.txt"},"m048":{"id":"m048","name":"向着未来闪耀☆","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"noble","code":"B001","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c3额外MP>备战环节使用，直至回合结束：你在进行一次红色攻击后，可以[临时]额外赋予一张手牌[蓝色]。你在进行一次蓝色攻击后，可以[临时]额外赋予一张手牌[红色]。","kind":["CD3"],"file":"ff4882ef.txt"},"m049":{"id":"m049","name":"多元重奏饱和炮击","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"noble","code":"B002","location":"","pool":"dark","pools":["dark","open"],"body":"[CD4]\u003c3MP+3牌>备战环节使用，对当前地点所有其他组角色进行一次红色攻击，造成[伤害基准*2]点伤害，响应难度为你本回合已使用的技能/宝具数量（至多为3）。\n*若你同时持有[魔法☆红宝石]与[魔法☆蓝宝石]，此次攻击视为[红蓝双色]。","kind":["CD4"],"file":"ff4882ef.txt"},"m050":{"id":"m050","name":"地球轨道飘行","hr":true,"character":"名为“哈勃”的少女","source":"哈勃空间望远镜","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]仅在你击杀过两名或以上从这的情况下，可以替换本技能。\n[被动]替换上本技能时，你可丢弃所有手牌、重洗牌堆并对战术分布进行一次调整。\n[被动]替换上本技能时，将你牌堆中数量唯一最少的颜色对应的所有普通牌移除，而后将你牌堆中数量第二最多的颜色对应的所有普通牌转化为【万色】牌。（技能牌、宝具牌和礼装牌是特殊牌，其余牌为普通牌）","kind":["被动"],"file":"地点大奖池.txt"},"m051":{"id":"m051","name":"全杀的天才","hr":true,"character":"失井","source":"十二大战","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]战斗阶段，你具有[X-1]点增伤，X为该地点内其他组角色的数量，且：\n当X大于1时，你具有减伤1。\n当X大于2时，你的攻击可额外指定一个目标且无视规则中[普通攻击不可指定御主]的限制；\n当X大于4时，你的攻击无法被响应。","kind":["被动"],"file":"地点大奖池.txt"},"m052":{"id":"m052","name":"我永远地失去了你……","hr":true,"character":"“灵魂魔术师”","source":"","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]你的篡者死亡后，你仍以篡者正常存活状态下的规则进行游戏，但本连携技能的主动效果CD-1。\n[CD4][自由]你的篡者回复6HP、3MP并摸三张牌，若你的篡者已死亡，则你执行该效果。","kind":["被动","CD4","自由"],"file":"地点大奖池.txt"},"m053":{"id":"m053","name":"零之镇魂曲","hr":true,"character":"鲁鲁修","source":"叛逆的鲁鲁修","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]本连携技无法替换下，你获得[世界公敌]。\n[被动]每场游戏限一次。你受到致命伤害时可以使用，你无效此次致命伤害并回复8HP。\n[世界公敌]状态：公屏展示该连携技并始终公开你的位置，该状态下：\n①你的[蓝色]攻击响应难度+1，且你的[蓝色]普通攻击享有双倍增伤。\n②你受到所有伤害变为真实伤害，对你进行的所有攻击无视减伤和AC，且无法被防止。\n③其他组别之间相互造成的伤害具有2点减伤。","kind":["被动"],"file":"地点大奖池.txt"},"m054":{"id":"m054","name":"剑，荒，死，兽","hr":true,"character":"约翰","source":"时缝战争·幸福与不幸的祈愿","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[卡牌2][黑色]\n攻击使用时须额外消耗1牌+1MP+1额外MP，响应难度+1，造成[伤害基准*2]的伤害。\n若你的消耗牌中包含与本卡牌颜色完全相同的卡牌，则此次攻击额外造成[伤害基准*1]的真实伤害。","kind":["卡牌2"],"file":"地点大奖池.txt"},"m055":{"id":"m055","name":"超人类体能","hr":true,"character":"阿尔伯特·威斯克","source":"黎明杀机×生化危机","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]行动点+4。","kind":["被动"],"file":"地点大奖池.txt"},"m056":{"id":"m056","name":"射翼之箭","hr":true,"character":"养由基","source":"","type":"skill","code":"","location":"倒悬钟楼","pool":"open","pools":["open"],"body":"[被动]若目标可以使用手中的牌响应你的攻击，则其必须如此做。\n[被动]行动阶段，你具有2增伤。","kind":["被动"],"file":"地点大奖池.txt"},"m057":{"id":"m057","name":"“自由的探戈”","hr":true,"character":"塑心","source":"明日方舟","type":"skill","code":"","location":"倒悬钟楼","pool":"open","pools":["open"],"body":"[CD6]\u003c6MP+6牌>初始处于2点CD。\n战斗阶段开始时使用，若你处于交战，则本次战斗强制持续十三轮（仍会因为令咒等强制撤离效果而中断），持续时间内：\n①每轮结束时，当前地点内的每名其他组角色获得3层[凋亡]；\n②御主使用或消耗令咒后永久-2MP上限；\n③当前地点内的所有其他组角色受到的真实伤害+3；\n④当前地点内每有一名角色进行一次【无色】攻击，其获得4层[凋亡]。\n*[凋亡]：上限为[你的HP上限/4]的正整数部分且至少为2。每当本状态达到上限时，立即使你受到6点真实伤害并使你在本回合内造成的伤害-1，而后移除每层[凋亡]。","kind":["CD6"],"file":"地点大奖池.txt"},"m058":{"id":"m058","name":"错误-ffefddf被选择的命运齿轮","hr":true,"character":"法莎莉雅","source":"","type":"skill","code":"","location":"胃袋","pool":"open","pools":["open"],"body":"[卡牌2][颜色不明]\n该牌不占用手牌上限，将该牌加入至手牌时为其决定为红、蓝、绿中的一种颜色，该牌攻击使用时你可使该次攻击响应难度+1，若如此做，则该次攻击目标可以选择使用且仅用与该牌颜色相同的牌或战术风格来进行响应。该牌在进入弃牌堆时颜色重置。","kind":["卡牌2"],"file":"地点大奖池.txt"},"m059":{"id":"m059","name":"交易&结局","hr":true,"character":"保险调查员","source":"Return of the Obra Dinn","type":"skill","code":"","location":"楼梯间","pool":"open","pools":["open"],"body":"[被动]当你所在组没有令咒时，你具有全属性+1。\n[被动]每当你击杀一名从者后，你所在组回复1令咒（无法回复令咒的场合改为使你全属性+1）。","kind":["被动"],"file":"地点大奖池.txt"},"m060":{"id":"m060","name":"净水即生命","hr":true,"character":"缪尔赛思","source":"明日方舟","type":"skill","code":"","location":"时雨台","pool":"open","pools":["open"],"body":"[被动]替换上本技能时，你选择你的一项技能，本技能变为选择技能的复制品。","kind":["被动"],"file":"地点大奖池.txt"},"m061":{"id":"m061","name":"护身鎏金","hr":true,"character":"卢俊义[金色钥匙ver]","source":"","type":"skill","code":"","location":"雾岛","pool":"open","pools":["open"],"body":"[被动]你受到的任何伤害减少此伤害的50%，向下取整且至多减少3点。","kind":["被动"],"file":"地点大奖池.txt"},"m062":{"id":"m062","name":"连续黑闪","hr":true,"character":"乙骨忧太","source":"时缝战争·新宿决战","type":"skill","code":"","location":"旋转木马","pool":"open","pools":["open"],"body":"[被动][充能5]当你使用手牌进行攻击时，触发以下效果——该次攻击无法被卡牌响应且造成固定伤害，目标为幻身时，伤害类型从固定改为真实。\n[被动]每当你进行一次普通攻击后，本基础技能获得1点充能。","kind":["被动","充能"],"file":"地点大奖池.txt"},"m063":{"id":"m063","name":"必须开辟的……生路","hr":true,"character":"乌比尔安","source":"明日方舟","type":"noble","code":"","location":"海底","pool":"open","pools":["open"],"body":"[被动]替换上本宝具时，HP上限+48并回复48HP，伤害基准+3。忽略你具有的至多3点减伤，你受到的任何攻击响应难度+1。\n[被动]每当你受到一次响应难度不低于3的攻击后，你摸两张牌。","kind":["被动"],"file":"地点大奖池.txt"},"m064":{"id":"m064","name":"血腥夜愿·战车","hr":true,"character":"莉萝·艾","source":"血族Bloodline","type":"noble","code":"","location":"玻璃教堂","pool":"open","pools":["open"],"body":"[被动]你篡者的特殊牌不占用手牌上限（基础技能牌、连携技能牌和礼装牌是特殊牌），你篡者的战术风格使用次数+1。\n[CD2]\u003c4HP>[自由]展示你篡者的一张特殊牌，你获得此牌的复制牌（离开手牌时直接移除），但此牌的颜色转变为【万色】","kind":["被动","CD2","自由"],"file":"地点大奖池.txt"},"m065":{"id":"m065","name":"缠战不息","hr":true,"character":"十一圣王·辰夜","source":"圣杯杀传说DLC·呼啸山峰","type":"skill","code":"","location":"暗门","pool":"open","pools":["open"],"body":"[被动]战斗阶段每轮开始时，你将手牌摸至X张，X为当前轮数（手牌数不少于此数量时不进行摸取）。","kind":["被动"],"file":"地点大奖池.txt"},"m066":{"id":"m066","name":"誓之所祈乃三重高墙","hr":true,"character":"君士坦丁十一世","source":"","type":"noble","code":"","location":"独角戏台","pool":"open","pools":["open"],"body":"[被动]每当你从手中使用一张牌后，使本宝具CD-1。\n[被动]当你拥有[伤害免疫]时，该宝具CD无法减少。\n[CD10]你获得3层[伤害免疫]。\n*[伤害免疫]：每1层可防止你受到的一次伤害（包括0点伤害），上限3层。受到伤害时若有层数，则强制触发。","kind":["被动","CD10"],"file":"地点大奖池.txt"},"m067":{"id":"m067","name":"生物节律调整","hr":true,"character":"欧文//TR-06","source":"时缝战争·伦敦桥与死亡钟声","type":"noble","code":"","location":"医院","pool":"open","pools":["open"],"body":"[被动]你和你所在组篡者合用HP系统（HP和HP上限变为两者合计）。\n[被动]你具有1点增伤。","kind":["被动"],"file":"地点大奖池.txt"},"m068":{"id":"m068","name":"天眼反制","hr":true,"character":"二郎显圣真君","source":"黑神话：悟空","type":"skill","code":"","location":"循环走廊","pool":"open","pools":["open"],"body":"[被动]在你累计受到至少15点伤害的战斗轮内，你自动响应所有目标包含你的攻击。","kind":["被动"],"file":"地点大奖池.txt"},"m069":{"id":"m069","name":"肉身成圣","hr":true,"character":"二郎显圣真君","source":"黑神话：悟空","type":"skill","code":"","location":"游乐园","pool":"open","pools":["open"],"body":"[被动]战斗阶段开始时，你获得3点[临时]AC。你具有的[临时]AC可以将伤害降低至0。你获得的任何AC均变为[临时]AC。\n[被动][充能4]本阶段内，你进行的下一次普通攻击响应难度+2。\n[被动]每当你进行一次响应后，本技能获得1点充能且你获得1点[临时]AC。","kind":["被动","充能"],"file":"地点大奖池.txt"},"m070":{"id":"m070","name":"神眷的少女","hr":false,"character":"小樱","source":"翼·年代记","type":"skill","code":"A051","location":"","pool":"open","pools":["open"],"body":"[CD1][反制]\u003c1MP>当前地点有其他组角色抽牌时，你可以随机[揭示]其中至多两张，然后选择其中任意张弃置并使目标抽等量的牌。","kind":["CD1","反制"],"file":"混合编号池.txt"},"m071":{"id":"m071","name":"双叶·Impact","hr":true,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A055","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Impact]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Impact]变为[Vivid Impact]；[Vivid Impact]使用后变回[Naked Impact]，充能清零。\n》》[Naked Impact][卡牌1][蓝色] 响应成功后，你抽一张牌。\n》》[Vivid Impact][卡牌1][红蓝双色] 攻击使用时，响应难度+1，具有2点增伤。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m072":{"id":"m072","name":"抽奖！","hr":true,"character":"小丑","source":"出处","type":"noble","code":"B024","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003cX牌>备战环节使用，投掷1dX，你回复等同于骰值的MP。X为你本回合已消耗的MP数（至多为4）。\n[被动]若骰值不小于[头奖线]，你额外抽2张牌，并将[头奖线]重置为4；否则[头奖线]-1（至少为1）。\n*[头奖线]：初始为4。","kind":["被动","CD3"],"file":"混合编号池.txt"},"m073":{"id":"m073","name":"聆听万物之声","hr":true,"character":"小樱","source":"翼·年代记","type":"skill","code":"A050","location":"","pool":"open","pools":["open"],"body":"[被动]备战环节，你选择一名其他组角色，随机[揭示]其两张手牌。\n[被动]当前地点每有一张手牌失去[揭示]，你便获得1点[临时]AC。","kind":["被动"],"file":"混合编号池.txt"},"m074":{"id":"m074","name":"超越次元的力量","hr":true,"character":"小樱","source":"翼·年代记","type":"noble","code":"B025","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始/替换上该宝具时，于公屏展示该宝具，该宝具初始处于CD状态。\n\u003c1MP+1牌>你选择一名其他组角色，随机[揭示]其一张手牌。\n[被动]你所在地点每有一张卡牌失去[揭示]，该宝具的CD与MP消耗便-1，使用后重置为99。\n[CD99]\u003c99MP>你进行一次无色攻击，响应难度2，本次攻击仅可使用不具有[揭示]的卡牌进行响应，且结算过程中无法使用令咒与[自由]、[反制]能力，命中后目标立即死亡。","kind":["被动","CD99","自由","反制"],"file":"混合编号池.txt"},"m075":{"id":"m075","name":"示现引擎","hr":true,"character":"一色茜","source":"绯色战姬","type":"noble","code":"B028","location":"","pool":"open","pools":["open"],"body":"[被动]你使用来源为一色茜的特殊牌后，你恢复1MP，2HP。\n[被动]战斗阶段开始时，你所有一色茜的技能/宝具充能+1。\n[被动]你每回合首次受到伤害后，本宝具本回合失效。","kind":["被动"],"file":"混合编号池.txt"},"m076":{"id":"m076","name":"\"我并非孤身一人。\"","hr":false,"character":"立花响","source":"战姬绝唱Symphogear","type":"skill","code":"","location":"","pool":"open","pools":["open"],"body":"[被动]你的伤害基准+X，X为[圣咏槽]中不同颜色音符的数量-1。","kind":["被动"],"file":"混合编号池.txt"},"m077":{"id":"m077","name":"通往夹缝的门","hr":false,"character":"贝尔赛蒂亚","source":"","type":"skill","code":"A037","location":"","pool":"open","pools":["open"],"body":"[被动]每个回合结束时，随机消耗3张手牌，若手牌不足则无法发动，根据消耗牌的颜色不同触发对应效果：\n①三张牌均不同色：你受到4点固定伤害。\n②其中两张为同色：下回合开始时获得1点[临时]额外mp。\n③三张牌均为同色：你获得4AC。","kind":["被动"],"file":"混合编号池.txt"},"m078":{"id":"m078","name":"零と一·友情","hr":true,"character":"一色茜","source":"绯色战姬","type":"noble","code":"B027","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此宝具时，将[Naked Red]洗入牌堆；被替换下时移除这张牌。\n[充能4]你每使用一张Vivid牌，本宝具额外充能+1。充能满时，[Naked Red]变为[Vividred]；[Vividred]使用后变回[Naked Red]，充能清零。\n》》[Naked Red][卡牌1][红色] 攻击使用时，你的御主可以代你支付此次攻击的MP。\n》》[Vividred][卡牌1][万色] 攻击使用时，你的御主可以代你支付此次攻击的MP，造成[伤害基准*2]贯穿伤害。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m079":{"id":"m079","name":"一色·Rang","hr":true,"character":"一色茜","source":"绯色战姬","type":"skill","code":"","location":"","pool":"open","pools":["open"],"body":"[CD1][被动]你使用[红色]牌攻击或响应后，将一张[临时][红色]普通牌加入手牌（只能用于消耗）；你可以额外消耗至多2MP，每1MP多加入一张。","kind":["被动","CD1"],"file":"混合编号池.txt"},"m080":{"id":"m080","name":"游刃有余","hr":false,"character":"魂","source":"影之刃零","type":"skill","code":"A039","location":"","pool":"open","pools":["open"],"body":"[被动]解锁[杀气值]。\n[被动]你使用[切换武器]时，可以令杀气值+1。\n*[武器]同一时间仅能有一个武器词条的宝具生效，若你持有当前未生效的武器，获得衍生技能[切换武器]\n*[杀气值]：初始为0，每回合结束时归0，上下限为±3。你每进行一次攻击+1，每进行一次响应-1。杀气值为正数时你具有2点增伤，动作+1。杀气值为负数时，你受到伤害具有2增伤，手牌上限-1。","kind":["被动"],"file":"混合编号池.txt"},"m081":{"id":"m081","name":"长臂","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"skill","code":"A060","location":"","pool":"open","pools":["open"],"body":"[被动]仅轮抓中生效，抓取此技能时，你可以选择本包中的另一个技能/宝具，并将其[记录]。\n[CD3]\u003c2MP+2牌>行动阶段开始时，选择你的一个[记录]，将其消耗并于公屏展示此记录对应的技能/宝具，而后你令其失效至本回合结束。","kind":["被动","CD3"],"file":"混合编号池.txt"},"m082":{"id":"m082","name":"无明幽环","hr":false,"character":"贝尔赛蒂亚","source":"","type":"noble","code":"B018","location":"","pool":"open","pools":["open"],"body":"[充能3/4]战斗阶段使用，对一名其他组角色进行一次响应难度为2的[无色]攻击，该次攻击不造成伤害，改为在命中时赋予目标手中随机两张牌直至回合结束获得[护盾]\n[被动]每当你的HP减少时，该宝具获得1点充能。","kind":["被动","充能"],"file":"混合编号池.txt"},"m083":{"id":"m083","name":"和平","hr":false,"character":"终末鸟","source":"废墟图书馆","type":"skill","code":"A061","location":"","pool":"open","pools":["open"],"body":"[被动]回合结束时，若本回合内没有任何一组执行过备战环节，于公屏展示本技能，你令所有角色获得1点额外MP且你再获得1点额外MP。","kind":["被动"],"file":"混合编号池.txt"},"m084":{"id":"m084","name":"幸福熊熊","hr":false,"character":"小丑","source":"","type":"skill","code":"A","location":"","pool":"open","pools":["open"],"body":"\u003c1MP+1行动点>在当前地点放置一个[幸福熊熊]。其他组角色进入该地点时，你获悉之且可以[自由]将其摧毁。\n[幸福熊熊]：特殊装置，上限为4。可以被拆除据点行动摧毁。每个角色在每个地点最多存在2个[幸福熊熊]。被摧毁时对该地点随机角色进行一次无色攻击，响应难度为1，造成4点固定伤害。","kind":["自由"],"file":"混合编号池.txt"},"m085":{"id":"m085","name":"大怪兽","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"noble","code":"B029","location":"","pool":"open","pools":["open"],"body":"[被动-小喙]【小喙】在满足条件时额外提供1点减伤。\n[被动-巨目]【巨目】通过侦查进行[记录]时，改为随机展示三项并选择一项[记录]。\n[被动-长臂]【长臂】展示对应的技能/宝具时，额外公示其所属从者与其所在组据点当前位置。\n[被动]若以上三项效果全部激活，你的据点不再具有数量上限，且所有普通据点变更为[黑森林]。\n*黑森林：此据点所在的地点将持续于公屏展示，且其他组角色无法通过相同名称的卡牌进入。当你处于[黑森林]内部时，你造成的所有伤害变更为真实伤害（不可改变）。","kind":["被动"],"file":"混合编号池.txt"},"m086":{"id":"m086","name":"三枝·Blade","hr":false,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A056","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Blade]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Blade]变为[Vivid Blade]；[Vivid Blade]使用后变回[Naked Blade]，充能清零。\n》》[Naked Blade][卡牌1][绿色] 攻击命中后，恢复1动作。\n》》[Vivid Blade][卡牌1][红绿双色] 攻击使用时，无需消耗动作。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m087":{"id":"m087","name":"礼炮！","hr":true,"character":"小丑","source":"","type":"skill","code":"A048","location":"","pool":"open","pools":["open"],"body":"[被动]如果你没有[炮火阵列]（Launcher），则获得[炮火阵列]。若已拥有[炮火阵列]，则你的行动点+2。\n[被动]若你在行动阶段未造成高于0点的伤害，则你在战斗阶段具有1点[临时]增伤。","kind":["被动"],"file":"混合编号池.txt"},"m088":{"id":"m088","name":"Surprise！","hr":true,"character":"小丑","source":"","type":"skill","code":"A049","location":"","pool":"open","pools":["open"],"body":"[被动]当你的装置/据点被摧毁时，你获得1点[临时]额外MP。\n[CD4][自由]\u003c1MP>你的装置或据点被摧毁时使用：若你未处于宣战/迎战状态，若该地点未进入战斗阶段，你立刻移动至该地点，且你对摧毁者具有2点增伤，直至本回合结束。","kind":["被动","CD4","自由"],"file":"混合编号池.txt"},"m089":{"id":"m089","name":"哈皮！","hr":false,"character":"小丑","source":"","type":"skill","code":"A046","location":"","pool":"open","pools":["open"],"body":"[卡牌2][红色]\n使用或消耗后，你回复1点MP，且[临时]行动点+1。","kind":["卡牌2"],"file":"混合编号池.txt"},"m090":{"id":"m090","name":"薄暝","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"noble","code":"B030","location":"","pool":"open","pools":["open"],"body":"[CD5]\u003c5MP+2牌>对当前地点所有从者（包括自己）进行一次【红色】攻击，响应难度为X，造成[伤害基准*X]点伤害。X初始为1，此宝具每选中一名当前HP低于HP上限的50%的从者，X+1。\n[被动]若你装配有【和平】，仅对你而言，本宝具响应难度-7。","kind":["被动","CD5"],"file":"混合编号池.txt"},"m091":{"id":"m091","name":"命运的闭环","hr":true,"character":"小樱","source":"翼·年代记","type":"noble","code":"B026","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003c-/XMP/X牌>\n一段解放：备战环节，你选择一名角色，检视其弃牌堆。\n二段解放：然后选择其中至多X张卡牌使其获得[临时][揭示]，于本回合，目标在抽到这些卡牌时立即将其弃置然后再抽等量的牌。X初始为至多1，你每使用一次，便使X的上限+2。\n三段解放：直至本回合结束，至多X次，你在攻击时，可以令目标先随机弃置一张具有[揭示]的手牌。","kind":["CD3"],"file":"混合编号池.txt"},"m092":{"id":"m092","name":"我流・冲掌 Flash Impact","hr":true,"character":"立花响","source":"战姬绝唱Symphogear","type":"noble","code":"B021","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003c3MP+2牌>进行一次[红色]攻击，响应难度为2，造成[伤害基准*2]点钝性伤害。\n〖奏鸣-绿红红〗[被动]本宝具若未命中，返还2MP。\n*[圣咏槽]：你与篡者每使用/消耗一张牌,按其颜色记录一个音符。3个音符依次符合〖奏鸣〗排列时可以发动，而后清空。若达到上限未发动则按顺序顶替。（仅记录三色/黑色/无色）","kind":["被动","CD3"],"file":"混合编号池.txt"},"m093":{"id":"m093","name":"四宫·Collider","hr":false,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A057","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Collider]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Collider]变为[Vivid Collider]；[Vivid Collider]使用后变回[Naked Collider]，充能清零。\n》》[Naked Collider][卡牌1][无色] 攻击使用时，可以额外指定一个目标。\n》》[Vivid Collider][卡牌1][黄色] 攻击使用时，可以额外指定一个目标。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"}}}</script>
@@ -1361,6 +1486,10 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     return grp;
   }
 
+  // ---------- 动画事件（页面据此播放一次性的动画） ----------
+  function fx(g, ev, vis) { g.fx = g.fx || []; g.fxSeq = (g.fxSeq || 0) + 1; g.fx.push(Object.assign({ n: g.fxSeq, vis: vis || 'all' }, ev)); if (g.fx.length > 80) g.fx.shift(); }
+  const cardSnap = (g, id) => { const c = g.cards[id]; return c ? { id, name: c.name, color: c.color, kind: c.kind, loc: c.loc } : null; };
+
   // ---------- 日志 ----------
   function log(g, text, vis) { g.log.push({ t: Date.now(), r: g.round, ph: g.phase, s: g.step, text, vis: vis || 'all' }); if (g.log.length > 1500) g.log.shift(); }
   const G = (g, gid) => g.groups.find(x => x.id === gid);
@@ -1403,6 +1532,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     g.phase = 'prep';
     const oc = openChain(g);
     log(g, `—— 第${g.round}回合 ——${oc >= 0 ? `　${mapOf(g).chains[oc].name}开放` : ''}`);
+    fx(g, { type: 'round', r: g.round, chain: oc >= 0 ? mapOf(g).chains[oc].name : '' });
     for (const grp of aliveGroups(g)) {
       grp.ap = grp.apMax; grp.adjMoved = false; grp.engaged = false; grp.battle = null; grp.ready = false;
       grp.submitted = null; grp.lastAction = null; grp.encounter = null; grp.answer = null; grp.co = {};
@@ -1413,6 +1543,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
         u.ac = 0; // [临时]AC 回合结束清零（如有持续AC由GM修改）
         // 准备阶段：补牌、回MP
         const got = draw(g, u, Math.max(0, u.handLimit - u.hand.length));
+        if (got) fx(g, { type: 'draw', unit: u.ref, cards: u.hand.slice(-got) }, [grp.id]);
         if (u.mp >= u.mpMax && g.round > 1) u.extraMp = Math.min(u.mpMax, u.extraMp + 1); else u.mp = u.mpMax;
         const over = handSize(g, u) - u.handLimit;
         if (over > 0) grp.pendingDiscard[k] = over; else delete grp.pendingDiscard[k];
@@ -1501,6 +1632,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
         const intel = { r: g.round, s: g.step, loc, units: units.map(o => ({ id: o.id, name: o.name, action: o.submitted ? o.submitted.desc : '' })), strongholds: sh.map(o => ({ id: o.id, name: o.name })) };
         grp.intel.push(intel);
         sh.forEach(o => { grp.known[o.id + '@' + loc] = true; });
+        fx(g, { type: 'scout', group: grp.id, loc, found: units.length }, [grp.id]);
         log(g, `侦查 ${loc}：${txt}${sh.length ? `；据点：${sh.map(o => o.name).join('，')}` : '；没有别人的据点'}`, [grp.id]);
       }
     }
@@ -1529,6 +1661,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
       if (a.mode === 'adj') grp.adjMoved = true;
       grp.loc = a.to;
       grp.absorb = 0;
+      fx(g, { type: 'move', group: grp.id, from, to: a.to }, [grp.id]);
       log(g, `${from} → ${a.to}（${{ adj: '相邻移动', chain: '锁链', stronghold: '回据点', card: '地点牌', anywhere: '当前地点牌' }[a.mode] || ''}）`, [grp.id]);
     }
     // 5) 拆除据点
@@ -1563,6 +1696,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
       any = true;
       for (const grp of free) {
         grp.encounter = { loc, others: here.filter(o => o.id !== grp.id).map(o => o.id), decided: false, targets: [] };
+        fx(g, { type: 'encounter', loc }, [grp.id]);
         log(g, `遭遇！${loc} 还有：${here.filter(o => o.id !== grp.id).map(o => o.name + (o.engaged ? '（交战中）' : '')).join('，')}`, [grp.id]);
       }
     }
@@ -1636,6 +1770,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
       const from = grp.loc;
       grp.loc = a.to; grp.fledRound = g.round; grp.noCardsUntil = g.round + 1; grp.ap = 0;
       x.status = 'fled';
+      fx(g, { type: 'move', group: grp.id, from: x.loc, to: a.to, flee: true }, x.from.concat([grp.id]));
       log(g, `${grp.name} 逃离了！公开弃置了 ${locs.length} 张地点牌，逃往 ${a.to}`, x.from.concat([grp.id]));
       log(g, `${grp.name} 从 ${from} 逃往 ${a.to}`, 'gm');
     } else {
@@ -1667,6 +1802,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
       b.groups.forEach(id => { b.rolls[id] = 1 + Math.floor(rngNext(g) * 100); });
       computeOrder(g, b);
       if (b.order.length < 2) { finishBattle(g, b, '对手不在了'); continue; }
+      fx(g, { type: 'battleStart', loc: b.loc, order: b.order.slice(), rolls: Object.assign({}, b.rolls), agi: Object.fromEntries(b.order.map(id => [id, agiOf(G(g, id))])) }, b.groups);
       log(g, `${b.loc} 战斗开始！行动顺序：${b.order.map(id => G(g, id).name).join(' → ')}${b.forced ? '（强迫战斗：双方篡者最后一划秘钥不可使用）' : ''}`, b.groups);
       beginTurn(g, b);
     }
@@ -1689,6 +1825,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     const s = grp.units.s;
     b.actionsLeft = s.dead ? Math.max(1, grp.units.u.actions || 1) : s.actions;
     log(g, `轮到 ${grp.name}（动作 ${b.actionsLeft}）`, b.groups);
+    fx(g, { type: 'turn', group: grp.id, actions: b.actionsLeft, round: b.round }, b.groups);
   }
   function curGroup(g, b) { return G(g, b.order[b.cur]); }
   function endTurn(g, b) {
@@ -1707,6 +1844,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
   }
   function finishBattle(g, b, why) {
     b.over = true; b.pending = null;
+    fx(g, { type: 'battleEnd', loc: b.loc, why }, b.groups);
     log(g, `${b.loc} 的战斗结束（${why}）。可以选择战术撤离，并进行能力替换`, b.groups);
     for (const id of b.groups) {
       const grp = G(g, id); if (!grp.alive) continue;
@@ -1765,11 +1903,13 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     const mpCost = a.source === 'style' ? 0 : (a.mpCost != null ? +a.mpCost : (a.source === 'ability' ? 0 : 1));
     spendMp(u, mpCost);
     b.actionsLeft -= cost;
+    const snapC = cardId ? cardSnap(g, cardId) : null;
     if (cardId) discardCard(u, cardId);
     if (a.source === 'style') u.styleUsed = true;
     const base = a.amount != null && a.amount !== '' ? +a.amount : u.dmg;
     const bonus = Math.min(+a.bonus || 0, u.dmg * 2 > 0 ? u.dmg * 2 : (+a.bonus || 0)); // 增伤上限 = 伤害基准×2
     b.pending = { type: 'respond', from: u.ref, color, fromRainbow, src, base, bonus, dmgType: a.dmgType || 'normal', difficulty: Math.max(1, +a.difficulty || 1), note: a.note || '', queue: orderTargets(g, targets), idx: 0, results: [], unrespondable: !!a.unrespondable };
+    fx(g, { type: 'attack', from: u.ref, targets: b.pending.queue.slice(), card: snapC || { name: src, color, kind: a.source }, color, src }, b.groups);
     log(g, `${unitLabel(g, u)} 用 ${src} 发起${colorLabel(color)}攻击 → ${b.pending.queue.map(t => unitLabel(g, U(g, t))).join('，')}${b.pending.difficulty > 1 ? `（响应难度${b.pending.difficulty}）` : ''}${a.note ? '：' + a.note : ''}`, b.groups);
     if (b.pending.unrespondable) { while (b.pending && b.pending.type === 'respond') hitCurrent(g, b, '无法响应'); }
   }
@@ -1788,6 +1928,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
       const ok = colorSet(p.color).some(c => BEATEN_BY[c] === us.style);
       if (!ok) throw new Error(`战术风格${COLOR_NAME[us.style]}克制不了${colorLabel(p.color)}攻击`);
       us.styleUsed = true;
+      fx(g, { type: 'respond', unit: us.ref, target: tref, cards: [{ name: '战术风格', color: us.style, kind: 'style' }] }, b.groups);
       missCurrent(g, b, `${unitLabel(g, us)}用战术风格响应成功`);
       return;
     }
@@ -1804,12 +1945,14 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
       const r = canRespond(p, c.color, (a.declared || [])[i]);
       if (!r.ok && !a.override) throw new Error(`${c.name}（${colorLabel(c.color)}）不能响应${colorLabel(p.color)}攻击`);
     }
+    fx(g, { type: 'respond', unit: resp.ref, target: tref, cards: cards.map(id => cardSnap(g, id)) }, b.groups);
     cards.forEach(id => discardCard(resp, id));
     missCurrent(g, b, `${unitLabel(g, resp)} 用 ${cards.map(id => g.cards[id].name).join('、')} 响应成功${a.override ? '（GM判定/特殊响应）' : ''}`);
   }
   function missCurrent(g, b, text) {
     const p = b.pending; const tref = p.queue[p.idx];
     p.results.push({ t: tref, hit: false });
+    fx(g, { type: 'miss', unit: tref }, b.groups);
     log(g, text, b.groups);
     advancePending(g, b);
   }
@@ -1818,6 +1961,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     const tu = U(g, tref);
     const r = applyDamage(g, tu, p.base, p.bonus, p.dmgType);
     p.results.push({ t: tref, hit: true, dmg: r.hp });
+    fx(g, { type: 'hit', unit: tref, dmg: r.hp, absorbed: r.absorbed, reduced: r.reduced, hp: tu.hp, hpMax: tu.hpMax, dmgType: p.dmgType }, b.groups);
     log(g, `${unitLabel(g, tu)} ${why}，受到${DMG_TYPES[p.dmgType].n} ${r.hp}${r.absorbed ? `（AC吸收${r.absorbed}）` : ''}${r.reduced ? `（减伤${r.reduced}）` : ''}，HP ${tu.hp}/${tu.hpMax}`, b.groups);
     const colored = !['none', 'unknown'].includes(p.color);
     if (colored && r.hp >= 1) b.damaged = true;
@@ -1849,6 +1993,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     if (a.useKey) {
       if (us.dead || us.keys < 1) throw new Error('没有秘钥了');
       us.keys--; tu.hp = p.prevHp;
+      fx(g, { type: 'key', unit: tu.ref, keys: us.keys }, b.groups);
       log(g, `${unitLabel(g, us)} 使用秘钥，防止了这次致命伤害（剩余秘钥 ${us.keys}）`, b.groups);
     } else {
       killUnit(g, tu, b);
@@ -1864,6 +2009,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     const grp = groupOfRef(g, u.ref);
     const killerId = u.lastHitBy;
     const killer = killerId && G(g, killerId);
+    fx(g, { type: 'death', unit: u.ref, name: unitLabel(g, u) });
     log(g, `${unitLabel(g, u)} 死亡${killer ? `，击杀者：${killer.name}` : ''}`, 'all');
     // 一方死亡，所在组另一方立即退场（特殊能力由GM处理）
     const other = grp.units[u.role === 'servant' ? 'u' : 's'];
@@ -1895,6 +2041,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     if (ab.cd) ab.cdLeft = ab.cd;
     const cost = [o.mp ? `${o.mp}MP` : '', o.hp ? `${o.hp}HP` : '', (o.cards || []).length ? `${o.cards.length}张牌` : '', o.keys ? `${o.keys}秘钥` : ''].filter(Boolean).join('+');
     const vis = grp.battle ? (g.battles.find(x => x.id === grp.battle) || {}).groups : [grp.id];
+    fx(g, { type: 'ability', unit: u.ref, name: ab.name }, vis || [grp.id]);
     log(g, `${unitLabel(g, u)} 使用【${ab.name}】${cost ? '（消耗 ' + cost + '）' : ''}${o.note ? '：' + o.note : ''}`, vis || [grp.id]);
     log(g, `GM请结算：${grp.name}【${ab.name}】${o.note ? '：' + o.note : ''}`, 'gm');
     return ab;
@@ -1988,6 +2135,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
         if (!b) throw new Error('现在不需要这个操作');
         const p = b.post[grp.id];
         if (a.type === 'retreat') {
+        if (a.to) fx(g, { type: 'move', group: grp.id, from: grp.loc, to: a.to }, [grp.id]);
           if (a.to) {
             if (!adjMoves(g, grp.loc).some(m => m.to === a.to) && !chainMoves(g, grp.loc).includes(a.to)) throw new Error('战术撤离只能去相邻地点');
             log(g, `${grp.name} 战术撤离，往 ${a.to} 方向`, b.groups);
@@ -2030,7 +2178,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
         log(g, `${unitLabel(g, u)} 自行调整 ${f} ${a.delta > 0 ? '+' : ''}${a.delta}`, 'gm');
         return;
       }
-      case 'draw': { const u = grp.units[a.unit]; const n = draw(g, u, +a.n || 1); log(g, `${unitLabel(g, u)} 摸了${n}张（能力效果）`, [grp.id]); log(g, `${unitLabel(g, u)} 摸了${n}张`, 'gm'); return; }
+      case 'draw': { const u = grp.units[a.unit]; const n = draw(g, u, +a.n || 1); if (n) fx(g, { type: 'draw', unit: u.ref, cards: u.hand.slice(-n) }, [grp.id]); log(g, `${unitLabel(g, u)} 摸了${n}张（能力效果）`, [grp.id]); log(g, `${unitLabel(g, u)} 摸了${n}张`, 'gm'); return; }
       case 'discard': { const u = grp.units[a.unit]; discardCard(u, a.card); log(g, `${unitLabel(g, u)} 弃置 ${g.cards[a.card].name}`, [grp.id]); log(g, `${unitLabel(g, u)} 弃置 ${g.cards[a.card].name}`, 'gm'); return; }
       case 'setUsurper': {
         if (g.phase !== 'lobby') throw new Error('开局后不能再换篡者卡');
@@ -2151,6 +2299,8 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     v.cards = {}; vis.forEach(id => v.cards[id] = g.cards[id]);
     v.decls = g.decls.filter(x => x.to === gid || x.from.includes(gid));
     v.log = g.log.filter(l => l.vis === 'all' || (Array.isArray(l.vis) && l.vis.includes(gid))).slice(-300);
+    v.fx = (g.fx || []).filter(e => e.vis === 'all' || (Array.isArray(e.vis) && e.vis.includes(gid)));
+    v.fxSeq = g.fxSeq || 0;
     // 能力替换的两个候选
     v.offers = {};
     g.battles.forEach(b => { const p = b.post[gid]; if (p && p.replaced === null) p.offer.forEach(pid => { const x = g.pool.find(y => y.pid === pid); if (x) v.offers[pid] = x; }); });
@@ -2390,8 +2540,11 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     const scroll = window.scrollY;
     const ae = document.activeElement;
     const keep = ae && ae.dataset && ae.dataset.on && /INPUT|TEXTAREA/.test(ae.tagName) ? { on: ae.dataset.on, k: ae.dataset.k || '', i: ae.dataset.i || '', s: ae.selectionStart, e: ae.selectionEnd } : null;
+    const gfx = S.tab === 'game' && window.SGFx && window.SGGameUI;
+    if (gfx) SGFx.before();
     $('#main').innerHTML = fn();
     window.scrollTo(0, scroll);
+    if (gfx) { try { const i = SGGameUI.fxInfo(); if (i) SGFx.after(i.view, i.ctx); } catch (e) { /* 动画出错不影响页面 */ } }
     if (keep) {
       const el = [...document.querySelectorAll(`[data-on="${keep.on}"]`)].find(x => (x.dataset.k || '') === keep.k && (x.dataset.i || '') === keep.i);
       if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch (e) { /* */ } }
@@ -3130,6 +3283,244 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
   };
 })();
 </script>
+<script>/* 对局动画：Web Animations API + FLIP，无第三方库
+ * 渲染前 before() 记下元素位置；渲染后 after(view) 让留下来的元素从旧位置滑到新位置，
+ * 再按顺序播放引擎新产生的事件（出牌、响应、命中、格挡、摸牌、移动、轮次……）。
+ * 系统开启「减少动态效果」时只做最简单的淡入，不做位移。
+ */
+(function () {
+  const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ST = { rects: {}, bars: {}, seen: {}, queue: Promise.resolve(), layer: null };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const COL = { r: '#b2342a', g: '#3b7a4c', b: '#2c5a96', black: '#1d1a1a', white: '#f4efe4', yellow: '#c9a21c', none: '#b9ae9e', unknown: '#b9ae9e' };
+  const GLYPH = { r: '猛', g: '迅', b: '技' };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function layer() {
+    if (ST.layer && document.body.contains(ST.layer)) return ST.layer;
+    const d = document.createElement('div'); d.className = 'fxlayer'; d.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(d); ST.layer = d; return d;
+  }
+  const rectOf = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  const center = r => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+  const q = sel => document.querySelector(sel);
+  const qs = sel => Array.from(document.querySelectorAll(sel));
+
+  // ---------- FLIP ----------
+  function before() {
+    ST.rects = {}; ST.bars = {};
+    qs('[data-flip]').forEach(el => { ST.rects[el.dataset.flip] = rectOf(el); });
+    qs('[data-bar]').forEach(el => { const i = el.querySelector('i'); if (i) ST.bars[el.dataset.bar] = i.style.width; });
+  }
+  function flip() {
+    if (reduce()) return;
+    qs('[data-flip]').forEach(el => {
+      const o = ST.rects[el.dataset.flip]; if (!o) return;
+      const n = rectOf(el);
+      const dx = o.x - n.x, dy = o.y - n.y;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    });
+    qs('[data-bar]').forEach(el => {
+      const i = el.querySelector('i'); const o = ST.bars[el.dataset.bar];
+      if (!i || o == null || o === i.style.width) return;
+      i.animate([{ width: o }, { width: i.style.width }], { duration: 650, easing: 'cubic-bezier(.3,.6,.2,1)' });
+    });
+  }
+
+  // ---------- 漂浮的卡 ----------
+  function floatCard(c, at, big) {
+    const el = document.createElement('div');
+    const color = c && c.color;
+    el.className = 'fxcard' + (big ? ' big' : '');
+    el.style.setProperty('--cc', COL[color] || (color === 'rainbow' ? '#8a5' : '#b9ae9e'));
+    if (color === 'rainbow') el.classList.add('rainbow');
+    const glyph = c && c.kind === 'base' ? GLYPH[color] : '';
+    el.innerHTML = glyph ? `<b class="g">${glyph}</b><span>${esc(c.name)}</span>` : `<span class="nm">${esc(c ? c.name : '')}</span>${c && c.kind === 'loc' ? '<i>地点</i>' : ''}`;
+    const w = big ? 120 : 88, h = big ? 168 : 124;
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+    el.style.left = (at.x - w / 2) + 'px'; el.style.top = (at.y - h / 2) + 'px';
+    layer().appendChild(el);
+    return el;
+  }
+  async function fly(c, from, to, o = {}) {
+    const el = floatCard(c, from, o.big);
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const rot = o.rot != null ? o.rot : (Math.random() * 16 - 8);
+    if (reduce()) { await el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }).finished; }
+    else await el.animate([
+      { transform: 'translate(0,0) scale(.85) rotate(0deg)', opacity: 0 },
+      { opacity: 1, offset: .15 },
+      { transform: `translate(${dx * .6}px,${dy * .6 - 40}px) scale(1.12) rotate(${rot / 2}deg)`, offset: .6 },
+      { transform: `translate(${dx}px,${dy}px) scale(1) rotate(${rot}deg)`, opacity: 1 },
+    ], { duration: o.dur || 620, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'forwards' }).finished;
+    return el;
+  }
+  async function vanish(el, delay) {
+    await sleep(delay || 0);
+    if (!el) return;
+    await el.animate([{ opacity: 1 }, { opacity: 0, transform: el.style.transform + ' scale(.9)' }], { duration: 260, fill: 'forwards' }).finished.catch(() => {});
+    el.remove();
+  }
+
+  // ---------- 文字效果 ----------
+  function pop(text, at, cls, dur) {
+    const el = document.createElement('div'); el.className = 'fxpop ' + (cls || ''); el.textContent = text;
+    el.style.left = at.x + 'px'; el.style.top = at.y + 'px';
+    layer().appendChild(el);
+    const a = el.animate(reduce() ? [{ opacity: 1 }, { opacity: 0 }] : [
+      { transform: 'translate(-50%,-30%) scale(.6)', opacity: 0 },
+      { transform: 'translate(-50%,-90%) scale(1.25)', opacity: 1, offset: .25 },
+      { transform: 'translate(-50%,-140%) scale(1)', opacity: 1, offset: .7 },
+      { transform: 'translate(-50%,-190%) scale(.95)', opacity: 0 },
+    ], { duration: dur || 1100, easing: 'ease-out', fill: 'forwards' });
+    a.finished.then(() => el.remove());
+    return a.finished;
+  }
+  async function banner(big, small, tone) {
+    const el = document.createElement('div'); el.className = 'fxbanner ' + (tone || '');
+    el.innerHTML = `<b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ''}`;
+    layer().appendChild(el);
+    await el.animate(reduce() ? [{ opacity: 0 }, { opacity: 1 }, { opacity: 1 }, { opacity: 0 }] : [
+      { opacity: 0, transform: 'translate(-50%,-50%) scaleX(.6)', filter: 'blur(6px)' },
+      { opacity: 1, transform: 'translate(-50%,-50%) scaleX(1)', filter: 'blur(0)', offset: .18 },
+      { opacity: 1, transform: 'translate(-50%,-50%) scaleX(1)', offset: .78 },
+      { opacity: 0, transform: 'translate(-50%,-50%) scaleX(1.08)', filter: 'blur(4px)' },
+    ], { duration: 1250, easing: 'ease-out', fill: 'forwards' }).finished;
+    el.remove();
+  }
+  function shake(el) {
+    if (!el || reduce()) return;
+    el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(0)' }], { duration: 380, easing: 'ease-out' });
+    el.animate([{ boxShadow: 'inset 0 0 0 999px rgba(226,115,95,.28)' }, { boxShadow: 'inset 0 0 0 999px rgba(226,115,95,0)' }], { duration: 600 });
+  }
+  function ring(at, color) {
+    const el = document.createElement('div'); el.className = 'fxring'; el.style.left = at.x + 'px'; el.style.top = at.y + 'px'; el.style.borderColor = color || '#c6a04b';
+    layer().appendChild(el);
+    el.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0 }], { duration: 900, easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove());
+  }
+  async function token(text, from, to, mine) {
+    const el = document.createElement('div'); el.className = 'fxtoken' + (mine ? ' me' : ''); el.textContent = text;
+    el.style.left = from.x + 'px'; el.style.top = from.y + 'px';
+    layer().appendChild(el);
+    const dx = to.x - from.x, dy = to.y - from.y;
+    await el.animate(reduce() ? [{ opacity: 1 }, { opacity: 0 }] : [
+      { transform: 'translate(-50%,-50%) scale(.8)' },
+      { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 30}px)) scale(1.15)` },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)` },
+    ], { duration: 720, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }).finished;
+    ring(to, mine ? '#b8352a' : '#c6a04b');
+    await sleep(120); el.remove();
+  }
+  async function dice(order, rolls, agi, names) {
+    const box = document.createElement('div'); box.className = 'fxdice';
+    box.innerHTML = order.map(id => `<div><span>${esc(names[id] || id)}</span><b data-d="${id}">--</b><i>敏捷 ${agi[id] >= 0 ? ['E', 'D', 'C', 'B', 'A', 'A+', 'A++'][agi[id]] || agi[id] : '—'}</i></div>`).join('');
+    layer().appendChild(box);
+    box.animate([{ opacity: 0, transform: 'translate(-50%,-40%)' }, { opacity: 1, transform: 'translate(-50%,-50%)' }], { duration: 260, fill: 'forwards' });
+    if (!reduce()) for (let k = 0; k < 10; k++) { order.forEach(id => { const b = box.querySelector(`[data-d="${id}"]`); b.textContent = 1 + Math.floor(Math.random() * 100); }); await sleep(55); }
+    order.forEach(id => { box.querySelector(`[data-d="${id}"]`).textContent = rolls[id]; });
+    await sleep(1100);
+    await box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).finished; box.remove();
+  }
+
+  // ---------- 事件 → 动画 ----------
+  const unitEl = ref => q(`[data-unit="${ref}"]`);
+  const PREV = () => ST.rects;
+  function srcPoint(key, fallbackEl, edge) {
+    const r = PREV()[key];
+    if (r) return center(r);
+    if (fallbackEl) return center(rectOf(fallbackEl));
+    return { x: window.innerWidth / 2, y: edge === 'top' ? -80 : window.innerHeight + 80 };
+  }
+  function tablePoint() { const t = q('[data-fxtable]'); return t ? center(rectOf(t)) : { x: window.innerWidth / 2, y: window.innerHeight / 2 }; }
+
+  async function play(ev, ctx) {
+    const me = ctx.me; const names = ctx.names;
+    const mine = ref => ref && ref.split(':')[0] === me;
+    switch (ev.type) {
+      case 'round': await banner(`第${ctx.cn(ev.r)}回合`, ev.chain ? ev.chain + '开放' : ''); break;
+      case 'battleStart': await banner('交　战', ev.loc, 'red'); await dice(ev.order, ev.rolls, ev.agi, names); break;
+      case 'turn': if (ev.group === me) await banner('轮到你们', `剩余动作 ${ev.actions}`, 'gold'); else { const el = q('[data-fxturn]'); if (el && !reduce()) el.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 500 }); } break;
+      case 'attack': {
+        const from = mine(ev.from) ? srcPoint('card:' + (ev.card && ev.card.id), unitEl(ev.from), 'bottom') : (unitEl(ev.from) ? center(rectOf(unitEl(ev.from))) : { x: window.innerWidth / 2, y: -80 });
+        const to = tablePoint();
+        const el = await fly(ev.card, from, to, { big: true, rot: -4 });
+        ST.onTable = el;
+        break;
+      }
+      case 'respond': {
+        const from = mine(ev.unit) ? srcPoint('card:' + (ev.cards[0] && ev.cards[0].id), unitEl(ev.unit), 'bottom') : (unitEl(ev.unit) ? center(rectOf(unitEl(ev.unit))) : { x: window.innerWidth / 2, y: -80 });
+        const to = tablePoint(); to.x += 70; to.y += 18;
+        const els = [];
+        for (const c of ev.cards) { els.push(await fly(c, from, to, { big: true, rot: 8, dur: 480 })); to.x += 26; }
+        ST.respEls = els;
+        break;
+      }
+      case 'miss': {
+        const at = ST.onTable ? center(rectOf(ST.onTable)) : tablePoint();
+        await pop('格挡', at, 'guard', 900);
+        vanish(ST.onTable, 0); (ST.respEls || []).forEach(e => vanish(e, 80)); ST.onTable = null; ST.respEls = null;
+        break;
+      }
+      case 'hit': {
+        const tEl = unitEl(ev.unit);
+        const at = tEl ? center(rectOf(tEl)) : tablePoint();
+        if (ST.onTable && !reduce()) { const r = center(rectOf(ST.onTable)); ST.onTable.animate([{ transform: 'none' }, { transform: `translate(${at.x - r.x}px,${at.y - r.y}px) scale(.5)`, opacity: 0 }], { duration: 260, fill: 'forwards' }); }
+        shake(tEl);
+        pop(ev.dmg > 0 ? `-${ev.dmg}` : '0', at, ev.dmg > 0 ? 'dmg' : 'zero', 1200);
+        if (ev.absorbed) setTimeout(() => pop(`AC -${ev.absorbed}`, { x: at.x + 60, y: at.y + 10 }, 'ac', 900), 150);
+        setTimeout(() => { if (ST.onTable) ST.onTable.remove(); ST.onTable = null; }, 300);
+        await sleep(700);
+        break;
+      }
+      case 'key': { const tEl = unitEl(ev.unit); await pop('秘钥 · 免死', tEl ? center(rectOf(tEl)) : tablePoint(), 'guard', 1300); break; }
+      case 'death': { const tEl = unitEl(ev.unit); if (tEl && !reduce()) tEl.animate([{ filter: 'none' }, { filter: 'grayscale(1) brightness(.6)' }], { duration: 900, fill: 'forwards' }); await banner(`${ev.name} 退场`, '', 'red'); break; }
+      case 'battleEnd': await banner('战斗结束', ev.why); break;
+      case 'draw': {
+        if (ev.unit.split(':')[0] !== me) break;
+        const deck = q(`[data-deck="${ev.unit}"]`);
+        const from = deck ? center(rectOf(deck)) : { x: window.innerWidth - 60, y: window.innerHeight - 60 };
+        if (reduce()) break;
+        ev.cards.forEach((id, i) => {
+          const el = q(`[data-card="${id}"]`); if (!el) return;
+          const to = center(rectOf(el));
+          el.animate([{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px) scale(.6) rotate(-12deg)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: i * 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+        });
+        await sleep(200 + ev.cards.length * 60);
+        break;
+      }
+      case 'move': {
+        const a = q(`[data-node="${ev.from}"]`), b = q(`[data-node="${ev.to}"]`);
+        if (a && b) await token(ev.flee ? '逃' : (ev.group === me ? '我' : (names[ev.group] || '?').slice(0, 2)), center(rectOf(a)), center(rectOf(b)), ev.group === me);
+        break;
+      }
+      case 'scout': { const n = q(`[data-node="${ev.loc}"]`); if (n) { const c = center(rectOf(n)); ring(c, '#9fb0c9'); setTimeout(() => ring(c, '#9fb0c9'), 220); await sleep(380); } break; }
+      case 'encounter': await banner('遭　遇', ev.loc, 'gold'); break;
+      case 'ability': { const el = unitEl(ev.unit); if (el) await pop(`【${ev.name}】`, center(rectOf(el)), 'abil', 1100); break; }
+    }
+  }
+
+  /** 渲染后调用：先做FLIP，再排队播放新事件 */
+  function after(view, ctx) {
+    flip();
+    if (!view || !view.fx) return;
+    const key = ctx.key;
+    if (ST.lastKey !== key) { ST.gen = (ST.gen || 0) + 1; ST.lastKey = key; if (ST.layer) ST.layer.innerHTML = ''; ST.onTable = null; ST.respEls = null; }
+    const seq = view.fxSeq || 0;
+    if (ST.seen[key] == null || seq < ST.seen[key]) { ST.seen[key] = seq; return; } // 第一次看到/撤销后：不回放旧事件
+    const fresh = view.fx.filter(e => e.n > ST.seen[key]);
+    ST.seen[key] = seq;
+    if (!fresh.length) return;
+    // 一次涌入太多（比如AI连续行动）时只播最后几条
+    const list = fresh.length > 14 ? fresh.slice(-14) : fresh;
+    const gen = ST.gen;
+    ST.queue = ST.queue.then(async () => { for (const ev of list) { if (gen !== ST.gen) return; try { await play(ev, ctx); } catch (e) { /* 动画失败不影响游戏 */ } } });
+  }
+  function reset(key) { delete ST.seen[key]; }
+
+  window.SGFx = { before, after, reset, banner, pop };
+})();
+</script>
 <script>/* 时缝之战 · 对局界面（玩家视角 / GM视角 / 本地测试） */
 (function () {
   const X = window.SGUI, Gm = window.SGGame, R = window.SGRules;
@@ -3225,7 +3616,7 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
       const marks = (o.marks || {})[n.id] || [];
       const isMe = o.meLoc === n.id;
       const c = cand.has(n.id);
-      return `<g class="mnode ${isMe ? 'me' : ''} ${c ? 'cand' : ''}" ${c || o.clickAll ? `data-a="mapClick" data-k="${esc(n.id)}"` : ''} transform="translate(${n.x - NW / 2},${n.y - NH / 2})">
+      return `<g class="mnode ${isMe ? 'me' : ''} ${c ? 'cand' : ''}" data-node="${esc(n.id)}" ${c || o.clickAll ? `data-a="mapClick" data-k="${esc(n.id)}"` : ''} transform="translate(${n.x - NW / 2},${n.y - NH / 2})">
         <rect width="${NW}" height="${NH}" rx="4"/><text x="${NW / 2}" y="${NH / 2 + 9}" text-anchor="middle">${esc(n.id)}</text>
         ${pills(marks.map(mk => ({ t: mk.t, cls: mk.cls, title: mk.title })).concat(((o.sh || {})[n.id] || []).map(t => ({ t: '据·' + t, cls: 'psh' }))))}
         ${v.akasha && v.akasha.loc === n.id ? `<text x="-6" y="-4" class="akt">★</text>` : ''}
@@ -3261,27 +3652,48 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     if (!c) return '';
     return `<button class="chip ${COLCLS[c.color] || 'cn'} ${o.sel ? 'on' : ''} ${o.dim ? 'dim' : ''}" ${o.act ? `data-a="${o.act}" data-id="${c.id}"` : 'disabled'} title="${esc(c.kind === 'loc' ? '地点牌' : Gm.colorLabel(c.color))}">${esc(c.name)}${c.kind === 'loc' ? '' : ''}</button>`;
   }
-  function bar(v, max, cls) { const p = max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0; return `<span class="gbar ${cls || ''}"><i style="width:${p}%"></i></span>`; }
+  const GLYPH = { r: '猛', g: '迅', b: '技' };
+  function face(c) {
+    if (c.kind === 'base') return `<b class="g">${GLYPH[c.color] || '击'}</b><span class="t">${esc(c.name.split('·')[1] || c.name)}</span>`;
+    if (c.kind === 'loc') return `<span class="nm">${esc(c.loc)}</span><i>地点牌</i>`;
+    if (c.kind === 'style') return `<span class="nm">战术风格</span><i>${esc(CN[c.color] || '')}</i>`;
+    return `<span class="nm">${esc(c.name)}</span><i>${esc(Gm.colorLabel(c.color))}</i>`;
+  }
+  function pcClass(c) { return 'pc ' + (COLCLS[c.color] || 'cn') + (c.kind === 'loc' ? ' loc' : '') + (c.kind === 'base' ? ' base' : ''); }
+  // 扇形手牌
+  function handFan(v, u, o = {}) {
+    const ids = u.hand; const n = ids.length; const mid = (n - 1) / 2;
+    const ov = n > 9 ? 34 : n > 6 ? 24 : 14;
+    const cards = ids.map((id, i) => {
+      const c = v.cards[id]; if (!c) return '';
+      const sel = (o.sel || []).includes(id);
+      const dim = o.legal && !o.legal(c);
+      const r = (i - mid) * (o.big ? 2.6 : 2); const y = Math.abs(i - mid) * (o.big ? 2.6 : 1.8);
+      return `<button class="${pcClass(c)} ${sel ? 'on' : ''} ${dim ? 'dim' : ''} ${o.legal && !dim ? 'glow' : ''}" style="--r:${r}deg;--y:${y}px;--ov:${i ? ov : 0}px" data-card="${id}" data-flip="card:${id}" ${o.act ? `data-a="${o.act}" data-id="${id}"` : 'tabindex="-1"'} title="${esc(c.name)}">${face(c)}</button>`;
+    }).join('');
+    return `<div class="fan ${o.big ? 'big' : ''}"><span class="pile" data-deck="${u.ref}" title="牌堆">${u.deck.length}</span><div class="fanc">${cards || '<span class="dim small">没有手牌</span>'}</div><span class="pile disc" title="弃牌堆">${u.discard.length}</span></div>`;
+  }
+  function bigCard(c, extra) { return `<div class="tcard ${COLCLS[c.color] || 'cn'} ${c.kind === 'base' ? 'base' : ''}">${face(c)}${extra || ''}</div>`; }
+  function bar(v, max, cls, key) { const p = max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0; return `<span class="gbar ${cls || ''} ${p < 34 ? 'low' : ''}" ${key ? `data-bar="${key}"` : ''}><i style="width:${p}%"></i></span>`; }
   function unitBlock(v, grp, k, mine) {
     const u = grp.units[k];
     if (!u) return '';
     const isS = k === 's';
     const title = isS ? `${esc(u.cls || '幻身')}${u.name ? '　<span class="muted">' + esc(u.name) + '</span>' : ''}` : `篡者　<span class="muted">${esc(u.name || '')}</span>`;
-    if (!mine) return `<div class="unit ${u.dead ? 'deadu' : ''}"><div class="uh"><b>${isS ? esc(u.cls || '幻身') : '篡者'}</b></div>
-      <div class="ust">HP ${u.hp}/${u.hpMax} ${bar(u.hp, u.hpMax)}${u.ac ? `　AC ${u.ac}` : ''}　手牌 ${u.handCount}</div>${u.status ? `<div class="small muted">${esc(u.status)}</div>` : ''}</div>`;
+    if (!mine) return `<div class="unit ${u.dead ? 'deadu' : ''}" data-unit="${u.ref}"><div class="uh"><b>${isS ? esc(u.cls || '幻身') : '篡者'}</b></div>
+      <div class="ust">HP ${u.hp}/${u.hpMax} ${bar(u.hp, u.hpMax, '', u.ref)}${u.ac ? `　AC ${u.ac}` : ''}　手牌 ${u.handCount}</div>${u.status ? `<div class="small muted">${esc(u.status)}</div>` : ''}</div>`;
     const ref = u.ref;
     const hand = u.hand.map(id => v.cards[id]);
-    return `<div class="unit ${u.dead ? 'deadu' : ''}">
+    return `<div class="unit ${u.dead ? 'deadu' : ''}" data-unit="${ref}">
       <div class="uh"><b>${title}</b>${u.dead ? '<span class="err small">已退场</span>' : ''}<span class="sp"></span>${!isS ? `<span class="small">秘钥 <b>${u.keys}</b>　风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || u.style)}</b>${u.styleUsed ? '（已用）' : ''}</span>` : ''}</div>
       <div class="ust">
-        <span>HP <b>${u.hp}</b>/${u.hpMax} ${bar(u.hp, u.hpMax)}</span>
+        <span>HP <b>${u.hp}</b>/${u.hpMax} ${bar(u.hp, u.hpMax, '', ref)}</span>
         <span>MP <b>${u.mp}</b>/${u.mpMax}${u.extraMp ? `<i class="ex">+${u.extraMp}</i>` : ''} <button class="tiny" data-a="gself" data-k="${ref}|mp|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|mp|1">＋</button></span>
         <span>AC <b>${u.ac}</b> <button class="tiny" data-a="gself" data-k="${ref}|ac|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|ac|1">＋</button></span>
         <span>减伤 <b>${u.dr}</b> <button class="tiny" data-a="gself" data-k="${ref}|dr|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|dr|1">＋</button></span>
         <span>伤害 <b>${u.dmg}</b></span>${isS ? `<span>动作 <b>${u.actions}</b></span>` : ''}<span>手牌上限 <b>${u.handLimit}</b></span>
       </div>
-      <div class="hand2">${hand.map(c => chip(c, { act: 'gpick', sel: GS.sel.includes(c.id) })).join('') || '<span class="dim small">没有手牌</span>'}
-        <span class="muted small" style="margin-left:6px">牌堆 ${u.deck.length}　弃牌 ${u.discard.length}</span></div>
+      ${handFan(v, u, { act: 'gpick', sel: GS.sel })}
       ${GS.sel.some(id => u.hand.includes(id)) ? `<div class="row small" style="margin:4px 0 8px"><button class="btn sm" data-a="gdiscardSel" data-k="${k}">弃置选中的牌</button><button class="btn sm ghost" data-a="gclearSel">取消选择</button></div>` : ''}
       <div class="abl">${u.abilities.map(a => `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}">
         <button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}">${a.hr ? '★' : ''}${esc(a.name)}</button>
@@ -3371,6 +3783,8 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
   // ---------- 玩家视角 ----------
   function playerHTML(v) {
     const me = v.groups.find(g => g.id === v.me);
+    const activeB = v.phase === 'battle' && me.alive && (v.battles || []).find(x => x.id === me.battle && !x.over);
+    if (activeB) return tableHTML(v, me, activeB);
     const marks = { [me.loc]: [{ t: '我', cls: 'mme', title: '你们' }] };
     v.groups.filter(g => g.id !== me.id && g.here).forEach(g => marks[g.here].push({ t: short(g.name), title: g.name }));
     const sh = {}; me.strongholds.forEach(l => (sh[l] = sh[l] || []).push('我'));
@@ -3522,83 +3936,120 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 
   // ---------- 战斗 ----------
   function battleHTML(v, me) {
-    const b = (v.battles || []).find(x => x.id === me.battle) || (v.battles || []).find(x => x.post && x.post[me.id] && (x.post[me.id].retreat === null || x.post[me.id].replaced === null));
-    if (!b) return `<div class="notice">本回合你们没有战斗。等战斗阶段结束。</div>`;
-    if (b.over) return postHTML(v, me, b);
-    const gname = id => (v.groups.find(g => g.id === id) || {}).name || id;
-    const unitOf = ref => { const [gid, k] = ref.split(':'); const g = v.groups.find(x => x.id === gid); return g && g.units && g.units[k]; };
-    const uname = ref => { const [gid, k] = ref.split(':'); return gname(gid) + (k === 's' ? '幻身' : '篡者'); };
-    const curId = b.order[b.cur];
-    const order = `<div class="border">${b.order.map((id, i) => `<span class="${i === b.cur ? 'curt' : ''} ${id === me.id ? 'mine' : ''}">${esc(gname(id))}</span>`).join('<i>→</i>')}</div>`;
-    const foes = b.groups.filter(id => id !== me.id).map(id => v.groups.find(g => g.id === id)).filter(g => g && g.alive);
-    const foeHTML = foes.map(o => `<div class="foe"><b>${esc(o.name)}</b>${o.units ? ['s', 'u'].map(k => unitBlock(v, o, k, false)).join('') : ''}</div>`).join('');
-    let act = '';
-    const p = b.pending;
-    if (p && p.type === 'respond') {
-      const tref = p.queue[p.idx];
-      const tgtMine = tref.split(':')[0] === me.id;
-      const atkTxt = `${esc(uname(p.from))} 用 ${esc(p.src)} 发起 <b>${esc(Gm.colorLabel(p.color))}</b> 攻击 → ${esc(uname(tref))}${p.difficulty > 1 ? `，响应难度 ${p.difficulty}` : ''}，${esc(Gm.DMG_TYPES[p.dmgType].n)} ${p.base}${p.bonus ? '+' + p.bonus : ''}${p.note ? '（' + esc(p.note) + '）' : ''}`;
-      if (tgtMine) {
-        const k = tref.split(':')[1];
-        const resp = GS.f.respUnit || k;
-        const ru = me.units[resp];
-        const us = me.units.u;
-        const styleOk = !us.dead && !us.styleUsed && ['r', 'g', 'b'].includes(us.style) && ((p.color === 'r' && us.style === 'b') || (p.color === 'g' && us.style === 'r') || (p.color === 'b' && us.style === 'g'));
-        const selHere = GS.sel.filter(id => ru.hand.includes(id));
-        act = `<div class="gpanel hot"><h3>你们被攻击了</h3><div style="margin-bottom:10px">${atkTxt}</div>
-          ${k === 'u' ? `<div class="seg"><button class="${resp === 'u' ? 'on' : ''}" data-a="grespU" data-k="u">篡者自己响应</button><button class="${resp === 's' ? 'on' : ''}" data-a="grespU" data-k="s">幻身替篡者响应</button></div>` : ''}
-          <div class="small muted" style="margin:8px 0">选 ${p.difficulty} 张能响应的牌（高亮的是规则上能响应的）：</div>
-          <div class="hand2">${ru.hand.map(id => { const c = v.cards[id]; const ok = Gm.canRespond(p, c.color, (GS.f.decl2 || {})[id] || BEAT(p.color)).ok; return chip(c, { act: 'gpick', sel: GS.sel.includes(id), dim: !ok }); }).join('')}</div>
-          ${selHere.filter(id => v.cards[id].color === 'rainbow').map(id => `<label class="f">万色「${esc(v.cards[id].name)}」宣言<select data-on="gdecl2" data-k="${id}">${['r', 'g', 'b'].map(c => `<option value="${c}" ${((GS.f.decl2 || {})[id] || BEAT(p.color)) === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>`).join('')}
-          <label class="chk small" style="margin:8px 0"><input type="checkbox" data-on="gf" data-k="override" ${GS.f.override ? 'checked' : ''}> 特殊响应（能力允许的响应方式，不检查颜色，GM可见）</label>
-          <div class="row"><button class="btn pri" data-a="grespond" ${selHere.length >= p.difficulty ? '' : 'disabled'}>用选中的牌响应</button>
-            ${styleOk ? '<button class="btn" data-a="grespStyle">篡者战术风格响应</button>' : ''}<span class="sp"></span><button class="btn danger" data-a="gtake">不响应，承受</button></div></div>`;
-      } else act = `<div class="notice">${atkTxt}<br><span class="muted small">等待 ${esc(uname(tref))} 响应…</span></div>`;
-    } else if (p && p.type === 'death') {
-      if (p.unit.split(':')[0] === me.id) {
-        const us = me.units.u;
-        act = `<div class="gpanel hot"><h3>${esc(uname(p.unit))} 濒死</h3><div class="small muted" style="margin-bottom:12px">可以用篡者的秘钥①防止这次致命伤害。${b.forced ? '强迫战斗中，最后一划秘钥不可使用。' : ''}</div>
-          <div class="row">${!us.dead && us.keys > 0 && !(b.forced && us.keys <= 1) ? `<button class="btn pri" data-a="gdeath" data-k="key">使用秘钥（剩 ${us.keys}）</button>` : '<span class="muted small">没有可用的秘钥</span>'}<span class="sp"></span><button class="btn danger" data-a="gdeath" data-k="die">接受死亡</button></div></div>`;
-      } else act = `<div class="notice">${esc(uname(p.unit))} 濒死，等待他们决定是否用秘钥…</div>`;
-    } else if (curId === me.id) {
-      act = attackForm(v, me, b, foes);
-    } else act = `<div class="notice">轮到 ${esc(gname(curId))}，剩余动作 ${b.actionsLeft}</div>`;
-    return `<div class="gpanel"><h3>${esc(b.loc)} 战斗　第${b.round}战斗轮</h3>${order}<div class="small muted">本轮${b.damaged ? '已有' : '还没有'}造成伤害的有色攻击${b.damaged ? '，战斗会继续' : '；这一轮结束时仍没有，战斗就结束'}</div></div>
-      ${act}<div class="foes">${foeHTML}</div>`;
+    const b = (v.battles || []).find(x => x.post && x.post[me.id] && (x.post[me.id].retreat === null || x.post[me.id].replaced === null));
+    if (b) return postHTML(v, me, b);
+    return `<div class="notice">本回合你们没有战斗，等战斗阶段结束。</div>`;
   }
   const BEAT = c => ({ r: 'b', g: 'r', b: 'g' }[c] || 'r');
-  function attackForm(v, me, b, foes) {
+
+  // 战斗牌桌：对手在上，出牌区在中，自己在下
+  function tableHTML(v, me, b) {
+    const gname = id => (v.groups.find(g => g.id === id) || {}).name || id;
+    const uname = ref => { const [gid, k] = ref.split(':'); return gname(gid) + (k === 's' ? '·幻身' : '·篡者'); };
+    const p = b.pending;
+    const curId = b.order[b.cur];
+    const myTurn = curId === me.id && !p;
     const f = GS.f;
-    const unit = f.aUnit || 's';
-    const src = f.aSrc || 'card';
-    const au = me.units[unit];
-    const cards = au.hand.filter(id => v.cards[id].kind !== 'loc');
-    const selCard = GS.sel.find(id => cards.includes(id));
-    const targets = [];
-    foes.forEach(o => o.units && ['s', 'u'].forEach(k => { const u = o.units[k]; if (u && !u.dead) targets.push([o.id + ':' + k, o.name + (k === 's' ? '·幻身' : '·篡者')]); }));
-    const tsel = f.aT && f.aT.length ? f.aT : (targets[0] ? [targets[0][0]] : []);
-    const card = selCard && v.cards[selCard];
-    return `<div class="gpanel hot"><div class="row"><h3 style="margin:0">轮到你们　剩余动作 <b style="font-size:20px">${b.actionsLeft}</b></h3><span class="sp"></span><button class="btn" data-a="gendTurn">结束行动</button></div>
-      <div class="seg" style="margin-top:12px"><button class="${unit === 's' ? 'on' : ''}" data-a="gaU" data-k="s">幻身攻击</button><button class="${unit === 'u' ? 'on' : ''}" data-a="gaU" data-k="u" ${me.units.u.dead ? 'disabled' : ''}>篡者攻击</button></div>
-      <div class="seg" style="margin-top:8px"><button class="${src === 'card' ? 'on' : ''}" data-a="gaS" data-k="card">用手牌</button>${unit === 'u' ? `<button class="${src === 'style' ? 'on' : ''}" data-a="gaS" data-k="style" ${me.units.u.styleUsed ? 'disabled' : ''}>战术风格（${esc(CN[me.units.u.style] || '')}）</button>` : ''}<button class="${src === 'ability' ? 'on' : ''}" data-a="gaS" data-k="ability">能力攻击</button></div>
-      <div class="col" style="gap:10px;margin:12px 0">
-        ${src === 'card' ? `<div class="small muted">选一张牌：</div><div class="hand2">${cards.map(id => chip(v.cards[id], { act: 'gpick1', sel: id === selCard })).join('') || '<span class="dim small">没有可攻击的牌</span>'}</div>
-          ${card && card.color === 'rainbow' ? `<label class="f">万色宣言<select data-on="gf" data-k="aDecl">${['r', 'g', 'b'].map(c => `<option value="${c}" ${f.aDecl === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>` : ''}` : ''}
-        ${src === 'ability' ? `<label class="f">哪项能力<select data-on="gf" data-k="aAb">${au.abilities.map(a => `<option value="${a.id}" ${f.aAb === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
-          <label class="f">攻击颜色<select data-on="gf" data-k="aColor">${['r', 'g', 'b', 'none', 'black', 'white', 'yellow', 'unknown'].map(c => `<option value="${c}" ${f.aColor === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>` : ''}
-        <div><div class="small muted">目标（AOE可多选）</div>${targets.map(([ref, n]) => `<label class="chk" style="margin-right:14px"><input type="checkbox" data-on="gaT" data-k="${ref}" ${tsel.includes(ref) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div>
-        <div class="grid2">
-          <label class="f">伤害（默认伤害基准 ${au.dmg}）<input type="number" value="${f.aAmt != null && f.aAmt !== '' ? f.aAmt : ''}" placeholder="${au.dmg}" data-on="gf" data-k="aAmt"></label>
-          <label class="f">增伤（上限 ${au.dmg * 2}）<input type="number" min="0" value="${f.aBonus || 0}" data-on="gf" data-k="aBonus"></label>
-          <label class="f">伤害类型<select data-on="gf" data-k="aType">${Object.entries(Gm.DMG_TYPES).map(([k, t]) => `<option value="${k}" ${(f.aType || 'normal') === k ? 'selected' : ''}>${t.n}</option>`).join('')}</select></label>
-          <label class="f">响应难度<input type="number" min="1" value="${f.aDiff || 1}" data-on="gf" data-k="aDiff"></label>
-          <label class="f">消耗MP<input type="number" min="0" value="${f.aMp != null && f.aMp !== '' ? f.aMp : ''}" placeholder="${src === 'card' ? 1 : 0}" data-on="gf" data-k="aMp"></label>
-          <label class="f">额外消耗动作<input type="number" min="0" value="${f.aExtra || 0}" data-on="gf" data-k="aExtra"></label>
-        </div>
-        <label class="chk small"><input type="checkbox" data-on="gf" data-k="aUnresp" ${f.aUnresp ? 'checked' : ''}> 无法被响应</label>
-        <label class="f">说明（效果、附加状态等）<input type="text" value="${esc(f.aNote || '')}" data-on="gf" data-k="aNote"></label>
+    const tsel = f.aT || [];
+    const foes = b.groups.filter(id => id !== me.id).map(id => v.groups.find(g => g.id === id)).filter(Boolean);
+    const seat = (o, k) => {
+      const u = o.units && o.units[k]; if (!u) return '';
+      const ref = o.id + ':' + k;
+      const pickable = myTurn && !u.dead;
+      const backs = Math.min(u.handCount || 0, 8);
+      return `<div class="seat2 ${u.dead ? 'deadu' : ''} ${tsel.includes(ref) ? 'tsel' : ''} ${pickable ? 'pickable' : ''} ${p && p.type === 'respond' && p.queue[p.idx] === ref ? 'targeted' : ''}" data-unit="${ref}" ${pickable ? `data-a="gtgt" data-k="${ref}"` : ''}>
+        <div class="sn">${k === 's' ? esc(u.cls || '幻身') : '篡者'}${u.dead ? ' <span class="err small">退场</span>' : ''}</div>
+        <div class="hp"><b>${u.hp}</b><span>/${u.hpMax}</span>${bar(u.hp, u.hpMax, 'big', ref)}</div>
+        <div class="small muted">${u.ac ? `AC ${u.ac}　` : ''}${u.status ? esc(u.status) : '&nbsp;'}</div>
+        <div class="backs">${Array.from({ length: backs }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<span>${u.handCount || 0}</span></div>
+        ${tsel.includes(ref) ? '<div class="tmark">目标</div>' : ''}
+      </div>`;
+    };
+    const foesHTML = foes.map(o => `<div class="fgroup ${o.id === curId ? 'cur' : ''}"><div class="fname">${esc(o.name)}${o.id === curId ? '<span class="turnmark">行动中</span>' : ''}</div><div class="fseats">${seat(o, 's')}${seat(o, 'u')}</div></div>`).join('');
+    let center = '', controls = '';
+    if (p && p.type === 'respond') {
+      const tref = p.queue[p.idx];
+      const atkCard = { name: p.src, color: p.color, kind: /·(猛击|迅击|技击)$/.test(p.src) ? 'base' : 'ability' };
+      center = `${bigCard(atkCard)}<div class="tinfo"><b>${esc(uname(p.from))}</b> 发起 <b>${esc(Gm.colorLabel(p.color))}</b> 攻击<br>→ ${esc(uname(tref))}<br><span class="muted">${esc(Gm.DMG_TYPES[p.dmgType].n)} ${p.base}${p.bonus ? '+' + p.bonus : ''}${p.difficulty > 1 ? `　响应难度 ${p.difficulty}` : ''}${p.note ? '<br>' + esc(p.note) : ''}</span></div>`;
+      if (tref.split(':')[0] === me.id) {
+        const k = tref.split(':')[1];
+        const resp = f.respUnit || k; const ru = me.units[resp];
+        const us = me.units.u;
+        const styleOk = !us.dead && !us.styleUsed && ['r', 'g', 'b'].includes(us.style) && BEAT(p.color) === us.style;
+        const selHere = GS.sel.filter(id => ru.hand.includes(id));
+        controls = `<div class="tctl hot"><div class="tq">你们被攻击了：选 ${p.difficulty} 张能响应的牌（发光的可以响应）</div>
+          ${k === 'u' ? `<div class="seg"><button class="${resp === 'u' ? 'on' : ''}" data-a="grespU" data-k="u">篡者自己响应</button><button class="${resp === 's' ? 'on' : ''}" data-a="grespU" data-k="s">幻身替篡者响应</button></div>` : ''}
+          ${selHere.filter(id => v.cards[id].color === 'rainbow').map(id => `<label class="f">万色「${esc(v.cards[id].name)}」宣言<select data-on="gdecl2" data-k="${id}">${['r', 'g', 'b'].map(c => `<option value="${c}" ${((f.decl2 || {})[id] || BEAT(p.color)) === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>`).join('')}
+          <div class="row"><button class="btn pri" data-a="grespond" ${selHere.length >= p.difficulty ? '' : 'disabled'}>打出响应</button>${styleOk ? '<button class="btn" data-a="grespStyle">战术风格响应</button>' : ''}<button class="btn danger" data-a="gtake">不响应，承受</button></div>
+          <label class="chk small"><input type="checkbox" data-on="gf" data-k="override" ${f.override ? 'checked' : ''}> 特殊响应（能力允许的方式，不检查颜色）</label></div>`;
+      } else controls = `<div class="tctl"><div class="tq muted">等待 ${esc(uname(tref))} 响应…</div></div>`;
+    } else if (p && p.type === 'death') {
+      center = `<div class="tinfo big"><b>${esc(uname(p.unit))}</b><br>濒死</div>`;
+      if (p.unit.split(':')[0] === me.id) {
+        const us = me.units.u;
+        controls = `<div class="tctl hot"><div class="tq">可以用篡者的秘钥①防止这次致命伤害${b.forced ? '（强迫战斗：最后一划不可用）' : ''}</div><div class="row">${!us.dead && us.keys > 0 && !(b.forced && us.keys <= 1) ? `<button class="btn pri" data-a="gdeath" data-k="key">使用秘钥（剩 ${us.keys}）</button>` : '<span class="muted small">没有可用的秘钥</span>'}<button class="btn danger" data-a="gdeath" data-k="die">接受死亡</button></div></div>`;
+      } else controls = `<div class="tctl"><div class="tq muted">等待对方处理濒死…</div></div>`;
+    } else if (myTurn) {
+      const unit = f.aUnit || 's'; const src = f.aSrc || 'card';
+      const au = me.units[unit];
+      const selCard = GS.sel.find(id => au.hand.includes(id) && v.cards[id].kind !== 'loc');
+      const ready = (src !== 'card' || selCard) && tsel.length;
+      center = selCard ? bigCard(v.cards[selCard]) : src === 'style' ? bigCard({ name: '战术风格', color: me.units.u.style, kind: 'style' }) : `<div class="tinfo big" data-fxturn>轮到你们<br><span class="muted">剩余动作 ${b.actionsLeft}</span></div>`;
+      const steps = [];
+      if (src === 'card' && !selCard) steps.push(`在下方${unit === 's' ? '幻身' : '篡者'}手牌里选一张牌`);
+      if (!tsel.length) steps.push('点上方的对手选目标');
+      controls = `<div class="tctl hot"><div class="tq">${steps.length ? steps.join('，然后') : `准备好了　剩余动作 ${b.actionsLeft}`}</div>
+        <div class="row"><button class="btn pri" data-a="gattack" ${ready ? '' : 'disabled'}>出牌攻击</button><span class="sp"></span><button class="btn" data-a="gendTurn">结束行动</button></div>
+        <details class="more" ${f.moreOpen ? 'open' : ''}><summary data-a="gmore">更多攻击设置：能力攻击、增伤、伤害类型、响应难度</summary>${attackMore(v, me, au, unit, src)}</details></div>`;
+    } else {
+      center = `<div class="tinfo big" data-fxturn>轮到 ${esc(gname(curId))}<br><span class="muted">剩余动作 ${b.actionsLeft}</span></div>`;
+    }
+    const mySeat = k => {
+      const u = me.units[k]; const ref = me.id + ':' + k;
+      const active = myTurn && (f.aUnit || 's') === k;
+      const targeted = p && p.type === 'respond' && p.queue[p.idx] === ref;
+      let legal = null;
+      const respHere = p && p.type === 'respond' && p.queue[p.idx].split(':')[0] === me.id && (f.respUnit || p.queue[p.idx].split(':')[1]) === k;
+      if (respHere) legal = c => !!f.override || Gm.canRespond(p, c.color, (f.decl2 || {})[c.id] || BEAT(p.color)).ok;
+      const act = u.dead ? '' : active ? 'gpick1' : respHere ? 'gpick' : '';
+      return `<div class="myseat ${u.dead ? 'deadu' : ''} ${active ? 'active' : ''} ${targeted ? 'targeted' : ''}" data-unit="${ref}">
+        <div class="mh" ${myTurn && !u.dead && !active ? `data-a="gaU" data-k="${k}"` : ''}><b>${k === 's' ? esc(u.cls || '幻身') : '篡者'}</b><span class="muted">${esc(u.name)}</span>
+          <span class="hp"><b>${u.hp}</b>/${u.hpMax}</span>${bar(u.hp, u.hpMax, 'big', ref)}
+          <span class="small">MP <b>${u.mp}</b>${u.extraMp ? '+' + u.extraMp : ''}　AC <b>${u.ac}</b>${k === 'u' ? `　秘钥 <b>${u.keys}</b>　风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || '')}</b>${u.styleUsed ? '（已用）' : ''}` : `　伤害 <b>${u.dmg}</b>`}</span>
+          ${myTurn && !u.dead ? `<span class="pickme">${active ? '由它出牌' : '换成它出牌'}</span>` : ''}</div>
+        ${handFan(v, u, { act, sel: GS.sel, legal, big: k === 's' })}
+      </div>`;
+    };
+    return `<div class="gtable">
+      <div class="thead"><span><b>${esc(b.loc)}</b>　第${b.round}战斗轮</span><span class="torder">${b.order.map((id, i) => `<span class="${i === b.cur ? 'curt' : ''} ${id === me.id ? 'mine' : ''}">${esc(gname(id))}</span>`).join('<i>→</i>')}</span><span class="muted small">${b.damaged ? '本轮已有有效伤害，战斗继续' : '本轮还没有造成伤害的有色攻击'}</span></div>
+      <div class="tfoes">${foesHTML}</div>
+      <div class="tfelt"><div class="tplay" data-fxtable>${center}</div>${controls}</div>
+      <div class="tme">${mySeat('s')}${mySeat('u')}</div>
+    </div>
+    <div class="gsplit" style="margin-top:34px"><div>${logHTML(v)}</div><div><h3>能力</h3>${['s', 'u'].map(k => abilityList(v, me, k)).join('')}
+      <div class="row" style="margin-top:18px"><input type="text" id="gnote" placeholder="给GM留言" style="flex:1"><button class="btn sm" data-a="gnote">发送</button></div></div></div>`;
+  }
+  function abilityList(v, me, k) {
+    const u = me.units[k]; const ref = me.id + ':' + k;
+    return `<div class="small muted" style="margin:10px 0 2px">${k === 's' ? '幻身' : '篡者'}</div><div class="abl">${u.abilities.map(a => `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}"><button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}">${a.hr ? '★' : ''}${esc(a.name)}</button>${a.cd ? `<span class="small ${a.cdLeft ? 'warn' : 'ok'}">${a.cdLeft ? 'CD ' + a.cdLeft : '可用'}</span>` : ''}<span class="sp"></span><button class="btn sm" data-a="gabUse" data-k="${ref}|${a.id}" ${a.cdLeft ? 'disabled' : ''}>使用</button></div>`).join('')}</div>`;
+  }
+  function attackMore(v, me, au, unit, src) {
+    const f = GS.f;
+    return `<div class="col" style="gap:10px;margin-top:10px">
+      <div class="seg"><button class="${src === 'card' ? 'on' : ''}" data-a="gaS" data-k="card">用手牌</button>${unit === 'u' ? `<button class="${src === 'style' ? 'on' : ''}" data-a="gaS" data-k="style" ${me.units.u.styleUsed ? 'disabled' : ''}>战术风格</button>` : ''}<button class="${src === 'ability' ? 'on' : ''}" data-a="gaS" data-k="ability">能力攻击</button></div>
+      ${src === 'card' && GS.sel.some(id => v.cards[id] && v.cards[id].color === 'rainbow') ? `<label class="f">万色宣言<select data-on="gf" data-k="aDecl">${['r', 'g', 'b'].map(c => `<option value="${c}" ${f.aDecl === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>` : ''}
+      ${src === 'ability' ? `<div class="grid2"><label class="f">哪项能力<select data-on="gf" data-k="aAb">${au.abilities.map(a => `<option value="${a.id}" ${f.aAb === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+        <label class="f">攻击颜色<select data-on="gf" data-k="aColor">${['r', 'g', 'b', 'none', 'black', 'white', 'yellow', 'unknown'].map(c => `<option value="${c}" ${f.aColor === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label></div>` : ''}
+      <div class="grid2">
+        <label class="f">伤害（默认伤害基准 ${au.dmg}）<input type="number" value="${f.aAmt != null && f.aAmt !== '' ? f.aAmt : ''}" placeholder="${au.dmg}" data-on="gf" data-k="aAmt"></label>
+        <label class="f">增伤（上限 ${au.dmg * 2}）<input type="number" min="0" value="${f.aBonus || 0}" data-on="gf" data-k="aBonus"></label>
+        <label class="f">伤害类型<select data-on="gf" data-k="aType">${Object.entries(Gm.DMG_TYPES).map(([k, t]) => `<option value="${k}" ${(f.aType || 'normal') === k ? 'selected' : ''}>${t.n}</option>`).join('')}</select></label>
+        <label class="f">响应难度<input type="number" min="1" value="${f.aDiff || 1}" data-on="gf" data-k="aDiff"></label>
+        <label class="f">消耗MP<input type="number" min="0" value="${f.aMp != null && f.aMp !== '' ? f.aMp : ''}" placeholder="${src === 'card' ? 1 : 0}" data-on="gf" data-k="aMp"></label>
+        <label class="f">额外消耗动作<input type="number" min="0" value="${f.aExtra || 0}" data-on="gf" data-k="aExtra"></label>
       </div>
-      <button class="btn pri" data-a="gattack">攻击</button></div>`;
+      <label class="chk small"><input type="checkbox" data-on="gf" data-k="aUnresp" ${f.aUnresp ? 'checked' : ''}> 无法被响应</label>
+      <label class="f">说明（效果、附加状态等）<input type="text" value="${esc(f.aNote || '')}" data-on="gf" data-k="aNote"></label></div>`;
   }
   function postHTML(v, me, b) {
     const p = b.post[me.id];
@@ -3784,6 +4235,8 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     gabInfo(t) { const [ref, id] = t.dataset.k.split('|'); abilityModal(ref, id, false); },
     gabUse(t) { const [ref, id] = t.dataset.k.split('|'); abilityModal(ref, id, true); },
     gnote() { const el = document.querySelector('#gnote'); if (el.value.trim()) send({ type: 'note', text: el.value }).then(() => { el.value = ''; }); },
+    gtgt(t) { const s2 = new Set(GS.f.aT || []); const k = t.dataset.k; if (s2.has(k)) s2.delete(k); else s2.add(k); GS.f.aT = [...s2]; rerender(); },
+    gmore(t, e) { e.preventDefault(); GS.f.moreOpen = !GS.f.moreOpen; rerender(); },
     gaU(t) { GS.f.aUnit = t.dataset.k; if (t.dataset.k === 's' && GS.f.aSrc === 'style') GS.f.aSrc = 'card'; GS.sel = []; rerender(); },
     gaS(t) { GS.f.aSrc = t.dataset.k; rerender(); },
     async gattack() {
@@ -3792,13 +4245,14 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
       const b = v.battles.find(x => x.id === me.battle);
       const foes = b.groups.filter(id => id !== me.id).map(id => v.groups.find(g => g.id === id)).filter(g => g && g.alive);
       const all = []; foes.forEach(o => o.units && ['s', 'u'].forEach(k => { if (!o.units[k].dead) all.push(o.id + ':' + k); }));
-      const targets = (f.aT && f.aT.length ? f.aT : all.slice(0, 1)).filter(x => all.includes(x));
+      const targets = (f.aT || []).filter(x => all.includes(x));
+      if (!targets.length) return toast('先点上方的对手选目标', 1);
       const a = { type: 'attack', unit, source: src, targets, bonus: +f.aBonus || 0, dmgType: f.aType || 'normal', difficulty: +f.aDiff || 1, extraActions: +f.aExtra || 0, note: f.aNote || '', unrespondable: !!f.aUnresp };
       if (f.aAmt != null && f.aAmt !== '') a.amount = +f.aAmt;
       if (f.aMp != null && f.aMp !== '') a.mpCost = +f.aMp;
       if (src === 'card') { a.card = GS.sel.find(id => me.units[unit].hand.includes(id)); if (!a.card) return toast('先选一张牌', 1); a.declared = f.aDecl || 'r'; }
       if (src === 'ability') { a.abilityId = f.aAb || me.units[unit].abilities[0].id; a.color = f.aColor || 'r'; }
-      if (await send(a)) { GS.f = { aUnit: unit, aSrc: src, aT: f.aT }; }
+      if (await send(a)) { GS.f = { aUnit: unit, aSrc: 'card', aT: f.aT, moreOpen: f.moreOpen }; }
     },
     gendTurn() { send({ type: 'endTurn' }); },
     grespU(t) { GS.f.respUnit = t.dataset.k; GS.sel = []; rerender(); },
@@ -3836,7 +4290,16 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
     gakasha(el) { send({ type: 'akasha', loc: el.value }, true); },
   };
 
-  window.SGGameUI = { render, A, ON };
+  // 给动画层的上下文
+  function fxInfo() {
+    const v = viewAs(); if (!v) return null;
+    const names = {}; (v.groups || []).forEach(g => names[g.id] = g.name);
+    const key = (isOnlineGame() ? GS.online.game : (GS.local && GS.local.id)) + ':' + (isOnlineGame() && !GS.online.gm ? GS.online.group : GS.as);
+    let view = v;
+    if (v.gm) view = Object.assign({}, v, { fx: (v.fx || []).filter(e => ['round', 'death', 'move', 'battleStart', 'battleEnd'].includes(e.type)) });
+    return { view, ctx: { key, me: v.gm ? null : v.me, names, cn: X.cn, gm: !!v.gm } };
+  }
+  window.SGGameUI = { render, A, ON, fxInfo };
   // 联机：页面打开时恢复连接
   setTimeout(() => { if (isOnlineGame() && !S.server && location.protocol === 'file:') { GS.online = null; LS.del('gameOnline'); } }, 1500);
 })();
