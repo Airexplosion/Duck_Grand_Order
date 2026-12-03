@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>时缝之战 · 轮抓与建卡</title>
+<title>时缝之战</title>
 <style>/* 时缝之战 · 轮抓
    概念：深色牌桌 + 纸质卡牌。只有游戏里真实存在的东西（能力卡、角色卡）是纸，其余界面退到桌面里。
    桌面 #1b1517 · 卡纸 #efe8dc · 朱印 #b8352a（唯一的主操作色）· 烫金 #c6a04b（只给★卡的边）
@@ -3675,7 +3675,7 @@ body[data-tab=game] main{max-width:1800px}
     const d = cur();
     const ph = d ? { lobby: '等待开始', drafting: `第 ${d.pickNo}/${d.config.picks} 抓`, keeping: '保留阶段', building: '建卡阶段', done: '已完成' }[d.phase] : '';
     $('#top').innerHTML = `
-      <div class="brand"><b>时缝之战 · 轮抓</b><span>圣杯杀</span></div>
+      <div class="brand"><b>时缝之战</b><span>圣杯杀</span></div>
       <nav class="tabs">${TABS.map(([k, n]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-a="tab" data-k="${k}">${n}</button>`).join('')}</nav>
       <div class="conn ${isOnline() && S.connected ? 'on' : ''}"><i></i>${isOnline() ? `${S.online.solo ? '单人（服务器运算）' : `联机 · 房间 ${esc(S.online.room)}`}${S.online.gm ? ' · GM' : ''}${S.connected ? '' : ' · 重连中…'}` : (S.server ? '单机（服务器可用）' : '单机模式')}${ph ? ' · ' + ph : ''}</div>`;
   }
