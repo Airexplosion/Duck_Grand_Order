@@ -188,7 +188,12 @@ input[type=checkbox],input[type=radio]{accent-color:var(--seal)}
 .stepper button:hover{background:var(--table3)}
 .stepper span{min-width:30px;text-align:center;font-family:var(--serif);font-size:17px;font-weight:700}
 .cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:2px}
-.cls{padding:8px 10px;cursor:pointer;background:var(--table2);border-left:3px solid transparent}
+.cls{padding:8px 10px;cursor:pointer;background:var(--table2);border-left:3px solid transparent;display:flex;align-items:center;gap:8px}
+.cls .clsi{width:30px;height:30px;flex:none;object-fit:contain}
+.cls .clst{min-width:0}
+.cls .clst b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cls-grid:has(.clsi){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cls.taken .clsi{filter:grayscale(1)}
 .cls:hover{background:var(--table3)}
 .cls.on{border-left-color:var(--seal);background:var(--table3)}
 .cls.taken{opacity:.45}
@@ -4085,7 +4090,7 @@ body[data-tab=game] main{max-width:1800px}
         <div class="col">
           <div class="panel">
             <h3>职介 ${b.cls ? `· <b style="color:var(--text)">${esc(b.cls)}</b>` : ''}</h3>
-            <div class="cls-grid">${R.classes.map(c => `<div class="cls ${b.cls === c.id ? 'on' : ''} ${taken[c.id] ? 'taken' : ''}" data-a="${submitted ? '' : 'pickCls'}" data-k="${esc(c.id)}"><b>${esc(c.id)}</b><span>${esc(c.zh)}${taken[c.id] ? ' · ' + esc(taken[c.id].join('/')) + '已选' : ''}</span></div>`).join('')}</div>
+            <div class="cls-grid">${R.classes.map(c => `<div class="cls ${b.cls === c.id ? 'on' : ''} ${taken[c.id] ? 'taken' : ''}" data-a="${submitted ? '' : 'pickCls'}" data-k="${esc(c.id)}">${window.SGClassIcon && window.SGClassIcon(c.id) ? `<img class="clsi" src="${window.SGClassIcon(c.id)}" alt="" loading="lazy">` : '<span class="clsi"></span>'}<div class="clst"><b>${esc(c.id)}</b><span>${esc(c.zh)}${taken[c.id] ? ' · ' + esc(taken[c.id].join('/')) + '已选' : ''}</span></div></div>`).join('')}</div>
             ${cls ? `<hr class="sep">${cls.abilities.map(a => `<div style="margin-bottom:8px"><b>【${esc(a.name)}】</b><div class="small ondark" style="white-space:pre-wrap">${fmtBody(a.text)}</div></div>`).join('')}` : ''}
             ${b.cls === 'Berserker' ? `<div class="row"><span class="muted small">狂化颜色</span>${['r', 'g', 'b'].map(k => `<label class="chk"><input type="radio" name="bz" data-on="bf" data-k="berserkColor" value="${k}" ${b.berserkColor === k ? 'checked' : ''} ${submitted ? 'disabled' : ''}> ${{ r: '红', g: '绿', b: '蓝' }[k]}</label>`).join('')}</div>` : ''}
             ${b.cls === 'Caster' ? `<div class="row"><span class="muted small">阵地作成</span>${['1', '2'].map(k => `<label class="chk"><input type="radio" name="cz" data-on="bf" data-k="casterOpt" value="${k}" ${b.casterOpt === k ? 'checked' : ''} ${submitted ? 'disabled' : ''}> 选项${k === '1' ? '①' : '②'}</label>`).join('')}</div>` : ''}
@@ -4227,7 +4232,7 @@ body[data-tab=game] main{max-width:1800px}
           ${[['persona', '人设'], ['story', '背景'], ['wish', '愿望']].map(([k, n]) => `<label class="f">${n}<textarea data-on="us" data-k="${k}" style="min-height:${k === 'story' ? 110 : 60}px">${esc(u[k] || '')}</textarea></label>`).join('')}
         </div>
         <div class="panel"><h3>范型</h3>
-          <div class="cls-grid">${R.archetypes.map(x => `<div class="cls ${u.arch === x.name ? 'on' : ''}" data-a="usArch" data-k="${esc(x.name)}"><b>${esc(x.name)}</b><span>${esc((x.desc || '').slice(0, 18))}…</span></div>`).join('')}</div>
+          <div class="cls-grid">${R.archetypes.map(x => `<div class="cls ${u.arch === x.name ? 'on' : ''}" data-a="usArch" data-k="${esc(x.name)}"><div class="clst"><b>${esc(x.name)}</b><span>${esc((x.desc || '').slice(0, 18))}…</span></div></div>`).join('')}</div>
           <hr class="sep" style="margin:22px 0 14px"><div class="small ondark" style="white-space:pre-wrap">${fmtBody(a.text)}</div><div class="small muted" style="margin-top:6px">${esc(a.desc)}</div>
           ${u.arch === '人造物' ? `<hr class="sep"><div class="row"><b>随机范型</b><button class="btn sm" data-a="usArtRoll">随机四项</button><span class="muted small">选其中两项组合，需在见面时展示</span></div>
             <div class="list" style="margin-top:8px">${(u.artRoll || []).map(n => `<label class="li"><input type="checkbox" data-on="usArt" data-k="${n}" ${(u.artPick || []).includes(n) ? 'checked' : ''}><span class="t">${n}）${esc(R.artificial[n - 1])}</span></label>`).join('') || '<div class="dim small">还没随机</div>'}</div>` : ''}
@@ -5033,6 +5038,7 @@ body[data-tab=game] main{max-width:1800px}
   CLASS_ICON['eclipse'] = 'assets/class/Class-Eclipse-Gold.png';
   CLASS_ICON['nonclass'] = 'assets/class/Class-Nonclass-Gold.png';
   const clsKey = cls => String(cls || '').replace(/\s+/g, '').toLowerCase();
+  window.SGClassIcon = cls => CLASS_ICON[clsKey(cls)] || ''; // 建卡页的职介格也用
   function classIcon(cls, extra) {
     const src = CLASS_ICON[clsKey(cls)];
     return src ? `<img class="cicon ${extra || ''}" src="${src}" alt="${esc(cls)}" title="${esc(cls)}" draggable="false">` : `<span class="cicon ph ${extra || ''}" title="${esc(cls || '')}">${esc(String(cls || '?').slice(0, 3))}</span>`;
