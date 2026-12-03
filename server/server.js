@@ -55,6 +55,11 @@ const games = new Map(); // id → {id, name, private, owner, state, tokens:{tok
 let library = store.get('library', 'main') || clone(seed);
 for (const { id, data } of store.all('room')) rooms.set(id, data);
 for (const { id, data } of store.all('game')) games.set(id, data);
+// 账号：{id, name, salt, hash, createdAt, sessions:[{h, at}], rooms:{roomId:{token, seat}}, games:{gameId:{token, group, role}}}
+// 密码只存 scrypt 哈希；登录凭证只存 sha256，数据库泄露也拿不到可用的凭证
+const accounts = new Map();
+const sessIdx = new Map(); // sha256(会话凭证) → 账号id
+for (const { id, data } of store.all('account')) { accounts.set(id, data); for (const s of data.sessions || []) sessIdx.set(s.h, id); }
 
 const dirty = new Set();
 let flushTimer = null;
@@ -65,7 +70,7 @@ function flush() {
     const [kind, id] = k.split('\u0000');
     try {
       if (kind === 'library') store.put('library', 'main', library);
-      else { const m = kind === 'room' ? rooms : games; const doc = m.get(id); if (doc) store.put(kind, id, doc); else store.del(kind, id); }
+      else { const m = kind === 'room' ? rooms : kind === 'account' ? accounts : games; const doc = m.get(id); if (doc) store.put(kind, id, doc); else store.del(kind, id); }
       dirty.delete(k);
     } catch (e) { console.error('存盘失败', kind, id, e.message); }
   }
@@ -90,6 +95,47 @@ function noteLoginFail(ip) { const r = loginFails.get(ip) || { n: 0, t: Date.now
 // 创建房间/对局限速（防刷）
 const createHits = new Map();
 function checkCreateRate(ip) { const now = Date.now(); const a = (createHits.get(ip) || []).filter(t => now - t < 3600e3); if (a.length >= 60) fail(429, '创建太频繁了，稍后再试'); a.push(now); createHits.set(ip, a); }
+
+// ---------------- 账号 ----------------
+const accId = name => crypto.createHash('sha256').update('acct:' + String(name).trim().toLowerCase()).digest('hex').slice(0, 24);
+const pwHash = (pw, salt) => crypto.scryptSync(String(pw), salt, 32, { N: 16384, r: 8, p: 1 });
+const hex = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+function cleanAccName(n) {
+  const s = String(n == null ? '' : n).trim();
+  if (s.length < 2 || s.length > 16) fail(400, '账号名要 2～16 个字');
+  if (/[\s<>"'&\\/]/.test(s)) fail(400, '账号名不能有空格和特殊符号');
+  return s;
+}
+function newSession(acc) {
+  const t = token();
+  acc.sessions = (acc.sessions || []).concat({ h: hex(t), at: Date.now() });
+  while (acc.sessions.length > 10) sessIdx.delete(acc.sessions.shift().h); // 最多10台设备同时登录
+  sessIdx.set(hex(t), acc.id);
+  markDirty('account', acc.id);
+  return t;
+}
+function accountOf(session) {
+  if (!session) return null;
+  const id = sessIdx.get(hex(session));
+  return id ? accounts.get(id) || null : null;
+}
+function needAccount(session) { const a = accountOf(session); if (!a) fail(401, '登录已失效，请重新登录'); return a; }
+function accRemember(acc, kind, id, info) {
+  if (!acc) return;
+  acc[kind] = acc[kind] || {};
+  acc[kind][id] = Object.assign({ at: Date.now() }, info);
+  // 只留最近 30 个
+  const ks = Object.keys(acc[kind]).sort((a, b) => acc[kind][b].at - acc[kind][a].at);
+  for (const k of ks.slice(30)) delete acc[kind][k];
+  markDirty('account', acc.id);
+}
+function accountView(acc) {
+  const rs = Object.entries(acc.rooms || {}).filter(([id, x]) => { const r = rooms.get(id); return r && r.tokens[x.token] != null; })
+    .map(([id, x]) => { const r = rooms.get(id); return { id, name: r.name, phase: r.state.phase, seat: x.seat, token: x.token, solo: !!r.private, game: r.game && games.has(r.game) ? r.game : null }; });
+  const gs = Object.entries(acc.games || {}).filter(([id, x]) => { const g = games.get(id); return g && g.tokens[x.token]; })
+    .map(([id, x]) => { const g = games.get(id); return { id, name: g.name, phase: g.state.phase, round: g.state.round, token: x.token, group: x.group, role: x.role, roles: g.tokens[x.token].roles, solo: !!g.private }; });
+  return { name: acc.name, rooms: rs.sort((a, b) => acc.rooms[b.id].at - acc.rooms[a.id].at), games: gs.sort((a, b) => acc.games[b.id].at - acc.games[a.id].at) };
+}
 
 // 操作去重：同一个 cid 只执行一次，网络抖动重发时直接返回第一次的结果
 const cidCache = new Map();
@@ -137,6 +183,10 @@ function roomView(room, seat, gm) {
   const v = gm ? Object.assign({}, E.viewFor(st, null, true)) : E.viewFor(st, seat, false);
   v.serverNow = Date.now();
   v.seats = v.seats.map((s, i) => Object.assign({}, s, { taken: !!room.taken[i] }));
+  v.room = { id: room.id, name: room.name };
+  // 同一个房间：轮抓→建卡→对局。GM开局后，每个入座的人直接拿到自己那一组的对局凭证
+  v.game = room.game && games.has(room.game) ? room.game : null;
+  if (v.game && seat != null && room.gameSeats && room.gameSeats[seat]) v.gameSeat = room.gameSeats[seat];
   return v;
 }
 function roomAuth(room, body) {
@@ -318,6 +368,47 @@ const routes = {
     return { ok: true, count: Object.keys(library.cards).length };
   },
 
+  // --- 账号 ---
+  'POST /api/account/register': (b, ctx) => {
+    checkCreateRate(ctx.ip);
+    const name = cleanAccName(b.name);
+    const pw = String(b.password == null ? '' : b.password);
+    if (pw.length < 6 || pw.length > 72) fail(400, '密码要 6～72 位');
+    const id = accId(name);
+    if (accounts.has(id)) fail(409, '这个账号名已经被注册了');
+    if (accounts.size >= 5000) fail(503, '账号数量已满，请联系GM');
+    const salt = crypto.randomBytes(16).toString('hex');
+    const acc = { id, name, salt, hash: pwHash(pw, salt).toString('hex'), createdAt: Date.now(), sessions: [], rooms: {}, games: {} };
+    accounts.set(id, acc);
+    return { session: newSession(acc), account: accountView(acc) };
+  },
+  'POST /api/account/login': (b, ctx) => {
+    checkLoginRate(ctx.ip);
+    const acc = accounts.get(accId(String(b.name || '')));
+    const pw = String(b.password == null ? '' : b.password).slice(0, 72);
+    // 账号不存在时也算一次哈希，响应时间不暴露账号是否存在
+    const got = pwHash(pw, acc ? acc.salt : 'x'.repeat(32));
+    if (!acc || !crypto.timingSafeEqual(got, Buffer.from(acc.hash, 'hex'))) { noteLoginFail(ctx.ip); fail(403, '账号或密码不对'); }
+    return { session: newSession(acc), account: accountView(acc) };
+  },
+  'POST /api/account/logout': (b) => {
+    const acc = accountOf(b.session);
+    if (acc) { const h = hex(b.session); acc.sessions = (acc.sessions || []).filter(s => s.h !== h); sessIdx.delete(h); markDirty('account', acc.id); }
+    return { ok: true };
+  },
+  'POST /api/account/me': (b) => accountView(needAccount(b.session)),
+  'POST /api/account/password': (b, ctx) => {
+    checkLoginRate(ctx.ip);
+    const acc = needAccount(b.session);
+    if (!crypto.timingSafeEqual(pwHash(String(b.old || '').slice(0, 72), acc.salt), Buffer.from(acc.hash, 'hex'))) { noteLoginFail(ctx.ip); fail(403, '原密码不对'); }
+    const pw = String(b.password || '');
+    if (pw.length < 6 || pw.length > 72) fail(400, '密码要 6～72 位');
+    acc.salt = crypto.randomBytes(16).toString('hex'); acc.hash = pwHash(pw, acc.salt).toString('hex');
+    for (const s of acc.sessions || []) sessIdx.delete(s.h);
+    acc.sessions = [];
+    return { session: newSession(acc) }; // 改密码后其他设备全部下线
+  },
+
   // --- 轮抓房间 ---
   'POST /api/room/create': (b, ctx) => {
     if (!isGM(b.key)) fail(403, '需要GM密码');
@@ -337,13 +428,17 @@ const routes = {
     const seat = +b.seat; const s = room.state.seats[seat];
     if (!s) fail(400, '没有这个座位');
     if (s.bot) fail(400, '这是AI座位');
-    const name = str(b.name, 20).trim(); if (!name) fail(400, '请填名字');
+    const acc = accountOf(b.session);
+    const name = acc ? acc.name : str(b.name, 20).trim(); if (!name) fail(400, '请填名字');
     const old = room.taken[seat];
     if (old && !b.reclaim) fail(409, '这个座位已经有人了');
+    // 登录账号入座的座位，只有同一个账号能重新入座（防止别人抢座）
+    if (old && old.account && (!acc || acc.id !== old.account) && !isGM(b.key)) fail(403, '这个座位属于账号「' + old.name + '」，请用该账号登录后再重新入座');
     if (old) delete room.tokens[old.token];
     const t = token();
-    room.taken[seat] = { name, token: t }; room.tokens[t] = seat;
+    room.taken[seat] = { name, token: t, account: acc ? acc.id : null }; room.tokens[t] = seat;
     s.name = name;
+    accRemember(acc, 'rooms', room.id, { token: t, seat });
     touchRoom(room);
     return { token: t, seat };
   },
@@ -376,6 +471,7 @@ const routes = {
     const id = shortId('S'); const t = token();
     const room = { id, name: '单人轮抓', private: true, owner: t, state: st, taken: { 0: { name: st.seats[0].name, token: t } }, tokens: { [t]: 0 }, createdAt: Date.now() };
     rooms.set(id, room); touchRoom(room);
+    accRemember(accountOf(b.session), 'rooms', id, { token: t, seat: 0 });
     return { id, token: t, seat: 0 };
   },
   'POST /api/solo/game': (b, ctx) => {
@@ -401,6 +497,7 @@ const routes = {
     const t = token(); const name = d.seats[seat].name;
     const game = { id: g.id, name: g.name, private: true, owner: t, state: g, tokens: { [t]: { group: 'g0', roles: g.solo.roles, name } }, players: { g0: g.solo.roles.map(r => ({ name, role: r })) }, solo: g.solo, createdAt: Date.now() };
     games.set(game.id, game); touchGame(game);
+    accRemember(accountOf(b.session), 'games', game.id, { token: t, group: 'g0', role: g.solo.roles[0] });
     return { id: game.id, token: t, group: 'g0', roles: g.solo.roles };
   },
 
@@ -412,21 +509,37 @@ const routes = {
     const room = rooms.get(b.fromRoom); if (!room) fail(404, '轮抓房间不存在');
     const d = room.state;
     if (!['building', 'done'].includes(d.phase)) fail(400, '这个房间还没完成建卡');
+    if (room.game && games.has(room.game) && !b.again) fail(409, '这个房间已经开了对局：' + room.game);
     const { groups, pool } = Gm.groupsFromDraft(d, null, crypto.randomInt(1e6));
     const botSeats = d.seats.filter(s => s.kept).map(s => s.bot);
     const g = Gm.newGame({ id: shortId('G'), name: str(b.name, 40) || '时缝之战', groups, pool });
     g.groups.forEach((x, i) => { if (botSeats[i]) x.bot = { s: true, u: true }; }); // 轮抓时的AI座位，对局里也由AI操作
-    const game = { id: g.id, name: g.name, private: false, owner: null, state: g, tokens: {}, players: {}, solo: null, createdAt: Date.now() };
-    games.set(game.id, game); touchGame(game);
+    const game = { id: g.id, name: g.name, private: false, owner: null, room: room.id, state: g, tokens: {}, players: {}, solo: null, createdAt: Date.now() };
+    // 房间里入座的人自动分到自己抓的那一组（幻身和篡者都能操作；队友可以之后用「加入对局」接手其中一个角色）
+    const keptSeats = d.seats.map((s, i) => i).filter(i => d.seats[i].kept);
+    room.gameSeats = {};
+    keptSeats.forEach((seat, gi) => {
+      const tk = room.taken[seat]; const grp = g.groups[gi];
+      if (!tk || !grp) return;
+      const t = token();
+      game.tokens[t] = { group: grp.id, roles: ['s', 'u'], name: tk.name };
+      game.players[grp.id] = [{ name: tk.name, role: 's' }, { name: tk.name, role: 'u' }];
+      room.gameSeats[seat] = { token: t, group: grp.id };
+      if (tk.account) accRemember(accounts.get(tk.account), 'games', game.id, { token: t, group: grp.id, role: 's' });
+    });
+    room.game = game.id;
+    games.set(game.id, game); touchGame(game); touchRoom(room);
     return { id: game.id };
   },
   'POST /api/game/join': (b) => {
     const game = games.get(b.game); if (!game || game.private) fail(404, '对局不存在');
     const grp = game.state.groups.find(x => x.id === b.group); if (!grp) fail(400, '没有这个组');
     const role = b.role === 'u' ? 'u' : 's';
-    const name = str(b.name, 20).trim(); if (!name) fail(400, '请填名字');
+    const acc = accountOf(b.session);
+    const name = acc ? acc.name : str(b.name, 20).trim(); if (!name) fail(400, '请填名字');
     const t = token();
-    game.tokens[t] = { group: grp.id, roles: [role], name };
+    game.tokens[t] = { group: grp.id, roles: [role, role === 's' ? 'u' : 's'], name }; // 自己的角色在前；也能操作同组队友
+    accRemember(acc, 'games', game.id, { token: t, group: grp.id, role });
     const list = (game.players[grp.id] = (game.players[grp.id] || []).filter(p => !(p.role === role && p.name === name)));
     list.push({ name, role });
     if (grp.bot) grp.bot[role] = false; // 有人接手了，这个角色不再由AI操作
@@ -480,11 +593,32 @@ function serveIndex(req, res) {
   res.writeHead(200, headers); res.end(req.method === 'HEAD' ? undefined : INDEX.raw);
 }
 
+// 静态素材（地图底图、职阶图标）：启动时读进内存，只认白名单扩展名，不能跳出 assets 目录
+const ASSET_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const ASSETS = new Map();
+(function loadAssets(dir, rel) {
+  let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+  for (const d of list) {
+    const full = path.join(dir, d.name), r = rel + '/' + d.name;
+    if (d.isDirectory()) loadAssets(full, r);
+    else if (ASSET_TYPES[path.extname(d.name).toLowerCase()]) { const raw = fs.readFileSync(full); ASSETS.set(r, { raw, type: ASSET_TYPES[path.extname(d.name).toLowerCase()], etag: '"' + crypto.createHash('sha1').update(raw).digest('hex').slice(0, 16) + '"' }); }
+  }
+})(path.join(path.dirname(CFG.index), 'assets'), '/assets');
+function serveAsset(req, res, p) {
+  let key; try { key = decodeURIComponent(p); } catch (e) { key = p; }
+  const a = ASSETS.get(key);
+  if (!a) { res.writeHead(404); return res.end(); }
+  const headers = { 'Content-Type': a.type, 'Cache-Control': 'public, max-age=86400', 'ETag': a.etag, 'X-Content-Type-Options': 'nosniff' };
+  if (req.headers['if-none-match'] === a.etag) { res.writeHead(304, headers); return res.end(); }
+  res.writeHead(200, headers); res.end(req.method === 'HEAD' ? undefined : a.raw);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
     if ((req.method === 'GET' || req.method === 'HEAD') && (p === '/' || p === '/index.html')) return serveIndex(req, res);
+    if ((req.method === 'GET' || req.method === 'HEAD') && p.startsWith('/assets/')) return serveAsset(req, res, p);
     if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
     const ctx = { req, res, ip: clientIp(req) };
     if (req.method === 'GET') {

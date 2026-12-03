@@ -156,10 +156,38 @@ async function playGame(game, tok, role) {
     assert.equal(st.phase, 'done'); step('建卡完成（真人座位交给AI自动建卡）');
     // 把座位改回真人（对局里由真人操作 g0、g1）
     for (let i = 0; i < 3; i++) await post('/api/room/act', { room, key: GM, action: { type: 'setSeat', seat: i, bot: false } });
+    const rt = (await post('/api/room/join', { room, seat: 2, name: '房间玩家' })).token;
 
     // ---- 联机对局 ----
     const { id: game } = await post('/api/game/create', { key: GM, fromRoom: room, name: '测试对局' });
     const list = await get('/api/game/list'); assert.ok(list.games.some(g => g.id === game));
+    // 同一个房间：入座的人自动拿到自己那一组的对局凭证
+    const rv = await get(`/api/room/state?room=${room}&token=${rt}`);
+    assert.equal(rv.game, game); assert.equal(rv.gameSeat.group, 'g2');
+    const rgv = await get(`/api/game/state?game=${game}&token=${rv.gameSeat.token}&role=u`);
+    assert.equal(rgv.me, 'g2'); assert.equal(rgv.role, 'u');
+    assert.ok(!(await get(`/api/room/state?room=${room}&key=${GM}`)).gameSeat, 'GM视图不该带玩家凭证');
+    await post('/api/game/create', { key: GM, fromRoom: room }, { expect: 409 });
+    step('同房间开对局：入座玩家自动分到自己的组（两个角色都能操作），不能重复开局');
+
+    // ---- 账号 ----
+    const reg = await post('/api/account/register', { name: '测试账号', password: 'secret123' });
+    assert.ok(reg.session && reg.account.name === '测试账号');
+    await post('/api/account/register', { name: '测试账号', password: 'other123' }, { expect: 409 });
+    await post('/api/account/register', { name: 'a', password: 'secret123' }, { expect: 400 });
+    await post('/api/account/login', { name: '测试账号', password: 'wrong' }, { expect: 403 });
+    const sess = (await post('/api/account/login', { name: '测试账号', password: 'secret123' })).session;
+    const jr = await post('/api/room/join', { room, seat: 0, name: '随便', session: sess });
+    assert.equal((await get(`/api/room/state?room=${room}&token=${jr.token}`)).seats[0].name, '测试账号', '入座用账号名');
+    await post('/api/room/join', { room, seat: 0, name: '抢座的', reclaim: true }, { expect: 403 });
+    const jr2 = await post('/api/room/join', { room, seat: 0, reclaim: true, session: reg.session }); // 同账号另一台设备
+    const gj = await post('/api/game/join', { game, group: 'g1', role: 'u', session: sess });
+    const me = await post('/api/account/me', { session: sess });
+    assert.ok(me.rooms.some(r => r.id === room && r.token === jr2.token), '账号记住了房间座位（换设备后的新凭证）');
+    assert.ok(me.games.some(g => g.id === game && g.token === gj.token && g.role === 'u'), '账号记住了对局');
+    await post('/api/account/logout', { session: sess });
+    await post('/api/account/me', { session: sess }, { expect: 401 });
+    step('账号：注册/登录/退出，入座用账号名、别人不能抢座，账号记住房间和对局');
     const pS = (await post('/api/game/join', { game, group: 'g0', name: '甲', role: 's' })).token;
     const pU = (await post('/api/game/join', { game, group: 'g0', name: '乙', role: 'u' })).token;
     const p2 = (await post('/api/game/join', { game, group: 'g1', name: '丙', role: 's' })).token;
@@ -167,9 +195,10 @@ async function playGame(game, tok, role) {
     let gv = await get(`/api/game/state?game=${game}&token=${pS}&role=s`);
     assert.notEqual(gv.phase, 'lobby');
     const mate = gv.groups.find(g => g.id === 'g0').units.u;
-    assert.equal(mate.handHidden, true, '幻身看到了篡者的手牌');
+    assert.ok(Array.isArray(mate.hand) && mate.hand.length > 0 && mate.hand.every(id => gv.cards[id]), '幻身应该看得到同组篡者的手牌');
+    assert.ok(gv.groups.filter(g => g.id !== 'g0').every(g => !g.units || ['s', 'u'].every(k => !g.units[k].hand)), '看到了其他组的手牌');
     assert.equal(gv.seed, undefined, '对局随机种子泄露');
-    step(`联机对局开始（${gv.groups.length} 组），幻身看不到篡者手牌`);
+    step(`联机对局开始（${gv.groups.length} 组），同组互看手牌、看不到别组手牌`);
     // 篡者冒充幻身操作要被拒
     await post('/api/game/act', { game, token: pU, role: 's', action: { type: 'draw', unit: 's', n: 1 } }, { expect: 400 }).catch(() => {});
     // 同一个 cid 发两次：只执行一次

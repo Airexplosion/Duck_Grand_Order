@@ -1,0 +1,95 @@
+'use strict';
+/* 技能自动结算的测试：库洛牌替换、蝎毒层数与加伤、白层数改MP上限并到期、常驻行动点、检索、衍生牌加入手牌 */
+const path = require('node:path');
+const assert = require('node:assert');
+const { loadEngines } = require('../engines.js');
+const { Gm } = loadEngines(path.join(__dirname, '..', '..', 'index.html'));
+
+const SK = {
+  clow: { name: '库洛之书', body: '[被动]本技能不可替换。\n[被动]游戏开始时，将6张库洛牌依次随机替换你的牌堆中的六张牌。\n》》库洛牌·X\n[卡牌6][万色]\n以下效果在其对应时机使用时额外生效：\n[风]攻击命中后，目标本轮动作-1。\n[跳]响应成功后，你本轮和下一轮获得1点[临时]动作。\n[剑]攻击使用时，伤害基准+2。\n[飞]行动阶段消耗1行动点使用：移动至任一相邻地点，无视单向与无法通行。\n[水]攻击使用后，目标下一次响应需额外支付1张牌。\n[镜]响应成功后，消耗1MP立刻对攻击者进行一次与此次攻击同色的普通攻击。' },
+  fang: { name: '房宿', body: '[卡牌2][红色]\n攻击命中后令目标获得3层[蝎毒]。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。' },
+  white: { name: '终章创世纪', body: '[被动]每当你使用消耗不小于3点MP 的能力\n时，你获得1层[白]；每当你使用消耗不小于3张牌的能力时，你获得一层[黑]\n[白]：每层白使你的MP上限+1，上限3层，持续3回合。\n[黑]：每层黑使你的手牌上限+1，上限3层，持续3回合。\n*每层[白]/[黑]单独计算持续时间，超出上限时失去最先获得的层数。' },
+  wesker: { name: '超人类体能', type: 'noble', body: '[被动]行动点+4。' },
+  key: { name: '封印解除', type: 'noble', body: '[CD3]<2MP> 备战环节或战斗阶段使用，从牌堆中检索一张特殊牌加入手牌（若牌堆中没有，则改为摸一张牌）。' },
+  ld: { name: '库洛牌转换', type: 'noble', body: '[自由][充能5]战斗阶段，将一张[光与暗（Light & Dark）加入手牌。\n》》光与暗（Light & Dark）\n[卡牌1][万色][临时][抹消]\n攻击使用时，响应难度+1；响应使用时可无视响应难度自动成功。\n[被动] 每当你使用一张特殊牌后，该宝具获得1点充能。' },
+};
+const sv = abilities => ({ trueName: 'x', cls: 'Saber', attrs: { str: 2, end: 2, agi: 2, mag: 2, luk: 2 }, tactic: { r: 8, g: 8, b: 8 }, abilities });
+const g = Gm.newGame({ seed: 7, mapId: 'chains', groups: [
+  { name: 'A', start: '', servant: sv([SK.clow, SK.white, SK.key, SK.ld]), usurper: { name: 'u' } },
+  { name: 'B', start: '', servant: sv([SK.fang, SK.wesker]), usurper: { name: 'u' } },
+] });
+const GM = { gm: true };
+Gm.act(g, GM, { type: 'start' });
+const A = g.groups[0], B = g.groups[1];
+const sA = A.units.s, sB = B.units.s;
+const all = u => [...u.deck, ...u.hand, ...u.discard].map(id => g.cards[id]);
+
+// 库洛牌：6张不同的，替换掉6张普通牌
+const clow = all(sA).filter(c => c.kind === 'token');
+assert.strictEqual(clow.length, 6, '6张库洛牌');
+assert.strictEqual(new Set(clow.map(c => c.name)).size, 6, '六张各不相同');
+assert.strictEqual(all(sA).filter(c => c.kind === 'base').length, 24 - 6, '替换掉了6张普通牌');
+const sword = clow.find(c => c.name === '库洛牌·剑');
+assert.strictEqual(sword.cfx.atk.base, 2, '剑：伤害基准+2');
+assert.strictEqual(sword.color, 'rainbow');
+console.log('✓ 库洛之书：', clow.map(c => c.name).join(' '));
+
+// 常驻：行动点+4
+assert.strictEqual(B.apMax, 8, '超人类体能 行动点+4');
+console.log('✓ 常驻行动点+4');
+
+// 白：MP上限+1，3回合后到期
+const mp0 = sA.mpMax;
+Gm.act(g, { group: 'g0', role: 's' }, { type: 'trigger', unit: 's', abilityId: sA.abilities.find(a => a.name === '终章创世纪').id, seg: 0, part: 0 });
+assert.strictEqual(sA.statuses['白'].n, 1);
+assert.strictEqual(sA.mpMax, mp0 + 1, '白 MP上限+1');
+console.log('✓ [白] 1层 MP上限', mp0, '→', sA.mpMax);
+
+// 检索特殊牌
+const before = sA.hand.length;
+Gm.act(g, GM, { type: 'advance' }); // 结束准备阶段的弃牌（如有）
+const keyAb = sA.abilities.find(a => a.name === '封印解除');
+Gm.act(g, { group: 'g0', role: 's' }, { type: 'useAbility', unit: 's', abilityId: keyAb.id, free: true, mp: 2, seg: 0 });
+const got = sA.hand.slice(before).map(id => g.cards[id]);
+assert.ok(sA.hand.length === before + 1 && ['token', 'ability'].includes(got[0].kind), '检索到特殊牌');
+assert.strictEqual(keyAb.cdLeft, 3);
+console.log('✓ 检索：', got[0].name);
+
+// 光与暗：充能不足时拒绝；充能够了加入手牌（临时、抹消）
+const ldAb = sA.abilities.find(a => a.name === '库洛牌转换');
+assert.throws(() => Gm.act(g, { group: 'g0', role: 's' }, { type: 'useAbility', unit: 's', abilityId: ldAb.id, free: true, seg: 0 }), /充能不足/);
+ldAb.charge = 5;
+Gm.act(g, { group: 'g0', role: 's' }, { type: 'useAbility', unit: 's', abilityId: ldAb.id, free: true, seg: 0 });
+const ld = g.cards[sA.hand[sA.hand.length - 1]];
+assert.ok(ld.name.startsWith('光与暗') && ld.temp && ld.erase && ldAb.charge === 0, '光与暗加入手牌');
+console.log('✓ 光与暗加入手牌，充能清零');
+
+// 蝎毒：命中后3层；下一次受到攻击伤害时每层+1，然后清空
+g.phase = 'battle';
+const b = { id: 'bt', loc: A.loc, groups: ['g0', 'g1'], declarer: 'g1', started: true, over: false, round: 1, order: ['g1', 'g0'], cur: 0, actionsLeft: 5, damaged: false, pending: null, rolls: {}, post: {}, log: [] };
+g.battles.push(b); A.engaged = B.engaged = true; A.battle = B.battle = 'bt'; A.loc = B.loc;
+const fang = all(sB).find(c => c.name === '房宿');
+for (const z of ['deck', 'discard']) sB[z] = sB[z].filter(id => id !== fang.id);
+if (!sB.hand.includes(fang.id)) sB.hand.push(fang.id);
+sB.mp = 9; sA.ac = 0; sA.dr = 0;
+const hp0 = sA.hp;
+Gm.act(g, { group: 'g1', role: 's' }, { type: 'attack', unit: 's', card: fang.id, targets: ['g0:s'] });
+Gm.act(g, { group: 'g0', role: 's' }, { type: 'respond', take: true });
+assert.strictEqual(sA.statuses['蝎毒'].n, 3, '命中后3层蝎毒');
+assert.strictEqual(hp0 - sA.hp, sB.dmg, '第一下正常伤害');
+const card2 = sB.hand.find(id => g.cards[id].kind === 'base');
+const hp1 = sA.hp;
+Gm.act(g, { group: 'g1', role: 's' }, { type: 'attack', unit: 's', card: card2, declared: 'r', targets: ['g0:s'] });
+Gm.act(g, { group: 'g0', role: 's' }, { type: 'respond', take: true });
+assert.strictEqual(hp1 - sA.hp, sB.dmg + 3, '蝎毒×3 加3伤害');
+assert.ok(!sA.statuses['蝎毒'], '蝎毒清空');
+console.log('✓ 蝎毒：3层，下一击 +3 后清空');
+
+// 回合结束：白在第 1+3 回合开始时到期；临时牌消失
+g.battles = []; A.engaged = B.engaged = false; A.battle = B.battle = null;
+for (let i = 0; i < 3; i++) { g.phase = 'end'; Gm.act(g, GM, { type: 'advance' }); }
+assert.ok(!sA.statuses['白'], '白3回合后到期');
+assert.strictEqual(sA.mpMax, mp0, 'MP上限恢复');
+assert.ok(!sA.hand.concat(sA.deck, sA.discard).some(id => g.cards[id].name.startsWith('光与暗')), '临时牌回合结束消失');
+console.log('✓ [白] 到期、MP上限恢复；[临时]光与暗消失');
+console.log('全部通过');
