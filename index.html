@@ -4912,9 +4912,13 @@ body[data-tab=game] main{max-width:1800px}
   const GLYPH = { r: '猛', g: '迅', b: '技' };
   // 职阶图标（assets/class/，金色职阶图标）；规则书里自创的职阶借用相近或 Extra 的图标
   const ICON_FILE = { saber: 'Saber', lancer: 'Lancer', archer: 'Archer', rider: 'Rider', caster: 'Caster', assassin: 'Assassin', berserker: 'Berserker', avenger: 'Avenger', shielder: 'Shielder', foreigner: 'Foreigner', beast: 'Beast', alterego: 'Alterego',
-    mooncell: 'MoonCancer', 'player/faker': 'Pretender', brokenrole: 'BrokenArcher', nonclass: 'Unknown', chaos: 'All', gatekeeper: 'Ruler', gunner: 'Extra-I', launcher: 'Extra-II',
-    lostman: 'Extra', monster: 'Extra', dragonexile: 'Extra', polyhedron: 'Extra', missflower: 'Extra', strayer: 'Extra', another: 'Extra', eclipse: 'Extra', ruler: 'Ruler', mooncancer: 'MoonCancer', pretender: 'Pretender' };
-  const CLASS_ICON = {}; for (const k in ICON_FILE) CLASS_ICON[k] = `assets/class/Class-${ICON_FILE[k]}-Gold.webp`;
+    ruler: 'Ruler', mooncancer: 'MoonCancer', pretender: 'Pretender',
+    // 规则书自创职阶：用玩家自己做的金色图标（png）
+    mooncell: 'Mooncell.png', 'player/faker': 'PlayerFaker.png', playerfaker: 'PlayerFaker.png', brokenrole: 'BrokenRole.png', nonclass: 'Nonclass.png', chaos: 'Chaos.png', gatekeeper: 'GateKeeper.png',
+    gunner: 'Gunner.png', launcher: 'Launcher.png', lostman: 'Lostman.png', monster: 'Monster.png', dragonexile: 'DragonExile.png', polyhedron: 'Polyhedron.png',
+    missflower: 'Missflower.png', strayer: 'Strayer.png', another: 'Another.png', eclipse: 'Eclipse.png' };
+  const CLASS_ICON = {};
+  for (const k in ICON_FILE) { const f = ICON_FILE[k]; CLASS_ICON[k] = /\.png$/.test(f) ? `assets/class/Class-${f.replace(/\.png$/, '')}-Gold.png` : `assets/class/Class-${f}-Gold.webp`; }
   // Original icons for project-specific classes.
   CLASS_ICON['gunner'] = 'assets/class/Class-Gunner-Gold.png';
   CLASS_ICON['launcher'] = 'assets/class/Class-Launcher-Gold.png';
