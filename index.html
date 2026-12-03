@@ -371,6 +371,26 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .ab2 .abn{background:none;border:0;color:var(--text);cursor:pointer;font-family:var(--serif);font-weight:700;font-size:14px;padding:0;text-align:left}
 .ab2 .abn:hover{text-decoration:underline;text-underline-offset:3px}
 .ab2.oncd .abn{color:var(--muted)}
+.abtag{font-size:11.5px;color:var(--muted);border:1px solid var(--line2);border-radius:3px;padding:1px 6px}
+.usec{border-top:1px solid var(--line2);padding:10px 0 4px}
+.usec.off>:not(.ush){opacity:.35;pointer-events:none}
+.ush{display:flex;align-items:center;gap:10px;font-weight:700;font-family:var(--serif);margin-bottom:6px}
+.ush .small{font-weight:400;font-family:inherit}
+.uline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:4px 0}
+.uline[hidden]{display:none}
+.f.uinl{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0}
+.f.uinl input[type=number]{width:64px}
+.f.uinl select{width:auto;max-width:260px}
+.uef{display:inline-flex;align-items:center;gap:4px;color:var(--ok);font-size:13px}
+.uef.maybe{color:var(--warn)}
+.uchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line2);border-radius:14px;padding:3px 10px;cursor:pointer;font-size:13px}
+.uchip input{display:none}
+.uchip.on{border-color:var(--seal);color:var(--seal);font-weight:700}
+.ucost{border:1px solid var(--line2);border-radius:3px;padding:2px 8px;font-size:13px}
+.umh{margin:8px 0 4px}
+.umore{margin-top:8px;font-size:13px}
+.umore summary{cursor:pointer;color:var(--muted)}
+.umore[open] summary{margin-bottom:6px}
 .deadu{opacity:.5}
 .glog{max-height:420px;overflow:auto;font-size:12.5px;line-height:1.7;border-top:1px solid var(--line);padding-top:6px}
 .glog div{padding:1px 0}
@@ -5501,7 +5521,24 @@ body[data-tab=game] main{max-width:1800px}
   function abilityList(v, me, k) {
     const u = me.units[k]; const ref = me.id + ':' + k;
     if (!u.abilities.length) return '<div class="small dim">没有能力</div>';
-    return `<div class="abl">${u.abilities.map(a => `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}"><button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}">${a.hr ? '★' : ''}${esc(a.name)}</button>${a.cd ? `<span class="small ${a.cdLeft ? 'warn' : 'ok'}">${a.cdLeft ? 'CD ' + a.cdLeft : '可用'}</span>` : ''}<span class="sp"></span><button class="btn sm" data-a="gabUse" data-k="${ref}|${a.id}" ${a.cdLeft ? 'disabled' : ''}>使用</button></div>`).join('')}</div>`;
+    return `<div class="abl">${u.abilities.map(a => {
+      const kind = abKind(a);
+      const act = kind === 'active' ? `<button class="btn sm" data-a="gabUse" data-k="${ref}|${a.id}" ${a.cdLeft ? 'disabled' : ''}>使用</button>`
+        : kind === 'trig' ? `<span class="abtag">被动</span><button class="btn sm ghost" data-a="gabInfo" data-k="${ref}|${a.id}" title="条件满足时点开，按「触发」结算">触发…</button>`
+        : `<span class="abtag" title="${kind === 'card' ? '这是卡牌，从手牌打出' : '满足条件时自动生效，不用手动使用'}">${kind === 'card' ? '卡牌' : '被动'}</span>`;
+      return `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}"><button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}">${a.hr ? '★' : ''}${esc(a.name)}</button>${a.cd ? `<span class="small ${a.cdLeft ? 'warn' : 'ok'}">${a.cdLeft ? 'CD ' + a.cdLeft : '可用'}</span>` : ''}<span class="sp"></span>${act}</div>`;
+    }).join('')}</div>`;
+  }
+  // 能力的类型：active 有可主动使用的段落；trig 只有被动但能手动触发；card 卡牌；passive 纯被动
+  function abKind(a) {
+    const fx = a.fx; if (!fx || !fx.segs || !fx.segs.length) return 'active';
+    // 引擎会自己处理的句子：识别出的触发时机，或无条件的常驻数值（获得能力时就加上了）
+    const autoPart = p => !!p.trig || (!p.when && !p.gm.length && p.fx.length && p.fx.every(e => e.k === 'stat'));
+    const plain = s => !s.cd && !s.cost && !s.free && !s.charge && !s.counter;
+    if (fx.segs.some(s => !s.passive && !s.cardFx && !s.card && !(plain(s) && s.parts.length && s.parts.every(autoPart)))) return 'active';
+    if (fx.segs.some(s => s.cardFx || s.card)) return 'card';
+    if (fx.segs.some(s => s.parts.some(p => !autoPart(p) && p.fx.some(e => e.k !== 'attack')))) return 'trig';
+    return 'passive';
   }
   function attackMore(v, me, au, unit, src) {
     const f = GS.f;
@@ -5619,19 +5656,23 @@ body[data-tab=game] main{max-width:1800px}
   // 能力攻击的设置：战斗内选对手；战斗外选看得到的角色，或按地点打（当前地点/指定地点的所有其他组角色）
   function atkPanel(v, g, u, atkE, b, enemies) {
     const m = Gm.MAPS[v.mapId] || Gm.MAPS.chains;
-    const decl = atkE.color === 'rainbow' ? `<label class="f">万色宣言<select id="uDecl">${['r', 'g', 'b'].map(x => `<option value="${x}">${CN[x]}</option>`).join('')}</select></label>` : '';
+    const decl = atkE.color === 'rainbow' ? `<label class="f uinl">万色宣言<select id="uDecl">${['r', 'g', 'b'].map(x => `<option value="${x}">${CN[x]}</option>`).join('')}</select></label>` : '';
     const dyn = atkE.diffDyn === 'used' ? Math.max(1, Math.min(atkE.diffMax || 99, (u.usedRound || 0) + 1)) : '';
-    const diff = `<label class="f">响应难度<input type="number" min="1" id="uADiff" value="${dyn || atkE.diff || 1}">${atkE.diffDyn ? '<span class="small dim">按本回合已用技能/宝具数（含这次）自动算，可改</span>' : ''}</label>`;
-    let tg;
-    if (b) tg = `<div class="row small" style="margin-top:6px">${enemies.map(t => `<label class="chk"><input type="checkbox" data-atkt="${t.ref}" ${atkE.aoe ? 'checked' : ''}> ${esc(t.label)}</label>`).join('')}</div>`;
+    const diff = `<label class="f uinl" ${atkE.diffDyn ? 'title="按本回合已用技能/宝具数（含这次）自动算，可改"' : ''}>响应难度<input type="number" min="1" id="uADiff" value="${dyn || atkE.diff || 1}"></label>`;
+    let where = '', ts;
+    if (b) ts = `<div class="uline">${enemies.map(t => `<label class="chk"><input type="checkbox" data-atkt="${t.ref}" ${atkE.aoe ? 'checked' : ''}> ${esc(t.label)}</label>`).join('')}</div>`;
     else {
       const seen = v.groups.filter(o => o.id !== g.id && o.alive && (o.here || o.units)).flatMap(o => ['s', 'u'].map(kk => ({ ref: o.id + ':' + kk, label: o.name + (kk === 's' ? '·幻身' : '·篡者'), dead: o.units && o.units[kk] && o.units[kk].dead })).filter(x => !x.dead));
       const defLoc = atkE.where === 'here' || (atkE.aoe && atkE.where !== 'pick') ? g.loc : '';
-      tg = `<label class="f">目标${atkE.where === 'pick' ? '地点' : ''}<select id="uAtkLoc"><option value="" ${defLoc || atkE.where === 'pick' ? '' : 'selected'}>选看得到的角色</option>${m.nodes.map(n => `<option value="${esc(n.id)}" ${n.id === defLoc ? 'selected' : ''}>${esc(n.id)}${n.id === g.loc ? '（当前地点）' : ''} 的所有其他组角色</option>`).join('')}</select></label>
-        <div class="row small" style="margin-top:6px">${seen.map(t => `<label class="chk"><input type="checkbox" data-atkt="${t.ref}"> ${esc(t.label)}</label>`).join('') || '<span class="dim">这里看不到其他组；按地点攻击会打到那里的所有其他组角色</span>'}</div>
-        <div class="small dim">战斗外攻击：目标会收到弹窗选择响应或承受，结算完才能结束这个阶段。</div>`;
+      const byLoc = defLoc || atkE.where === 'pick';
+      where = `<label class="f uinl" title="战斗外攻击：目标会收到弹窗，选择响应或承受">目标<select id="uAtkLoc"><option value="" ${byLoc ? '' : 'selected'}>指定角色…</option>${m.nodes.map(n => `<option value="${esc(n.id)}" ${n.id === defLoc ? 'selected' : ''}>${esc(n.id)}${n.id === g.loc ? '（这里）' : ''}的所有人</option>`).join('')}</select></label>`;
+      ts = `<div class="uline" id="uAtkTs" ${byLoc ? 'hidden' : ''}>${seen.map(t => `<label class="chk"><input type="checkbox" data-atkt="${t.ref}"> ${esc(t.label)}</label>`).join('') || '<span class="dim small">看不到其他组的角色，改选一个地点</span>'}</div>`;
     }
-    return `<div class="gpanel" style="margin-top:10px;padding:10px"><label class="chk"><input type="checkbox" id="uAtk" checked> 发动攻击：${esc(window.SGAnalyze.fxText(atkE))}</label>${tg}<div class="grid2">${decl}${diff}</div></div>`;
+    return `<div class="usec"><div class="ush"><label class="chk"><input type="checkbox" id="uAtk" checked> 攻击</label><span class="small muted">${esc(attackShort(atkE))}</span></div><div class="uline">${where}${diff}${decl}</div>${ts}</div>`;
+  }
+  function attackShort(e) {
+    const dm = (Gm.DMG_TYPES[e.type || 'normal'] || {}).n || '伤害';
+    return [Gm.colorLabel(e.color) + '攻击' + (e.alt ? '（' + e.alt.need.join('、') + '在场时为' + Gm.colorLabel(e.alt.color) + '）' : ''), e.times && e.times !== 1 ? e.times + '次' : '', dm + (e.mul ? ' ×' + e.mul : ''), e.bonus ? '增伤+' + e.bonus : '', e.aoe ? '范围' : ''].filter(Boolean).join(' · ');
   }
   function abilityModal(ref, id, use) {
     const v = viewAs(); const [gid, k] = ref.split(':');
@@ -5651,27 +5692,63 @@ body[data-tab=game] main{max-width:1800px}
     const tgtOpts = (enemies.length ? enemies : here);
     const hasTrig = fx && fx.segs.some(s => s.passive && s.parts.some(p => p.fx.some(e => e.k !== 'attack')));
     const chargeLine = fx && fx.segs.some(s => s.charge) ? `<div class="small">充能 <b>${a.charge || 0}</b>${fx.segs.filter(s => s.charge).map(s => ' / ' + s.charge.need).join('')}<button class="tiny" data-a="gself" data-k="${ref}|charge:${a.id}|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|charge:${a.id}|1">＋</button></div>` : '';
-    const html = `<h2>${a.hr ? '★ ' : ''}${esc(a.name)}</h2><div class="small muted">${a.cd ? `CD ${a.cd}，${a.cdLeft ? '还剩 ' + a.cdLeft + ' 回合' : '现在可用'}` : '没有CD'}${a.character ? '　' + esc(a.character) : ''}</div>${chargeLine}
-      <div class="card full" style="margin:14px 0"><div class="body" style="border:0;margin:0;padding:0">${fmtBody(a.body)}</div></div>
-      ${fxSummary(fx, { pick: use, segPick: use, seg: seg0, trig: use || hasTrig })}
-      ${(use || hasTrig) && (needTarget || hasTrig) && tgtOpts.length ? `<label class="f" style="margin-top:10px">效果的目标（让目标获得层数等）<select id="uTgt"><option value="">（不选）</option>${tgtOpts.map(t => `<option value="${t.ref}">${esc(t.label)}</option>`).join('')}</select></label>` : ''}
-      ${use && atkE ? atkPanel(v, g, u, atkE, b, enemies) : ''}
-      ${use ? `
-      <div class="grid2" style="margin-top:10px">
-        <label class="f">消耗MP<input type="number" min="0" id="uMp" value="${val(c.mp)}"></label>
-        <label class="f">由谁付MP<select id="uPayer"><option value="">自己</option>${k === 's' ? '<option value="u">篡者（宝具联动）</option>' : ''}</select></label>
-        <label class="f">消耗额外MP<input type="number" min="0" id="uXMp" value="${val(c.extraMp)}"></label>
-        <label class="f">消耗HP<input type="number" min="0" id="uHp" value="${val(c.hp)}"></label>
-        <label class="f">消耗秘钥<input type="number" min="0" id="uKeys" value="0"></label>
-        ${inBattle ? '<label class="f">消耗动作<input type="number" min="0" id="uAct" value="1"></label>' : '<span></span>'}
-        ${use === 'ap' ? '<span class="small muted" style="align-self:end">消耗这个行动点</span>' : `<label class="chk" style="align-self:end"><input type="checkbox" id="uFree" ${v.phase !== 'action' || (S0 && S0.free) ? 'checked' : ''}> [自由]/不消耗行动点</label>`}
-      </div>
-      <label class="f" style="margin-top:10px">补充说明（选择、X的值等，给GM看）<input type="text" id="uNote"></label>
-      <div class="small dim" style="margin-top:6px">要消耗的牌：已在手牌里选中 <b>${GS.sel.length}</b> 张${c.cards ? `（这项要 ${c.cards === 'X' ? 'X' : c.cards} 张${c.colorCards ? '：' + Object.entries(c.colorCards).map(([kk, n]) => n + '张' + CN[kk]).join('、') : ''}）` : ''}，会一起弃置。打勾的效果自动结算，其余交给GM。</div>
-      <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>取消</button><button class="btn pri" id="uGo">使用</button></div>` : '<div class="row"><span class="sp"></span><button class="btn" data-close>关闭</button></div>'}`;
+    const head = `<h2>${a.hr ? '★ ' : ''}${esc(a.name)}</h2><div class="small muted">${a.cd ? `CD ${a.cd}，${a.cdLeft ? '还剩 ' + a.cdLeft + ' 回合' : '现在可用'}` : '没有CD'}${a.character ? '　' + esc(a.character) : ''}</div>${chargeLine}`;
+    const tgtSel = (use || hasTrig) && (needTarget || hasTrig) && tgtOpts.length ? `<label class="f uinl">效果的目标<select id="uTgt"><option value="">（不选）</option>${tgtOpts.map(t => `<option value="${t.ref}">${esc(t.label)}</option>`).join('')}</select></label>` : '';
+    let html;
+    if (!use) html = `${head}<div class="card full" style="margin:14px 0"><div class="body" style="border:0;margin:0;padding:0">${fmtBody(a.body)}</div></div>
+      ${hasTrig ? '<div class="small muted">被动技能：条件满足时按下面对应句子的「触发」结算；完全自动的部分不用管。</div>' : ''}
+      ${fxSummary(fx, { trig: hasTrig, seg: seg0 })}${tgtSel ? `<div class="uline">${tgtSel}</div>` : ''}
+      <div class="row"><span class="sp"></span><button class="btn" data-close>关闭</button></div>`;
+    else {
+      const AN = window.SGAnalyze;
+      const segName = (s, i) => [s.form, s.timing, s.cost ? AN.costText(s.cost) : ''].filter(Boolean).join(' · ') || '方式' + (i + 1);
+      const segChips = active.length > 1 ? `<div class="uline">${active.map(i => `<label class="uchip ${i === seg0 ? 'on' : ''}"><input type="radio" name="uSeg" value="${i}" ${i === seg0 ? 'checked' : ''}>${esc(segName(fx.segs[i], i))}</label>`).join('')}</div>` : '';
+      const parts = S0 ? S0.parts : [];
+      const effs = parts.flatMap((p, pi) => p.fx.map((e, ei) => ({ e, pi, ei, sure: !p.gm.length }))).filter(x => x.e.k !== 'attack');
+      const gms = parts.flatMap(p => p.gm);
+      const effSec = effs.length || gms.length || !atkE ? `<div class="usec"><div class="ush">效果</div>
+        ${effs.length ? `<div class="uline">${effs.map(x => `<label class="uef ${x.sure ? '' : 'maybe'}" ${x.sure ? '' : 'title="不确定是否适用，按实际情况勾选"'}><input type="checkbox" data-pick="${seg0}|${x.pi}.${x.ei}" ${x.sure ? 'checked' : ''}> ${esc(AN.fxText(x.e))}</label>`).join('')}</div>` : ''}
+        ${gms.length ? `<div class="small muted">交给GM：${esc(gms.join('；'))}</div>` : ''}${!effs.length && !gms.length ? '<div class="small muted">没有能自动结算的效果，使用后由GM处理</div>' : ''}
+        ${tgtSel ? `<div class="uline">${tgtSel}</div>` : ''}</div>` : (tgtSel ? `<div class="uline">${tgtSel}</div>` : '');
+      const num = x => typeof x === 'number';
+      const cc = c.cards ? (c.cards === 'X' ? 'X' : +c.cards) : 0;
+      const costBits = [num(c.mp) && c.mp ? `${c.mp} MP<span class="dim">（有 ${u.mp}）</span>` : c.mp ? 'X MP' : '', num(c.extraMp) && c.extraMp ? `${c.extraMp} 额外MP<span class="dim">（有 ${u.extraMp || 0}）</span>` : c.extraMp ? 'X 额外MP' : '', num(c.hp) && c.hp ? `${c.hp} HP` : c.hp ? 'X HP' : '',
+        cc ? `<span id="uCardN">${cc}张牌${c.colorCards ? '（' + Object.entries(c.colorCards).map(([kk, n]) => n + '张' + CN[kk]).join('、') + '）' : ''}</span>` : ''].filter(Boolean);
+      const hand = (u.hand || []).map(cid => { const cd = v.cards[cid]; if (!cd || cd.kind === 'loc') return ''; return `<button type="button" class="${pcClass(cd)} mini ${GS.sel.includes(cid) ? 'on' : ''}" data-upick="${cid}" title="${esc(cardTip(cd))}">${face(cd)}</button>`; }).join('');
+      const handSec = `<div class="matehand umh">${hand || '<span class="dim small">没有手牌</span>'}</div><div class="small muted">已选 <b id="uSelN">${GS.sel.length}</b> 张，使用时一起弃置</div>`;
+      const fuzzy = [c.mp, c.extraMp, c.hp].some(x => x && !num(x));
+      const freeBox = use === 'ap' ? '' : v.phase === 'action' ? `<label class="chk"><input type="checkbox" id="uFree" ${S0 && S0.free ? 'checked' : ''}> [自由] 不占行动点</label>` : '<input type="checkbox" id="uFree" checked hidden>';
+      const costSec = `<div class="usec"><div class="ush">消耗</div><div class="uline">${costBits.length ? costBits.map(x => `<span class="ucost">${x}</span>`).join('') : '<span class="small muted">无</span>'}${use === 'ap' ? '<span class="ucost">这个行动点</span>' : ''}${inBattle ? '<span class="ucost">1 动作</span>' : ''}<span class="sp"></span>${freeBox}</div>
+        ${cc ? handSec : ''}
+        <details class="umore" ${fuzzy ? 'open' : ''}><summary>${fuzzy ? '填写X的值 / 调整' : '调整消耗 · 给GM留言'}</summary>
+          <div class="grid2">
+            <label class="f">MP<input type="number" min="0" id="uMp" value="${val(c.mp)}"></label>
+            <label class="f">由谁付MP<select id="uPayer"><option value="">自己</option>${k === 's' ? '<option value="u">篡者（宝具联动）</option>' : ''}</select></label>
+            <label class="f">额外MP<input type="number" min="0" id="uXMp" value="${val(c.extraMp)}"></label>
+            <label class="f">HP<input type="number" min="0" id="uHp" value="${val(c.hp)}"></label>
+            <label class="f">秘钥<input type="number" min="0" id="uKeys" value="0"></label>
+            ${inBattle ? '<label class="f">动作<input type="number" min="0" id="uAct" value="1"></label>' : '<span></span>'}
+          </div>
+          ${cc ? '' : `<div class="small muted" style="margin-top:8px">要额外弃牌的话在这里选：</div>${handSec}`}
+          <label class="f" style="margin-top:8px">给GM的说明（选择、X的值等）<input type="text" id="uNote"></label>
+        </details></div>`;
+      html = `${head}<div class="card full" style="margin:12px 0"><div class="body" style="border:0;margin:0;padding:0">${fmtBody(a.body)}</div></div>
+        ${segChips}${effSec}${atkE ? atkPanel(v, g, u, atkE, b, enemies) : ''}${costSec}
+        <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>取消</button><button class="btn pri" id="uGo">使用</button></div>`;
+    }
     modal(html, bg => {
       const q = s => bg.querySelector(s);
       bg.querySelectorAll('input[name="uSeg"]').forEach(r => r.onchange = () => { GS.f.uSeg = r.value; bg.remove(); abilityModal(ref, id, use); });
+      // 窗口里直接选要弃的牌
+      bg.querySelectorAll('[data-upick]').forEach(btn => btn.onclick = () => {
+        const cid = btn.dataset.upick; GS.sel = GS.sel.includes(cid) ? GS.sel.filter(x => x !== cid) : GS.sel.concat(cid);
+        bg.querySelectorAll(`[data-upick="${cid}"]`).forEach(x => x.classList.toggle('on', GS.sel.includes(cid)));
+        bg.querySelectorAll('#uSelN').forEach(x => { x.textContent = GS.sel.length; });
+      });
+      const loc = q('#uAtkLoc'), ts = q('#uAtkTs');
+      if (loc && ts) loc.onchange = () => { ts.hidden = !!loc.value; };
+      const atkOn = q('#uAtk');
+      if (atkOn) atkOn.onchange = () => { atkOn.closest('.usec').classList.toggle('off', !atkOn.checked); };
       bg.querySelectorAll('[data-trig]').forEach(btn => btn.onclick = async () => {
         const [seg, part] = btn.dataset.trig.split('|');
         const ok = await send({ type: 'trigger', unit: k, abilityId: id, seg: +seg, part: +part, target: q('#uTgt') ? q('#uTgt').value : '' });
@@ -5828,7 +5905,7 @@ body[data-tab=game] main{max-width:1800px}
     async gakashaAct() { const note = await ask('对阿克夏之钥做什么？', { title: '阿克夏之钥', input: '输入魔力', yes: '提交' }); if (note != null) send({ type: 'submit', action: { kind: 'akasha', note } }); },
     gabPick() {
       const v = viewAs(); const me = v.groups.find(g => g.id === v.me);
-      const opts = []; for (const k of ['s', 'u']) me.units[k].abilities.forEach(a => opts.push([k + '|' + a.id, (k === 's' ? '幻身·' : '篡者·') + a.name, a.cdLeft]));
+      const opts = []; for (const k of ['s', 'u']) me.units[k].abilities.filter(a => abKind(a) === 'active').forEach(a => opts.push([k + '|' + a.id, (k === 's' ? '幻身·' : '篡者·') + a.name, a.cdLeft]));
       modal(`<h2>用这个行动点使用能力</h2><div class="sub">选好能力后会显示它的解析：消耗自动填好，认得出的效果自动结算。要消耗的牌先在手牌里选中。</div>
         <label class="f">哪项能力<select id="apAb">${opts.map(([k, n, cd]) => `<option value="${k}" ${cd ? 'disabled' : ''}>${esc(n)}${cd ? `（CD ${cd}）` : ''}</option>`).join('')}</select></label>
         <div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-close>取消</button><button class="btn pri" id="apGo">下一步</button></div>`, bg => {
