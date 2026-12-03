@@ -392,6 +392,8 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .umore summary{cursor:pointer;color:var(--muted)}
 .umore[open] summary{margin-bottom:6px}
 .deadu{opacity:.5}
+.spirit-icon,.deadu .cicon{filter:grayscale(1) sepia(.35) hue-rotate(165deg) saturate(1.5)}
+.map-key-inline{width:20px;height:20px;vertical-align:middle;object-fit:contain}
 .glog{max-height:420px;overflow:auto;font-size:12.5px;line-height:1.7;border-top:1px solid var(--line);padding-top:6px}
 .glog div{padding:1px 0}
 .glog .no{display:inline-block;width:34px;color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}
@@ -517,6 +519,18 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .fxbanner span{display:block;font-size:14px;color:var(--muted);margin-top:6px;letter-spacing:2px}
 .fxbanner.red b{color:#ff7b6a}.fxbanner.gold b{color:var(--gilt)}
 .fxring{position:fixed;width:60px;height:60px;border-radius:50%;border:3px solid}
+/* 阿克夏降临：圣光 */
+.fxbanner.holy{background:linear-gradient(90deg,transparent,rgba(48,38,18,.94) 18%,rgba(48,38,18,.94) 82%,transparent);border-color:rgba(255,226,150,.6)}
+.fxbanner.holy b{color:#fff3c4;text-shadow:0 0 18px rgba(255,214,120,.95),0 0 42px rgba(255,200,90,.7)}
+.fxbanner.holy span{color:#f3d98c}
+.fxflash{position:fixed;inset:0;background:radial-gradient(circle at var(--hx) var(--hy),rgba(255,252,235,.95),rgba(255,232,160,.55) 30%,rgba(255,214,120,.12) 65%,transparent 85%)}
+.fxbeam{position:fixed;top:0;width:180px;transform-origin:50% 0;background:linear-gradient(180deg,rgba(255,248,215,0),rgba(255,244,200,.55) 35%,rgba(255,250,230,.95));filter:blur(6px);box-shadow:0 0 60px 20px rgba(255,220,130,.35)}
+.fxbeam.core{width:46px;filter:blur(2px);background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,250,.95))}
+.fxhalo{position:fixed;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,245,.95),rgba(255,226,140,.6) 35%,rgba(255,200,90,0) 70%)}
+.fxspark{position:fixed;width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff6cf;box-shadow:0 0 10px 3px rgba(255,214,120,.9)}
+.gmap .akglow{animation:akglow 2.4s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,220,130,.9))}
+@keyframes akglow{50%{filter:drop-shadow(0 0 16px rgba(255,236,170,1)) drop-shadow(0 0 4px #fff)}}
+@media(prefers-reduced-motion:reduce){.gmap .akglow{animation:none}}
 .fxtoken{position:fixed;min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:grid;place-items:center;background:#3a2e30;color:#fff;font:700 15px var(--sans);box-shadow:0 0 0 2px var(--paper),0 10px 20px rgba(0,0,0,.6)}
 .fxtoken.me{background:var(--seal)}
 .fxdice{position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);display:flex;gap:14px;background:rgba(27,21,23,.96);border:1px solid var(--line2);padding:14px 18px;border-radius:8px}
@@ -2349,20 +2363,9 @@ body[data-tab=game] main{max-width:1800px}
     acting.forEach(grp => { if (!grp.submitted) grp.submitted = { kind: 'pass', desc: '放弃行动（未提交）' }; });
     const before = {}; aliveGroups(g).forEach(grp => before[grp.id] = grp.loc);
     const list = acting.slice().sort((a, b) => ORDER[a.submitted.kind] - ORDER[b.submitted.kind]);
-    // 1) 侦查：看到行动前的位置 + 那里的人本行动点的行动
-    for (const grp of list.filter(x => x.submitted.kind === 'scout')) {
-      const targets = [grp.submitted.target, grp.submitted.extra].filter(Boolean);
-      for (const loc of targets) {
-        const units = aliveGroups(g).filter(o => o.id !== grp.id && before[o.id] === loc);
-        const sh = aliveGroups(g).filter(o => o.id !== grp.id && o.strongholds.includes(loc));
-        const txt = units.length ? units.map(o => `${o.name}（本行动点：${o.engaged ? '交战中' : (o.submitted ? o.submitted.desc : '无行动')}）`).join('，') : '没有人';
-        const intel = { r: g.round, s: g.step, loc, units: units.map(o => ({ id: o.id, name: o.name, action: o.submitted ? o.submitted.desc : '' })), strongholds: sh.map(o => ({ id: o.id, name: o.name })) };
-        grp.intel.push(intel);
-        sh.forEach(o => { grp.known[o.id + '@' + loc] = true; });
-        fx(g, { type: 'scout', group: grp.id, loc, found: units.length }, [grp.id]);
-        log(g, `侦查 ${loc}：${txt}${sh.length ? `；据点：${sh.map(o => o.name).join('，')}` : '；没有别人的据点'}`, [grp.id]);
-      }
-    }
+    // 1) 侦查：盯住目标地点整个行动点——原本在那里的人和他们的行动、这期间离开的、进入的；结果在本行动点结算完后给出
+    const scouting = list.filter(x => x.submitted.kind === 'scout').map(grp => ({ grp, targets: [grp.submitted.target, grp.submitted.extra].filter(Boolean) }));
+    const actOf = {}; aliveGroups(g).forEach(o => { actOf[o.id] = o.engaged ? '交战中' : (o.submitted ? o.submitted.desc : '无行动'); });
     // 2) 能力（扣费、CD，效果由GM结算）
     for (const grp of list.filter(x => x.submitted.kind === 'ability')) {
       const a = grp.submitted; const u = grp.units[a.unit || 's'];
@@ -2410,6 +2413,24 @@ body[data-tab=game] main{max-width:1800px}
       else log(g, `吸收残灵 ${grp.absorb}/3`, [grp.id]);
     }
     for (const grp of list.filter(x => x.submitted.kind === 'akasha')) log(g, `${grp.name} 阿克夏之钥行动：${grp.submitted.note || ''}`, 'gm');
+    // 侦查结果：这个行动点里目标地点发生的进出
+    for (const { grp, targets } of scouting) {
+      for (const loc of targets) {
+        const others = aliveGroups(g).concat((g.groups || []).filter(o => !o.alive && before[o.id] === loc)).filter(o => o.id !== grp.id);
+        const units = others.filter(o => before[o.id] === loc);
+        const left = units.filter(o => o.loc !== loc || !o.alive);
+        const entered = others.filter(o => o.alive && before[o.id] !== loc && o.loc === loc);
+        const sh = aliveGroups(g).filter(o => o.id !== grp.id && o.strongholds.includes(loc));
+        const parts = [];
+        parts.push(units.length ? units.map(o => `${o.name}（${actOf[o.id] || '无行动'}${left.includes(o) ? (o.alive ? '，已离开' : '，已退场') : ''}）`).join('，') : '原本没有人');
+        if (entered.length) parts.push('进入：' + entered.map(o => o.name).join('，'));
+        const intel = { r: g.round, s: g.step, loc, units: units.map(o => ({ id: o.id, name: o.name, action: actOf[o.id] || '', left: left.includes(o) || undefined })), entered: entered.map(o => ({ id: o.id, name: o.name })), strongholds: sh.map(o => ({ id: o.id, name: o.name })) };
+        grp.intel.push(intel);
+        sh.forEach(o => { grp.known[o.id + '@' + loc] = true; });
+        fx(g, { type: 'scout', group: grp.id, loc, found: units.length + entered.length }, [grp.id]);
+        log(g, `侦查 ${loc}：${parts.join('；')}${sh.length ? `；据点：${sh.map(o => o.name).join('，')}` : '；没有别人的据点'}`, [grp.id]);
+      }
+    }
     for (const grp of list) { if (grp.submitted.kind !== 'absorb') grp.absorb = 0; grp.lastAction = grp.submitted; grp.ap--; }
     log(g, `第${g.step}行动点结算完毕`, 'gm');
     acting.forEach(grp => { grp.submitted = null; });
@@ -2936,7 +2957,7 @@ body[data-tab=game] main{max-width:1800px}
     const loc = grp.loc; const us = grp.units.u;
     const locCards = us.hand.filter(id => g.cards[id].kind === 'loc');
     const opts = [];
-    const known = new Set(); grp.intel.filter(i => i.r === g.round).forEach(i => { if (i.units.length) known.add(i.loc); });
+    const known = new Set(); grp.intel.filter(i => i.r === g.round).forEach(i => { if (i.units.some(x => !x.left) || (i.entered || []).length) known.add(i.loc); });
     const adj = grp.adjMoved ? [] : adjMoves(g, loc).map(m => m.to);
     const brave = hpPct(grp) >= 0.5;
     if (!brave && grp.strongholds.some(l => l !== loc)) return { kind: 'move', mode: 'stronghold', to: grp.strongholds.find(l => l !== loc) };
@@ -3315,7 +3336,7 @@ body[data-tab=game] main{max-width:1800px}
       case 'cancelPending': { const b = g.battles.find(x => x.id === a.battle); b.pending = null; log(g, 'GM取消了当前攻击', b.groups); return; }
       case 'forceHit': { const b = g.battles.find(x => x.id === a.battle); if (!b.pending || b.pending.type !== 'respond') throw new Error('没有待响应的攻击'); hitCurrent(g, b, 'GM判定命中'); return; }
       case 'forceMiss': { const b = g.battles.find(x => x.id === a.battle); if (!b.pending || b.pending.type !== 'respond') throw new Error('没有待响应的攻击'); missCurrent(g, b, 'GM判定未命中'); return; }
-      case 'akasha': { g.akasha.loc = a.loc || null; log(g, a.loc ? `阿克夏之钥降落在 ${a.loc}！` : '阿克夏之钥已移除'); return; }
+      case 'akasha': { const prev = g.akasha.loc; g.akasha.loc = a.loc || null; if (a.loc && a.loc !== prev) fx(g, { type: 'akasha', loc: a.loc }); log(g, a.loc ? `阿克夏之钥降落在 ${a.loc}！` : '阿克夏之钥已移除'); return; }
       case 'announce': { log(g, `【GM】${String(a.text || '').slice(0, 500)}`, a.to ? [a.to] : 'all'); return; }
       case 'pool': { (a.items || []).forEach(p => g.pool.push(Object.assign({ pid: 'p' + (g.nextId++) }, p))); return; }
       default: throw new Error('未知GM操作 ' + a.type);
@@ -4621,6 +4642,25 @@ body[data-tab=game] main{max-width:1800px}
     layer().appendChild(el);
     el.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0 }], { duration: 900, easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove());
   }
+  // 圣光：全屏金白闪光 + 从天而降的光柱 + 光晕 + 上升的光点
+  function holyLight(at) {
+    const L = layer(); const add = (cls, css) => { const el = document.createElement('div'); el.className = cls; Object.assign(el.style, css || {}); L.appendChild(el); return el; };
+    const flash = add('fxflash'); flash.style.setProperty('--hx', at.x + 'px'); flash.style.setProperty('--hy', at.y + 'px');
+    flash.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: .7, offset: .4 }, { opacity: 0 }], { duration: reduce() ? 900 : 2600, easing: 'ease-out', fill: 'forwards' }).finished.then(() => flash.remove());
+    if (reduce()) return;
+    for (const cls of ['fxbeam', 'fxbeam core']) {
+      const w = cls === 'fxbeam' ? 180 : 46;
+      const b = add(cls, { left: (at.x - w / 2) + 'px', height: (at.y + 30) + 'px' });
+      b.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(1)', opacity: 1, offset: .2 }, { transform: 'scaleY(1) scaleX(1.25)', opacity: .9, offset: .6 }, { transform: 'scaleY(1) scaleX(.2)', opacity: 0 }], { duration: 2800, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.then(() => b.remove());
+    }
+    const h = add('fxhalo', { left: at.x + 'px', top: at.y + 'px' });
+    h.animate([{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .25 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 2400, delay: 250, easing: 'ease-out', fill: 'both' }).finished.then(() => h.remove());
+    [0, 280, 560].forEach(d => setTimeout(() => ring(at, '#ffe7a3'), 300 + d));
+    for (let i = 0; i < 26; i++) {
+      const s = add('fxspark', { left: (at.x + (Math.random() - .5) * 220) + 'px', top: (at.y + (Math.random() - .3) * 60) + 'px' });
+      s.animate([{ transform: 'translateY(0) scale(.4)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translateY(${-120 - Math.random() * 180}px) scale(1)`, opacity: 0 }], { duration: 1400 + Math.random() * 1200, delay: 300 + Math.random() * 700, easing: 'ease-out', fill: 'both' }).finished.then(() => s.remove());
+    }
+  }
   async function token(text, from, to, mine) {
     const el = document.createElement('div'); el.className = 'fxtoken' + (mine ? ' me' : ''); el.textContent = text;
     el.style.left = from.x + 'px'; el.style.top = from.y + 'px';
@@ -4739,6 +4779,14 @@ body[data-tab=game] main{max-width:1800px}
       }
       case 'scout': { const n = q(`[data-node="${ev.loc}"]`); if (n) { const c = center(rectOf(n)); ring(c, '#9fb0c9'); setTimeout(() => ring(c, '#9fb0c9'), 220); await sleep(380); } break; }
       case 'encounter': await banner('遭　遇', ev.loc, 'gold'); break;
+      case 'akasha': {
+        const n = q(`[data-node="${ev.loc}"]`);
+        const at = n ? center(rectOf(n)) : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        holyLight(at);
+        await sleep(reduce() ? 0 : 700);
+        await banner('阿克夏降临', '阿克夏之钥降落在 ' + ev.loc, 'holy');
+        break;
+      }
       case 'ability': { const el = unitEl(ev.unit); if (el) await pop(`【${ev.name}】`, center(rectOf(el)), 'abil', 1100); break; }
     }
   }
@@ -4762,7 +4810,7 @@ body[data-tab=game] main{max-width:1800px}
   }
   function reset(key) { delete ST.seen[key]; }
 
-  window.SGFx = { before, after, reset, banner, pop, avoidPop };
+  window.SGFx = { before, after, reset, banner, pop, avoidPop, holyLight };
 })();
 </script>
 <script>/* 时缝之战 · 对局界面（玩家视角 / GM视角 / 本地测试） */
@@ -4892,7 +4940,12 @@ body[data-tab=game] main{max-width:1800px}
         ${isMe && marks.some(mk => mk.cls === 'mme') ? (() => { const mm = marks.find(mk => mk.cls === 'mme'); const src = mm.icon && CLASS_ICON[clsKey(mm.icon)]; return `<g transform="translate(${NW + 4},${NH / 2})"><g class="metok ${o.drag ? 'dragme' : ''}" ${o.drag ? 'data-drag="me"' : ''}>${moveAnim(o, mm.gid, n)}<circle r="23"/>${src ? `<image href="${src}" x="-19" y="-19" width="38" height="38"/><g transform="translate(14,16)"><circle r="10" class="mebadge"/><text y="5" text-anchor="middle" class="mebt">我</text></g>` : '<text y="7" text-anchor="middle">我</text>'}${o.drag ? '<title>拖到想去的地点</title>' : '<title>你们</title>'}</g></g>`; })() : ''}
         ${iconRow(marks.filter(mk => mk.cls !== 'mme' && mk.icon), o, n)}
         ${pills(marks.filter(mk => mk.cls !== 'mme' && !mk.icon).map(mk => ({ t: mk.t, cls: mk.cls, title: mk.title })).concat(((o.sh || {})[n.id] || []).map(t => ({ t: '据·' + t, cls: 'psh' }))), marks.some(mk => mk.cls !== 'mme' && mk.icon) ? 40 : 0)}
-        ${v.akasha && v.akasha.loc === n.id ? `<text x="-6" y="-4" class="akt">★</text>` : ''}
+        ${v.groups.filter(g => !g.alive && (v.gm || g.id === v.me ? g.loc : g.here) === n.id).map((g, i) => {
+          const cls = g.units?.s?.cls || g.cls;
+          const src = CLASS_ICON[clsKey(cls)] || 'assets/class/Class-Unknown-Gold.webp';
+          return `<image class="spirit-icon" href="${src}" x="${i * 26}" y="-31" width="26" height="26"><title>灵基 · ${esc(cls || g.name)}</title></image>`;
+        }).join('')}
+        ${v.akasha?.loc === n.id ? `<image class="akglow" href="${AKASHA_ICON}" x="-34" y="-36" width="36" height="36"><title>阿克夏之钥</title></image>` : ''}
       </g>`;
     }).join('');
     const bands = [[95, 210, '上层'], [320, 435, '中层'], [545, 660, '下层']].map(([y1, y2, t]) => `<rect x="20" y="${y1}" width="1086" height="${y2 - y1}" class="band"/><text x="1094" y="${y1 + 22}" text-anchor="end" class="bandt">${t}</text>`).join('');
@@ -4959,6 +5012,7 @@ body[data-tab=game] main{max-width:1800px}
     mooncell: 'Mooncell.png', 'player/faker': 'PlayerFaker.png', playerfaker: 'PlayerFaker.png', brokenrole: 'BrokenRole.png', nonclass: 'Nonclass.png', chaos: 'Chaos.png', gatekeeper: 'GateKeeper.png',
     gunner: 'Gunner.png', launcher: 'Launcher.png', lostman: 'Lostman.png', monster: 'Monster.png', dragonexile: 'DragonExile.png', polyhedron: 'Polyhedron.png',
     missflower: 'Missflower.png', strayer: 'Strayer.png', another: 'Another.png', eclipse: 'Eclipse.png' };
+  const AKASHA_ICON = 'assets/class/Akasha-Key.png';
   const CLASS_ICON = {};
   for (const k in ICON_FILE) { const f = ICON_FILE[k]; CLASS_ICON[k] = /\.png$/.test(f) ? `assets/class/Class-${f.replace(/\.png$/, '')}-Gold.png` : `assets/class/Class-${f}-Gold.webp`; }
   // Original icons for project-specific classes.
@@ -5164,7 +5218,7 @@ body[data-tab=game] main{max-width:1800px}
     const ph = Gm.PHASE_NAME[v.phase] || v.phase;
     const big = v.phase === 'lobby' ? '准备开局' : v.phase === 'over' ? '游戏结束' : `第${X.cn(v.round)}回合`;
     const sub = v.phase === 'action' ? `${ph} · 第${X.cn(v.step)}行动点` : ph;
-    return `<div class="shead"><div class="sbig">${big}</div><div class="ssub">${esc(sub)}</div>${chainLine(v) ? `<div class="small" style="margin-top:6px">${chainLine(v)}</div>` : ''}${v.akasha && v.akasha.loc ? `<div class="small" style="color:var(--gilt);margin-top:4px">★ 阿克夏之钥在 ${esc(v.akasha.loc)}</div>` : ''}</div>`;
+    return `<div class="shead"><div class="sbig">${big}</div><div class="ssub">${esc(sub)}</div>${chainLine(v) ? `<div class="small" style="margin-top:6px">${chainLine(v)}</div>` : ''}${v.akasha && v.akasha.loc ? `<div class="small" style="color:var(--gilt);margin-top:4px"><img class="map-key-inline" src="${AKASHA_ICON}" alt=""> 阿克夏之钥在 ${esc(v.akasha.loc)}</div>` : ''}</div>`;
   }
   // ---------- 没有对局 ----------
   // 单人对战用的轮抓：连着服务器时用服务器上的轮抓房间，否则用本地的
@@ -5267,7 +5321,7 @@ body[data-tab=game] main{max-width:1800px}
       <div class="sblock"><div class="sh">${role === 's' ? '幻身' : '篡者'}的能力</div>${abilityList(v, me, role)}
         <input type="text" placeholder="状态备注（如 增伤+2 至回合结束）" value="${esc(u.status)}" data-on="gstatus" data-k="${u.ref}" style="width:100%;font-size:12px;margin-top:8px"></div>
       <div class="sblock small muted">行动点 ${me.ap}/${me.apMax}${me.adjMoved ? '，已相邻移动' : ''}　替换 ${me.replacements}　击杀 ${me.kills}</div>
-      ${me.intel.length ? `<div class="sblock"><div class="sh">侦查记录</div><div class="list">${me.intel.slice(-6).reverse().map(i => `<div class="li small"><span class="no">${i.r}.${i.s}</span><span class="t" style="white-space:normal">${esc(i.loc)}：${i.units.length ? i.units.map(x => esc(x.name) + (x.action ? '（' + esc(x.action) + '）' : '')).join('，') : '没有人'}${i.strongholds.length ? '；据点 ' + i.strongholds.map(x => esc(x.name)).join('，') : ''}</span></div>`).join('')}</div></div>` : ''}
+      ${me.intel.length ? `<div class="sblock"><div class="sh">侦查记录</div><div class="list">${me.intel.slice(-6).reverse().map(i => `<div class="li small"><span class="no">${i.r}.${i.s}</span><span class="t" style="white-space:normal">${esc(i.loc)}：${i.units.length ? i.units.map(x => esc(x.name) + (x.action || x.left ? '（' + esc([x.action, x.left ? '已离开' : ''].filter(Boolean).join('，')) + '）' : '')).join('，') : '原本没有人'}${(i.entered || []).length ? '；进入 ' + i.entered.map(x => esc(x.name)).join('，') : ''}${i.strongholds.length ? '；据点 ' + i.strongholds.map(x => esc(x.name)).join('，') : ''}</span></div>`).join('')}</div></div>` : ''}
       <div class="sblock">${logHTML(v)}</div>
       <div class="row"><input type="text" id="gnote" placeholder="给GM留言" style="flex:1;font-size:12px"><button class="btn sm" data-a="gnote">发送</button></div>`;
   }

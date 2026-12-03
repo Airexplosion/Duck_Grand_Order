@@ -134,4 +134,37 @@ console.log('✓ [白] 到期、MP上限恢复；[临时]光与暗消失');
   assert.ok(!g2.strikes.length, 'AI处理完了战斗外攻击');
   console.log('✓ AI 目标自动响应战斗外攻击');
 }
+// 侦查：看到目标地点整个行动点里的进出（不是行动前那一刻）
+{
+  const g3 = Gm.newGame({ seed: 5, mapId: 'chains', groups: ['S', 'X', 'Y', 'Z'].map(n => ({ name: n, start: '', servant: sv([]), usurper: { name: 'u' } })) });
+  Gm.act(g3, GM, { type: 'start' });
+  const [S, X, Y, Z] = g3.groups;
+  g3.phase = 'action';
+  const nodes = Gm.MAPS.chains.nodes.map(n => n.id);
+  // 找一个能侦查的目标T，T有两个不同的相邻地点给X离开、Y进入
+  let T, sLoc, out, inn;
+  for (const l of nodes) {
+    for (const t of Gm.scoutTargets(g3, l).main) {
+      const adj = Gm.adjMoves(g3, t).map(m => m.to).filter(x => x !== l && x !== t);
+      const into = adj.find(a => Gm.adjMoves(g3, a).some(m => m.to === t));
+      const away = adj.find(a => a !== into);
+      if (into && away) { T = t; sLoc = l; out = away; inn = into; break; }
+    }
+    if (T) break;
+  }
+  assert.ok(T, '找到测试地点');
+  const far = nodes.find(n => ![T, sLoc, out, inn].includes(n));
+  S.loc = sLoc; X.loc = T; Y.loc = inn; Z.loc = far;
+  [S, X, Y, Z].forEach(o => { o.adjMoved = false; o.engaged = false; });
+  Gm.act(g3, { group: S.id, role: 'u' }, { type: 'submit', action: { kind: 'scout', target: T } });
+  Gm.act(g3, { group: Z.id, role: 'u' }, { type: 'submit', action: { kind: 'pass' } });
+  Gm.act(g3, { group: X.id, role: 'u' }, { type: 'submit', action: { kind: 'move', mode: 'adj', to: out } });
+  Gm.act(g3, { group: Y.id, role: 'u' }, { type: 'submit', action: { kind: 'move', mode: 'adj', to: T } });
+  const it = S.intel.find(i => i.loc === T);
+  assert.ok(it, '有侦查记录');
+  assert.ok(it.units.length === 1 && it.units[0].id === X.id && it.units[0].left && /移动/.test(it.units[0].action), '看到原本在T的X、它的行动和它离开了');
+  assert.ok(it.entered.length === 1 && it.entered[0].id === Y.id, '看到这个行动点进入T的Y');
+  assert.ok(g3.log.some(l => /侦查/.test(l.text) && /进入：Y/.test(l.text) && /已离开/.test(l.text)), '日志写明离开与进入');
+  console.log('✓ 侦查：同一行动点里离开、进入目标地点的组都能看到');
+}
 console.log('全部通过');
