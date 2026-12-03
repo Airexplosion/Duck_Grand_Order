@@ -512,6 +512,52 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .gmapw.acting .gmap .metok.dragme circle{animation:breathe 1.8s ease-in-out infinite}
 @keyframes breathe{50%{stroke:var(--gilt);stroke-width:5}}
 @media(prefers-reduced-motion:reduce){.gmapw.acting .gmap .metok.dragme circle{animation:none}}
+
+/* ========= 对局 8:2 布局 ========= */
+body[data-tab=game] main{max-width:1800px}
+.glay{display:grid;grid-template-columns:minmax(0,4fr) minmax(260px,1fr);gap:28px;align-items:start}
+@media(max-width:1000px){.glay{grid-template-columns:1fr}}
+.gmain{display:flex;flex-direction:column;gap:18px;min-width:0}
+.gtop{min-width:0}
+.gbot{min-width:0;border-top:1px solid var(--line);padding-top:16px}
+.gside{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;padding-left:20px;border-left:1px solid var(--line);scrollbar-width:thin}
+@media(max-width:1000px){.gside{position:static;max-height:none;padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:16px}}
+.shead{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.sbig{font:900 34px/1.1 var(--serif);letter-spacing:2px}
+.ssub{font:700 15px var(--serif);color:var(--muted);margin-top:4px}
+.sblock{padding:0 0 14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.sh{font:700 14px var(--serif);margin-bottom:6px;letter-spacing:1px}
+.gside .gpanel{border:0;padding:0;margin:0}
+.gside .gpanel h3{font-size:15px}
+.gside .glog{max-height:360px}
+.gside .ab2{padding:3px 0}
+.gside .ab2 .abn{font-size:13px}
+.gside .torder{font-size:13px}
+.gsw{gap:4px 14px}
+.gpair{display:inline-flex;align-items:baseline;gap:6px;padding-left:10px;border-left:1px solid var(--line)}
+.gpair b{font-weight:600;color:var(--text);font-size:13px}
+.prompt{padding:10px 14px;margin-bottom:14px;border-left:3px solid var(--gilt);background:rgba(198,160,75,.07);display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.prompt.hot{border-color:var(--seal);background:rgba(184,53,42,.08)}
+.prompt.red{border-color:var(--err)}
+.prompt b{font-family:var(--serif);font-size:15px}
+.prompt .small{flex-basis:100%}
+.prompt .gpanel{border:0;padding:0;margin:0;flex-basis:100%}
+.playrow{display:grid;grid-template-columns:minmax(0,3fr) minmax(220px,1fr);gap:22px;align-items:start}
+@media(max-width:800px){.playrow{grid-template-columns:1fr}}
+.myplay{padding:12px 14px;border-radius:8px;background:rgba(236,228,214,.03);border:1px solid var(--line)}
+.myplay.active{border-color:rgba(184,53,42,.55);background:rgba(184,53,42,.06)}
+.mph{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;font-size:13px;color:var(--muted)}
+.mph>b{font:700 18px var(--serif);color:var(--text)}
+.mph .stat b{color:var(--text);font-size:15px}
+.mph .stat .gbar{width:90px}
+.mph .ex{font-style:normal;color:var(--gilt);margin-left:3px}
+.mpa{margin-top:4px}
+.mate{padding:12px 14px;border-radius:8px;border:1px dashed var(--line2)}
+.mth{font:700 14px var(--serif);display:flex;gap:8px;align-items:baseline}
+.mts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted);margin:6px 0;align-items:center}
+.mts b{color:var(--text)}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:4px 24px}
+.gbot .gpanel{margin-bottom:14px}
 </style></head>
 <body><header class="top" id="top"></header><main id="main"></main>
 <script id="seed-library" type="application/json">{"cards":{"m001":{"id":"m001","name":"燧发枪","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2]备战环节，你可以对\"燧发枪\"进行装填2枚燧发枪子弹（上限为8）。每当你进行普通攻击时，你可以同步消耗1枚子弹，令此次攻击消耗MP-1且具有1点增伤。","kind":["CD2"],"file":"0b9548c4.txt"},"m002":{"id":"m002","name":"缎带之网","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2]备战环节，你可以对\"缎带束缚\"进行装填，装填2枚缎带弹（上限为6）。每当你进行攻击时，你可以同步消耗1枚缎带弹，令本次攻击转变为[红色]。","kind":["CD2"],"file":"0b9548c4.txt"},"m003":{"id":"m003","name":"枪械华尔兹","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"A027","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]每当你任意种类的非通用子弹归零时，你抽一张牌。","kind":["被动"],"file":"0b9548c4.txt"},"m004":{"id":"m004","name":"前辈的从容","hr":false,"character":"巴麻美","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你消耗你的最后一枚子弹进行攻击时，此次攻击伤害基准+4。","kind":["被动"],"file":"0b9548c4.txt"},"m005":{"id":"m005","name":"Tiro Finale","hr":true,"character":"巴麻美","source":"魔法少女小圆","type":"noble","code":"B013","location":"","pool":"dark","pools":["dark","open"],"body":"[红色][卡牌1]\n战斗阶段使用，对一名其他组角色进行一次[红色]攻击，造成[伤害基准*1]点伤害并具有2X点增伤，响应难度2。X为本局游戏中你使用【Tiro Finale】的次数-1。\n[被动]你每消耗6枚子弹，便将于弃牌堆中的此牌洗入牌堆。","kind":["卡牌1","被动"],"file":"0b9548c4.txt"},"m006":{"id":"m006","name":"魔弹的帷幕","hr":false,"character":"巴麻美","source":"魔法少女小圆","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD1]\u003c1行动点+3MP>行动阶段，你可以对\"魔弹的帷幕\"进行装填，装填2枚帷幕弹（上限为4）。\n[CD3]战斗阶段，你可以消耗X枚帷幕弹（X至多为3），对当前地点所有其他组角色（aoe）各进行X次[无色]攻击，造成[伤害基准*1]点伤害。","kind":["CD1"],"file":"0b9548c4.txt"},"m007":{"id":"m007","name":"勇者之证","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]战斗阶段开始时，你每有一项等级不高于D的属性，直至该次战斗阶段结束，你的伤害基准+1。","kind":["被动"],"file":"13853eba.txt"},"m008":{"id":"m008","name":"勇者之拳","hr":false,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c1MP+1牌>对目标进行一次[无色]攻击，若该次攻击被响应则使目标随机弃置一张普通牌。如果你当前HP少于50%HP上限，则效果改为被指定为该次攻击的目标在响应前，随机弃置一张普通牌。","kind":["CD3"],"file":"13853eba.txt"},"m009":{"id":"m009","name":"精灵加护","hr":false,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]当你即将受到大于你的25%HP上限的伤害时，使该次伤害降至你25%（向上取整）HP上限。（优先结算减伤/AC）","kind":["被动"],"file":"13853eba.txt"},"m010":{"id":"m010","name":"如果有麻烦就商量","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]当你受到你自身无法响应的攻击时，抽1张牌。\n[被动]当你受到你自身无法响应的攻击时，你的纂者无法以任何方法协助或替你响应。\n——勇者部五条款之四：如果有麻烦就自己憋着。","kind":["被动"],"file":"13853eba.txt"},"m011":{"id":"m011","name":"满开/大满开","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"noble","code":"B015","location":"","pool":"dark","pools":["dark","open"],"body":"[CD1]\u003c-/5层散华>\n一段解放：直至该次战斗阶段结束，你的伤害基准+3，动作+1。该次战斗阶段结束时，使你一个随机属性下降2级，然后获得一层[散华]\n*可突破下限，突破下限的表现为每减少1级，对应数值便减少1（HP上限特殊地减少5）。\n二段解放：恢复因该宝具一段解放下降的属性，且该轮次内你的下次普通攻击不消耗动作，响应难度+1。该次战斗阶段结束时不会因一段解放的效果下降属性及获得[散华]。\n[散华]：无效果，不能因除该宝具外的任何效果影响增减层数。","kind":["CD1"],"file":"13853eba.txt"},"m012":{"id":"m012","name":"封印之仪","hr":true,"character":"结城友奈","source":"结城友奈是勇者","type":"noble","code":"B016","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌1][无色]\n攻击使用时须额外消耗2MP，无法选择纂者为目标，若目标HP低于50%HP上限，该牌的响应难度+2，造成[伤害基准*2]点贯穿伤害。\n[被动]每个目标限一次，当一个目标因你造成的伤害使HP低于50%HP上限时，若手卡中没有此卡，则立刻从牌堆或弃牌堆中检索此卡加入手卡。","kind":["卡牌1","被动"],"file":"13853eba.txt"},"m013":{"id":"m013","name":"心宿","hr":false,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"A009","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌2][红色]\n攻击使用时，可额外指定当前地点1名其他角色为目标。命中后令目标获得1层[螯刺]。\n[螯刺]：上限1。持有者获得来源为你的状态时，层数额外+1。回合结束时移除。","kind":["卡牌2"],"file":"2c8f46c9.txt"},"m014":{"id":"m014","name":"房宿","hr":false,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"A010","location":"","pool":"dark","pools":["dark","open"],"body":"[卡牌2][红色]\n攻击命中后令目标获得3层[蝎毒]。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["卡牌2"],"file":"2c8f46c9.txt"},"m015":{"id":"m015","name":"尾宿","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[卡牌3][万色]\n[被动]根据你本回合内使用过的不同名特殊牌数量，你的【尾宿】牌获得以下效果：\n不小于2：攻击使用后，令目标获得1层[螯刺]。\n不小于3：攻击使用后，令目标获得3层[蝎毒]。\n不小于5：攻击使用时，响应难度+1。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。\n[螯刺]：上限1。持有者获得来源为你的状态时，层数额外+1。回合结束时移除。","kind":["卡牌3","被动"],"file":"2c8f46c9.txt"},"m016":{"id":"m016","name":"蜜卡艾露","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你的攻击被响应后，令响应者获得1层[蝎毒]。\n[CD3]\u003c1MP>备战环节或战斗阶段，令当前地点一名其他组角色获得X层[蝎毒]，X为你的伤害基准。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["被动","CD3"],"file":"2c8f46c9.txt"},"m017":{"id":"m017","name":"不幸的诅咒","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD2][被动]你受到伤害后，当前地点所有其他角色（包括你的御主）各弃置1张手牌；其中每名其他组角色，获得3层[蝎毒]。若此次弃置的牌包含了三种不同颜色，则你抽一张牌。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。","kind":["被动","CD2"],"file":"2c8f46c9.txt"},"m018":{"id":"m018","name":"天蝎座箭雨","hr":true,"character":"阳夏木蜜柑","source":"街角魔族","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]你解锁[卫星]。\n[被动]你获得[远距射击]；若你已拥有[远距射击]，则你在行动阶段的普通攻击额外令目标获得1层[蝎毒]。\n[蝎毒]：上限9层。持有者受到你造成的攻击伤害时，每有1层，该次伤害+1，然后移除所有层数。回合结束时移除所有层数。\n*[卫星]：上限9。你每次使用特殊牌进行攻击便获得1点。达到上限时，清空[卫星]，然后你可以将弃牌堆中至多X张来源为阳夏木蜜柑的特殊牌加入手牌，X为你拥有的来源为阳夏木蜜柑的技能与宝具数量。","kind":["被动"],"file":"2c8f46c9.txt"},"m019":{"id":"m019","name":"目醒","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"A017","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]你免疫令你动作减少或失去动作的效果。\n[被动]若你当前HP不大于上限的一半，你具有2点增伤。","kind":["被动"],"file":"2c98b8ee.txt"},"m020":{"id":"m020","name":"Ene的电脑纪行","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"A","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]你每进行一次临格移动，你抽一张牌。\n[CD3]\u003c2行动点>你可以移动到任意相邻地点，无视通行路径，不占用相邻移动次数。","kind":["被动","CD3"],"file":"2c98b8ee.txt"},"m021":{"id":"m021","name":"跨屏入侵","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3][自由]\u003c1MP>战斗阶段，查看当前地点一名其他组角色的1张随机手牌，该角色本轮无法使用或消耗那张牌。","kind":["CD3","自由"],"file":"2c98b8ee.txt"},"m022":{"id":"m022","name":"恶性弹窗·耳机演绎者","hr":false,"character":"Ene","source":"目隐都市的演绎者","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c1MP>备战环节，当前地点所有其他组角色在战斗阶段首轮动作-1。","kind":["CD3"],"file":"2c98b8ee.txt"},"m023":{"id":"m023","name":"神圣梦魇","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD5]\u003c3MP+3蓝>战斗阶段，对当前地点一名其他组角色连续进行三次[蓝色]攻击，响应难度依次为1、2、3。每有一次未命中，令下一次攻击具有2点增伤。","kind":["CD5"],"file":"2c98b8ee.txt"},"m024":{"id":"m024","name":"电子之躯","hr":true,"character":"Ene","source":"目隐都市的演绎者","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每局游戏限一次，你即将死亡时，防止之，你的HP回复至8，并进入[电子体]直至游戏结束。\n*[电子体]：你无法替换下本宝具；你自动响应红色普通攻击；你的伤害基准-2；你无法吸收残灵。","kind":["被动"],"file":"2c98b8ee.txt"},"m025":{"id":"m025","name":"夜天之书","hr":true,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"A021","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]该技能不可替换，游戏开始时于公屏展示。\n[被动]轮抓阶段，每当一个轮抓包经过你手中传递给下一位玩家时，你可以[记录]其中一项仍留在包内的技能/连携技能。仅当你最终保留本技能时，这些[记录]生效。\n[被动]你可以随时获知所[记录]的能力的当前持有者。","kind":["被动"],"file":"31ac6ffc.txt"},"m026":{"id":"m026","name":"无主的魔导书","hr":true,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]游戏开始时，若你的技能组中高稀有度的技能/连携技能不超过3个，你获得4点属性加点。\n[被动]若本技能在轮抓结束时被丢入场内，则[夜天之书]的持有者获得以下效果：[自由]每局游戏限一次，无需满足条件且无需支付消耗，使用一项曾记录过名称的技能/连携技能。主动技能视为使用一次；被动技能获得其效果直至回合结束。","kind":["被动","自由"],"file":"31ac6ffc.txt"},"m027":{"id":"m027","name":"蒐集","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每回合结束时，若你本回合参加过战斗，你可以额外记录一项本次战斗已公开信息中的技能/连携技能名称。\n[CD2][被动]当其他组角色使用了一项你曾记录过名称的技能/连携技能时，你获悉其角色与地点，并摸一张牌。","kind":["被动","CD2"],"file":"31ac6ffc.txt"},"m028":{"id":"m028","name":"守护骑士报告","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3][反制]本组角色即将受到伤害时使用：此次伤害-3，然后你对伤害来源进行一次无消耗的蓝色普通攻击。","kind":["CD3","反制"],"file":"31ac6ffc.txt"},"m029":{"id":"m029","name":"拉格纳洛克","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD4]\u003c2MP+2牌>备战阶段或战斗阶段，对当前地点所有其他组角色进行一次[蓝色]攻击，响应难度2，造成[伤害基准*1]点伤害。对每名目标，此次攻击具有X点增伤，X为该目标当前装备的能力中你曾记录过名称的数量。","kind":["CD4"],"file":"31ac6ffc.txt"},"m030":{"id":"m030","name":"夜天之王","hr":false,"character":"八神疾风","source":"魔法少女奈叶A's","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD5][自由]\u003c3MP>选择一项已记录的技能/连携技能（不包含不可替换的技能/连携技能），获得其效果直至本回合结束；若其为主动技能，你可以立即使用一次（仍需支付其消耗）。","kind":["CD5","自由"],"file":"31ac6ffc.txt"},"m031":{"id":"m031","name":"夺取圆环之理","hr":false,"character":"晓美焰","source":"叛逆的物语","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[CD3]\u003c3牌+3MP>进行一次黑色普通攻击。\n[被动]每轮限2次，每当你的攻击命中时，赋予目标随机一张手牌[临时]。\n[被动]你所在地点的所有角色无法消耗/使用具有[临时]的卡牌。","kind":["被动","CD3"],"file":"6a34283d.txt"},"m032":{"id":"m032","name":"满开、希望之种","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"A013","location":"","pool":"dark","pools":["dark","open"],"body":"[CD2]\u003c3MP+3红>\n对当前地点所有其他组角色各进行一次响应难度为2的[红色]攻击，造成[伤害基准*2]的伤害。\n每使用一次后，便选择一项效果获得之（不可重复选择）：\n1.使用后，返还1点MP。\n2.使用后，返还1张红牌。","kind":["CD2"],"file":"7c34dfbd.txt"},"m033":{"id":"m033","name":"因果编织","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"A014","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]备战环节，你将一张手牌[临时]变为[无色]，然后抽一张牌，将其[临时]变为[红色]。","kind":["CD3"],"file":"7c34dfbd.txt"},"m034":{"id":"m034","name":"故事未终","hr":false,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"IA形态|[被动]于能力替换阶段，若你未替换任何能力，则抽3张牌，然后将其中任意张牌弃置。然后将该技能切换至B形态。\nIB形态|[被动]于能力替换阶段，若你未替换任何能力，则选择一项CD不小于3的能力，使其当前CD-1。然后将该技能切换至A形态。","kind":["被动"],"file":"7c34dfbd.txt"},"m035":{"id":"m035","name":"终章创世纪","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每当你使用消耗不小于3点MP 的能力\n时，你获得1层[白]；每当你使用消耗不小于3张牌的能力时，你获得一层[黑]\n[白]：每层白使你的MP上限+1，上限3层，持续3回合。\n[黑]：每层黑使你的手牌上限+1，上限3层，持续3回合。\n*每层[白]/[黑]单独计算持续时间，超出上限时失去最先获得的层数。","kind":["被动"],"file":"7c34dfbd.txt"},"m036":{"id":"m036","name":"祈愿之矢","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"noble","code":"B007","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c3 牌+3MP>将三张具有[临时][抹消]的牌加入你的手中，他们的颜色随机从[红色]、[白色]、[无色]中选择。\n若三张颜色全一致/全不一致，你额外选择一张加入你的手牌。","kind":["CD3"],"file":"7c34dfbd.txt"},"m037":{"id":"m037","name":"圆环之理","hr":true,"character":"鹿目圆","source":"魔法少女小圆","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[卡牌1][颜色不明]\nIA形态|该卡牌获得白色，响应使用时令本次攻击响应难度-1。然后重洗你的牌堆。\n[自由]\u003c3MP>行动阶段开始时或战斗阶段内，将该卡牌切换为B形态。\nIB 形态|该卡牌获得黑色，攻击使用后重洗你的牌堆。\n[自由]\u003c3牌>行动阶段开始时或战斗阶段内，将该卡牌切换为 A形态。","kind":["卡牌1","自由"],"file":"7c34dfbd.txt"},"m038":{"id":"m038","name":"库洛之书","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]本技能不可替换。\n[被动]游戏开始时，将6张库洛牌依次随机替换你的牌堆中的六张牌。\n》》库洛牌·X\n[卡牌6][万色]\n以下效果在其对应时机使用时额外生效：\n[风]攻击命中后，目标本轮动作-1。\n[跳]响应成功后，你本轮和下一轮获得1点[临时]动作。\n[剑]攻击使用时，伤害基准+2。\n[飞]行动阶段消耗1行动点使用：移动至任一相邻地点，无视单向与无法通行。\n[水]攻击使用后，目标下一次响应需额外支付1张牌。\n[镜]响应成功后，消耗1MP立刻对攻击者进行一次与此次攻击同色的普通攻击。","kind":["卡牌6","被动"],"file":"a456e2ab.txt"},"m039":{"id":"m039","name":"收服","hr":false,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[自由][充能12/24]选择一张你的手牌替换为指定库洛牌。\n[被动]每当你成功响应一次攻击，本技能充能+1；每当你所在组击杀一名其他组角色，本技能充能+12。","kind":["被动","充能","自由"],"file":"a456e2ab.txt"},"m040":{"id":"m040","name":"星之杖共鸣","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"A007","location":"","pool":"dark","pools":["dark","open"],"body":"[被动]游戏开始时/替换上时于公屏展示。第12回合开始时，将你所有区域的【库洛牌】转化为小樱牌。没有库洛牌的场合改为将6张不同的【库洛牌】依次洗入你的牌堆中。\n》》小樱牌\n保留原库洛牌效果，不计入手牌上限。","kind":["被动"],"file":"a456e2ab.txt"},"m041":{"id":"m041","name":"封印兽与审判者的守护","hr":false,"character":"木之本樱","source":"魔卡少女樱","type":"skill","code":"A008","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]备战环节，选择触发以下一项：\n① 太阳：你获得1点[临时]额外MP，且本回合内你的[红色]攻击具有1点增伤。\n② 月亮：你获得3[临时]AC，且本回合内你受到其他组[蓝色]攻击时具有1点减伤。","kind":["CD3"],"file":"a456e2ab.txt"},"m042":{"id":"m042","name":"隐藏着黑暗力量的钥匙啊——封印解除！","hr":true,"character":"木之本樱","source":"魔卡少女樱","type":"noble","code":"B003","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c2MP> 备战环节或战斗阶段使用，从牌堆中检索一张特殊牌加入手牌（若牌堆中没有，则改为摸一张牌）。","kind":["CD3"],"file":"a456e2ab.txt"},"m043":{"id":"m043","name":"以小樱之名命令你——库洛牌转换！","hr":true,"character":"木之本樱","source":"","type":"noble","code":"","location":"","pool":"dark","pools":["dark"],"body":"[自由][充能5]战斗阶段，将一张[光与暗（Light & Dark）加入手牌。\n》》光与暗（Light & Dark）\n[卡牌1][万色][临时][抹消]\n攻击使用时，响应难度+1；响应使用时可无视响应难度自动成功。\n[被动] 每当你使用一张特殊牌后，该宝具获得1点充能。","kind":["卡牌1","被动","充能","自由"],"file":"a456e2ab.txt"},"m044":{"id":"m044","name":"魔法☆蓝宝石","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"备战环节，若你的MP已满，你可以失去X点MP，直至回合结束：你接下来的X次蓝色普通攻击MP消耗-1且具有1点增伤，你获得X/2点[临时]AC（向下取整）。\n*若你同时持有[魔法☆红宝石]，只需失去一次MP，红蓝两者各获得X次效果。","kind":[],"file":"ff4882ef.txt"},"m045":{"id":"m045","name":"魔法☆红宝石","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"备战环节，若你的MP已满，你可以失去X点MP，直至回合结束：你接下来的X次红色普通攻击MP消耗-1且具有1点增伤，你获得X/2点[临时]AC（向下取整）。\n*若你同时持有[魔法☆蓝宝石]，只需失去一次MP，红蓝两者各获得X次效果。","kind":[],"file":"ff4882ef.txt"},"m046":{"id":"m046","name":"愉快型☆魔术礼装","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"","location":"","pool":"dark","pools":["dark"],"body":"[被动]每项技能/宝具每回合限一次，主动使用时，你获得2点[临时]AC。（每回合最多触发3次）\n[CD1][被动]当你的AC不少于6点时，获得2点[临时]额外MP。","kind":["被动","CD1"],"file":"ff4882ef.txt"},"m047":{"id":"m047","name":"可疑的药","hr":false,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"skill","code":"A004","location":"","pool":"dark","pools":["dark","open"],"body":"[CD2]\u003c2MP>宣言一色，抽两张牌，然后弃置其中不含你所宣言颜色的牌。\n*若你同时持有[魔法☆红宝石]与[魔法☆蓝宝石]，则你可以宣言红蓝双色。","kind":["CD2"],"file":"ff4882ef.txt"},"m048":{"id":"m048","name":"向着未来闪耀☆","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"noble","code":"B001","location":"","pool":"dark","pools":["dark","open"],"body":"[CD3]\u003c3额外MP>备战环节使用，直至回合结束：你在进行一次红色攻击后，可以[临时]额外赋予一张手牌[蓝色]。你在进行一次蓝色攻击后，可以[临时]额外赋予一张手牌[红色]。","kind":["CD3"],"file":"ff4882ef.txt"},"m049":{"id":"m049","name":"多元重奏饱和炮击","hr":true,"character":"伊莉雅","source":"魔法少女☆伊莉雅","type":"noble","code":"B002","location":"","pool":"dark","pools":["dark","open"],"body":"[CD4]\u003c3MP+3牌>备战环节使用，对当前地点所有其他组角色进行一次红色攻击，造成[伤害基准*2]点伤害，响应难度为你本回合已使用的技能/宝具数量（至多为3）。\n*若你同时持有[魔法☆红宝石]与[魔法☆蓝宝石]，此次攻击视为[红蓝双色]。","kind":["CD4"],"file":"ff4882ef.txt"},"m050":{"id":"m050","name":"地球轨道飘行","hr":true,"character":"名为“哈勃”的少女","source":"哈勃空间望远镜","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]仅在你击杀过两名或以上从这的情况下，可以替换本技能。\n[被动]替换上本技能时，你可丢弃所有手牌、重洗牌堆并对战术分布进行一次调整。\n[被动]替换上本技能时，将你牌堆中数量唯一最少的颜色对应的所有普通牌移除，而后将你牌堆中数量第二最多的颜色对应的所有普通牌转化为【万色】牌。（技能牌、宝具牌和礼装牌是特殊牌，其余牌为普通牌）","kind":["被动"],"file":"地点大奖池.txt"},"m051":{"id":"m051","name":"全杀的天才","hr":true,"character":"失井","source":"十二大战","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]战斗阶段，你具有[X-1]点增伤，X为该地点内其他组角色的数量，且：\n当X大于1时，你具有减伤1。\n当X大于2时，你的攻击可额外指定一个目标且无视规则中[普通攻击不可指定御主]的限制；\n当X大于4时，你的攻击无法被响应。","kind":["被动"],"file":"地点大奖池.txt"},"m052":{"id":"m052","name":"我永远地失去了你……","hr":true,"character":"“灵魂魔术师”","source":"","type":"skill","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]你的篡者死亡后，你仍以篡者正常存活状态下的规则进行游戏，但本连携技能的主动效果CD-1。\n[CD4][自由]你的篡者回复6HP、3MP并摸三张牌，若你的篡者已死亡，则你执行该效果。","kind":["被动","CD4","自由"],"file":"地点大奖池.txt"},"m053":{"id":"m053","name":"零之镇魂曲","hr":true,"character":"鲁鲁修","source":"叛逆的鲁鲁修","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]本连携技无法替换下，你获得[世界公敌]。\n[被动]每场游戏限一次。你受到致命伤害时可以使用，你无效此次致命伤害并回复8HP。\n[世界公敌]状态：公屏展示该连携技并始终公开你的位置，该状态下：\n①你的[蓝色]攻击响应难度+1，且你的[蓝色]普通攻击享有双倍增伤。\n②你受到所有伤害变为真实伤害，对你进行的所有攻击无视减伤和AC，且无法被防止。\n③其他组别之间相互造成的伤害具有2点减伤。","kind":["被动"],"file":"地点大奖池.txt"},"m054":{"id":"m054","name":"剑，荒，死，兽","hr":true,"character":"约翰","source":"时缝战争·幸福与不幸的祈愿","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[卡牌2][黑色]\n攻击使用时须额外消耗1牌+1MP+1额外MP，响应难度+1，造成[伤害基准*2]的伤害。\n若你的消耗牌中包含与本卡牌颜色完全相同的卡牌，则此次攻击额外造成[伤害基准*1]的真实伤害。","kind":["卡牌2"],"file":"地点大奖池.txt"},"m055":{"id":"m055","name":"超人类体能","hr":true,"character":"阿尔伯特·威斯克","source":"黎明杀机×生化危机","type":"noble","code":"","location":"深渊","pool":"open","pools":["open"],"body":"[被动]行动点+4。","kind":["被动"],"file":"地点大奖池.txt"},"m056":{"id":"m056","name":"射翼之箭","hr":true,"character":"养由基","source":"","type":"skill","code":"","location":"倒悬钟楼","pool":"open","pools":["open"],"body":"[被动]若目标可以使用手中的牌响应你的攻击，则其必须如此做。\n[被动]行动阶段，你具有2增伤。","kind":["被动"],"file":"地点大奖池.txt"},"m057":{"id":"m057","name":"“自由的探戈”","hr":true,"character":"塑心","source":"明日方舟","type":"skill","code":"","location":"倒悬钟楼","pool":"open","pools":["open"],"body":"[CD6]\u003c6MP+6牌>初始处于2点CD。\n战斗阶段开始时使用，若你处于交战，则本次战斗强制持续十三轮（仍会因为令咒等强制撤离效果而中断），持续时间内：\n①每轮结束时，当前地点内的每名其他组角色获得3层[凋亡]；\n②御主使用或消耗令咒后永久-2MP上限；\n③当前地点内的所有其他组角色受到的真实伤害+3；\n④当前地点内每有一名角色进行一次【无色】攻击，其获得4层[凋亡]。\n*[凋亡]：上限为[你的HP上限/4]的正整数部分且至少为2。每当本状态达到上限时，立即使你受到6点真实伤害并使你在本回合内造成的伤害-1，而后移除每层[凋亡]。","kind":["CD6"],"file":"地点大奖池.txt"},"m058":{"id":"m058","name":"错误-ffefddf被选择的命运齿轮","hr":true,"character":"法莎莉雅","source":"","type":"skill","code":"","location":"胃袋","pool":"open","pools":["open"],"body":"[卡牌2][颜色不明]\n该牌不占用手牌上限，将该牌加入至手牌时为其决定为红、蓝、绿中的一种颜色，该牌攻击使用时你可使该次攻击响应难度+1，若如此做，则该次攻击目标可以选择使用且仅用与该牌颜色相同的牌或战术风格来进行响应。该牌在进入弃牌堆时颜色重置。","kind":["卡牌2"],"file":"地点大奖池.txt"},"m059":{"id":"m059","name":"交易&结局","hr":true,"character":"保险调查员","source":"Return of the Obra Dinn","type":"skill","code":"","location":"楼梯间","pool":"open","pools":["open"],"body":"[被动]当你所在组没有令咒时，你具有全属性+1。\n[被动]每当你击杀一名从者后，你所在组回复1令咒（无法回复令咒的场合改为使你全属性+1）。","kind":["被动"],"file":"地点大奖池.txt"},"m060":{"id":"m060","name":"净水即生命","hr":true,"character":"缪尔赛思","source":"明日方舟","type":"skill","code":"","location":"时雨台","pool":"open","pools":["open"],"body":"[被动]替换上本技能时，你选择你的一项技能，本技能变为选择技能的复制品。","kind":["被动"],"file":"地点大奖池.txt"},"m061":{"id":"m061","name":"护身鎏金","hr":true,"character":"卢俊义[金色钥匙ver]","source":"","type":"skill","code":"","location":"雾岛","pool":"open","pools":["open"],"body":"[被动]你受到的任何伤害减少此伤害的50%，向下取整且至多减少3点。","kind":["被动"],"file":"地点大奖池.txt"},"m062":{"id":"m062","name":"连续黑闪","hr":true,"character":"乙骨忧太","source":"时缝战争·新宿决战","type":"skill","code":"","location":"旋转木马","pool":"open","pools":["open"],"body":"[被动][充能5]当你使用手牌进行攻击时，触发以下效果——该次攻击无法被卡牌响应且造成固定伤害，目标为幻身时，伤害类型从固定改为真实。\n[被动]每当你进行一次普通攻击后，本基础技能获得1点充能。","kind":["被动","充能"],"file":"地点大奖池.txt"},"m063":{"id":"m063","name":"必须开辟的……生路","hr":true,"character":"乌比尔安","source":"明日方舟","type":"noble","code":"","location":"海底","pool":"open","pools":["open"],"body":"[被动]替换上本宝具时，HP上限+48并回复48HP，伤害基准+3。忽略你具有的至多3点减伤，你受到的任何攻击响应难度+1。\n[被动]每当你受到一次响应难度不低于3的攻击后，你摸两张牌。","kind":["被动"],"file":"地点大奖池.txt"},"m064":{"id":"m064","name":"血腥夜愿·战车","hr":true,"character":"莉萝·艾","source":"血族Bloodline","type":"noble","code":"","location":"玻璃教堂","pool":"open","pools":["open"],"body":"[被动]你篡者的特殊牌不占用手牌上限（基础技能牌、连携技能牌和礼装牌是特殊牌），你篡者的战术风格使用次数+1。\n[CD2]\u003c4HP>[自由]展示你篡者的一张特殊牌，你获得此牌的复制牌（离开手牌时直接移除），但此牌的颜色转变为【万色】","kind":["被动","CD2","自由"],"file":"地点大奖池.txt"},"m065":{"id":"m065","name":"缠战不息","hr":true,"character":"十一圣王·辰夜","source":"圣杯杀传说DLC·呼啸山峰","type":"skill","code":"","location":"暗门","pool":"open","pools":["open"],"body":"[被动]战斗阶段每轮开始时，你将手牌摸至X张，X为当前轮数（手牌数不少于此数量时不进行摸取）。","kind":["被动"],"file":"地点大奖池.txt"},"m066":{"id":"m066","name":"誓之所祈乃三重高墙","hr":true,"character":"君士坦丁十一世","source":"","type":"noble","code":"","location":"独角戏台","pool":"open","pools":["open"],"body":"[被动]每当你从手中使用一张牌后，使本宝具CD-1。\n[被动]当你拥有[伤害免疫]时，该宝具CD无法减少。\n[CD10]你获得3层[伤害免疫]。\n*[伤害免疫]：每1层可防止你受到的一次伤害（包括0点伤害），上限3层。受到伤害时若有层数，则强制触发。","kind":["被动","CD10"],"file":"地点大奖池.txt"},"m067":{"id":"m067","name":"生物节律调整","hr":true,"character":"欧文//TR-06","source":"时缝战争·伦敦桥与死亡钟声","type":"noble","code":"","location":"医院","pool":"open","pools":["open"],"body":"[被动]你和你所在组篡者合用HP系统（HP和HP上限变为两者合计）。\n[被动]你具有1点增伤。","kind":["被动"],"file":"地点大奖池.txt"},"m068":{"id":"m068","name":"天眼反制","hr":true,"character":"二郎显圣真君","source":"黑神话：悟空","type":"skill","code":"","location":"循环走廊","pool":"open","pools":["open"],"body":"[被动]在你累计受到至少15点伤害的战斗轮内，你自动响应所有目标包含你的攻击。","kind":["被动"],"file":"地点大奖池.txt"},"m069":{"id":"m069","name":"肉身成圣","hr":true,"character":"二郎显圣真君","source":"黑神话：悟空","type":"skill","code":"","location":"游乐园","pool":"open","pools":["open"],"body":"[被动]战斗阶段开始时，你获得3点[临时]AC。你具有的[临时]AC可以将伤害降低至0。你获得的任何AC均变为[临时]AC。\n[被动][充能4]本阶段内，你进行的下一次普通攻击响应难度+2。\n[被动]每当你进行一次响应后，本技能获得1点充能且你获得1点[临时]AC。","kind":["被动","充能"],"file":"地点大奖池.txt"},"m070":{"id":"m070","name":"神眷的少女","hr":false,"character":"小樱","source":"翼·年代记","type":"skill","code":"A051","location":"","pool":"open","pools":["open"],"body":"[CD1][反制]\u003c1MP>当前地点有其他组角色抽牌时，你可以随机[揭示]其中至多两张，然后选择其中任意张弃置并使目标抽等量的牌。","kind":["CD1","反制"],"file":"混合编号池.txt"},"m071":{"id":"m071","name":"双叶·Impact","hr":true,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A055","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Impact]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Impact]变为[Vivid Impact]；[Vivid Impact]使用后变回[Naked Impact]，充能清零。\n》》[Naked Impact][卡牌1][蓝色] 响应成功后，你抽一张牌。\n》》[Vivid Impact][卡牌1][红蓝双色] 攻击使用时，响应难度+1，具有2点增伤。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m072":{"id":"m072","name":"抽奖！","hr":true,"character":"小丑","source":"出处","type":"noble","code":"B024","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003cX牌>备战环节使用，投掷1dX，你回复等同于骰值的MP。X为你本回合已消耗的MP数（至多为4）。\n[被动]若骰值不小于[头奖线]，你额外抽2张牌，并将[头奖线]重置为4；否则[头奖线]-1（至少为1）。\n*[头奖线]：初始为4。","kind":["被动","CD3"],"file":"混合编号池.txt"},"m073":{"id":"m073","name":"聆听万物之声","hr":true,"character":"小樱","source":"翼·年代记","type":"skill","code":"A050","location":"","pool":"open","pools":["open"],"body":"[被动]备战环节，你选择一名其他组角色，随机[揭示]其两张手牌。\n[被动]当前地点每有一张手牌失去[揭示]，你便获得1点[临时]AC。","kind":["被动"],"file":"混合编号池.txt"},"m074":{"id":"m074","name":"超越次元的力量","hr":true,"character":"小樱","source":"翼·年代记","type":"noble","code":"B025","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始/替换上该宝具时，于公屏展示该宝具，该宝具初始处于CD状态。\n\u003c1MP+1牌>你选择一名其他组角色，随机[揭示]其一张手牌。\n[被动]你所在地点每有一张卡牌失去[揭示]，该宝具的CD与MP消耗便-1，使用后重置为99。\n[CD99]\u003c99MP>你进行一次无色攻击，响应难度2，本次攻击仅可使用不具有[揭示]的卡牌进行响应，且结算过程中无法使用令咒与[自由]、[反制]能力，命中后目标立即死亡。","kind":["被动","CD99","自由","反制"],"file":"混合编号池.txt"},"m075":{"id":"m075","name":"示现引擎","hr":true,"character":"一色茜","source":"绯色战姬","type":"noble","code":"B028","location":"","pool":"open","pools":["open"],"body":"[被动]你使用来源为一色茜的特殊牌后，你恢复1MP，2HP。\n[被动]战斗阶段开始时，你所有一色茜的技能/宝具充能+1。\n[被动]你每回合首次受到伤害后，本宝具本回合失效。","kind":["被动"],"file":"混合编号池.txt"},"m076":{"id":"m076","name":"\"我并非孤身一人。\"","hr":false,"character":"立花响","source":"战姬绝唱Symphogear","type":"skill","code":"","location":"","pool":"open","pools":["open"],"body":"[被动]你的伤害基准+X，X为[圣咏槽]中不同颜色音符的数量-1。","kind":["被动"],"file":"混合编号池.txt"},"m077":{"id":"m077","name":"通往夹缝的门","hr":false,"character":"贝尔赛蒂亚","source":"","type":"skill","code":"A037","location":"","pool":"open","pools":["open"],"body":"[被动]每个回合结束时，随机消耗3张手牌，若手牌不足则无法发动，根据消耗牌的颜色不同触发对应效果：\n①三张牌均不同色：你受到4点固定伤害。\n②其中两张为同色：下回合开始时获得1点[临时]额外mp。\n③三张牌均为同色：你获得4AC。","kind":["被动"],"file":"混合编号池.txt"},"m078":{"id":"m078","name":"零と一·友情","hr":true,"character":"一色茜","source":"绯色战姬","type":"noble","code":"B027","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此宝具时，将[Naked Red]洗入牌堆；被替换下时移除这张牌。\n[充能4]你每使用一张Vivid牌，本宝具额外充能+1。充能满时，[Naked Red]变为[Vividred]；[Vividred]使用后变回[Naked Red]，充能清零。\n》》[Naked Red][卡牌1][红色] 攻击使用时，你的御主可以代你支付此次攻击的MP。\n》》[Vividred][卡牌1][万色] 攻击使用时，你的御主可以代你支付此次攻击的MP，造成[伤害基准*2]贯穿伤害。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m079":{"id":"m079","name":"一色·Rang","hr":true,"character":"一色茜","source":"绯色战姬","type":"skill","code":"","location":"","pool":"open","pools":["open"],"body":"[CD1][被动]你使用[红色]牌攻击或响应后，将一张[临时][红色]普通牌加入手牌（只能用于消耗）；你可以额外消耗至多2MP，每1MP多加入一张。","kind":["被动","CD1"],"file":"混合编号池.txt"},"m080":{"id":"m080","name":"游刃有余","hr":false,"character":"魂","source":"影之刃零","type":"skill","code":"A039","location":"","pool":"open","pools":["open"],"body":"[被动]解锁[杀气值]。\n[被动]你使用[切换武器]时，可以令杀气值+1。\n*[武器]同一时间仅能有一个武器词条的宝具生效，若你持有当前未生效的武器，获得衍生技能[切换武器]\n*[杀气值]：初始为0，每回合结束时归0，上下限为±3。你每进行一次攻击+1，每进行一次响应-1。杀气值为正数时你具有2点增伤，动作+1。杀气值为负数时，你受到伤害具有2增伤，手牌上限-1。","kind":["被动"],"file":"混合编号池.txt"},"m081":{"id":"m081","name":"长臂","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"skill","code":"A060","location":"","pool":"open","pools":["open"],"body":"[被动]仅轮抓中生效，抓取此技能时，你可以选择本包中的另一个技能/宝具，并将其[记录]。\n[CD3]\u003c2MP+2牌>行动阶段开始时，选择你的一个[记录]，将其消耗并于公屏展示此记录对应的技能/宝具，而后你令其失效至本回合结束。","kind":["被动","CD3"],"file":"混合编号池.txt"},"m082":{"id":"m082","name":"无明幽环","hr":false,"character":"贝尔赛蒂亚","source":"","type":"noble","code":"B018","location":"","pool":"open","pools":["open"],"body":"[充能3/4]战斗阶段使用，对一名其他组角色进行一次响应难度为2的[无色]攻击，该次攻击不造成伤害，改为在命中时赋予目标手中随机两张牌直至回合结束获得[护盾]\n[被动]每当你的HP减少时，该宝具获得1点充能。","kind":["被动","充能"],"file":"混合编号池.txt"},"m083":{"id":"m083","name":"和平","hr":false,"character":"终末鸟","source":"废墟图书馆","type":"skill","code":"A061","location":"","pool":"open","pools":["open"],"body":"[被动]回合结束时，若本回合内没有任何一组执行过备战环节，于公屏展示本技能，你令所有角色获得1点额外MP且你再获得1点额外MP。","kind":["被动"],"file":"混合编号池.txt"},"m084":{"id":"m084","name":"幸福熊熊","hr":false,"character":"小丑","source":"","type":"skill","code":"A","location":"","pool":"open","pools":["open"],"body":"\u003c1MP+1行动点>在当前地点放置一个[幸福熊熊]。其他组角色进入该地点时，你获悉之且可以[自由]将其摧毁。\n[幸福熊熊]：特殊装置，上限为4。可以被拆除据点行动摧毁。每个角色在每个地点最多存在2个[幸福熊熊]。被摧毁时对该地点随机角色进行一次无色攻击，响应难度为1，造成4点固定伤害。","kind":["自由"],"file":"混合编号池.txt"},"m085":{"id":"m085","name":"大怪兽","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"noble","code":"B029","location":"","pool":"open","pools":["open"],"body":"[被动-小喙]【小喙】在满足条件时额外提供1点减伤。\n[被动-巨目]【巨目】通过侦查进行[记录]时，改为随机展示三项并选择一项[记录]。\n[被动-长臂]【长臂】展示对应的技能/宝具时，额外公示其所属从者与其所在组据点当前位置。\n[被动]若以上三项效果全部激活，你的据点不再具有数量上限，且所有普通据点变更为[黑森林]。\n*黑森林：此据点所在的地点将持续于公屏展示，且其他组角色无法通过相同名称的卡牌进入。当你处于[黑森林]内部时，你造成的所有伤害变更为真实伤害（不可改变）。","kind":["被动"],"file":"混合编号池.txt"},"m086":{"id":"m086","name":"三枝·Blade","hr":false,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A056","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Blade]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Blade]变为[Vivid Blade]；[Vivid Blade]使用后变回[Naked Blade]，充能清零。\n》》[Naked Blade][卡牌1][绿色] 攻击命中后，恢复1动作。\n》》[Vivid Blade][卡牌1][红绿双色] 攻击使用时，无需消耗动作。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"},"m087":{"id":"m087","name":"礼炮！","hr":true,"character":"小丑","source":"","type":"skill","code":"A048","location":"","pool":"open","pools":["open"],"body":"[被动]如果你没有[炮火阵列]（Launcher），则获得[炮火阵列]。若已拥有[炮火阵列]，则你的行动点+2。\n[被动]若你在行动阶段未造成高于0点的伤害，则你在战斗阶段具有1点[临时]增伤。","kind":["被动"],"file":"混合编号池.txt"},"m088":{"id":"m088","name":"Surprise！","hr":true,"character":"小丑","source":"","type":"skill","code":"A049","location":"","pool":"open","pools":["open"],"body":"[被动]当你的装置/据点被摧毁时，你获得1点[临时]额外MP。\n[CD4][自由]\u003c1MP>你的装置或据点被摧毁时使用：若你未处于宣战/迎战状态，若该地点未进入战斗阶段，你立刻移动至该地点，且你对摧毁者具有2点增伤，直至本回合结束。","kind":["被动","CD4","自由"],"file":"混合编号池.txt"},"m089":{"id":"m089","name":"哈皮！","hr":false,"character":"小丑","source":"","type":"skill","code":"A046","location":"","pool":"open","pools":["open"],"body":"[卡牌2][红色]\n使用或消耗后，你回复1点MP，且[临时]行动点+1。","kind":["卡牌2"],"file":"混合编号池.txt"},"m090":{"id":"m090","name":"薄暝","hr":true,"character":"终末鸟","source":"废墟图书馆","type":"noble","code":"B030","location":"","pool":"open","pools":["open"],"body":"[CD5]\u003c5MP+2牌>对当前地点所有从者（包括自己）进行一次【红色】攻击，响应难度为X，造成[伤害基准*X]点伤害。X初始为1，此宝具每选中一名当前HP低于HP上限的50%的从者，X+1。\n[被动]若你装配有【和平】，仅对你而言，本宝具响应难度-7。","kind":["被动","CD5"],"file":"混合编号池.txt"},"m091":{"id":"m091","name":"命运的闭环","hr":true,"character":"小樱","source":"翼·年代记","type":"noble","code":"B026","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003c-/XMP/X牌>\n一段解放：备战环节，你选择一名角色，检视其弃牌堆。\n二段解放：然后选择其中至多X张卡牌使其获得[临时][揭示]，于本回合，目标在抽到这些卡牌时立即将其弃置然后再抽等量的牌。X初始为至多1，你每使用一次，便使X的上限+2。\n三段解放：直至本回合结束，至多X次，你在攻击时，可以令目标先随机弃置一张具有[揭示]的手牌。","kind":["CD3"],"file":"混合编号池.txt"},"m092":{"id":"m092","name":"我流・冲掌 Flash Impact","hr":true,"character":"立花响","source":"战姬绝唱Symphogear","type":"noble","code":"B021","location":"","pool":"open","pools":["open"],"body":"[CD3]\u003c3MP+2牌>进行一次[红色]攻击，响应难度为2，造成[伤害基准*2]点钝性伤害。\n〖奏鸣-绿红红〗[被动]本宝具若未命中，返还2MP。\n*[圣咏槽]：你与篡者每使用/消耗一张牌,按其颜色记录一个音符。3个音符依次符合〖奏鸣〗排列时可以发动，而后清空。若达到上限未发动则按顺序顶替。（仅记录三色/黑色/无色）","kind":["被动","CD3"],"file":"混合编号池.txt"},"m093":{"id":"m093","name":"四宫·Collider","hr":false,"character":"一色茜","source":"绯色战姬","type":"skill","code":"A057","location":"","pool":"open","pools":["open"],"body":"[被动]游戏开始时/替换上此技能时，将[Naked Collider]洗入牌堆；被替换下时移除这张牌。\n[充能3]充能满时，[Naked Collider]变为[Vivid Collider]；[Vivid Collider]使用后变回[Naked Collider]，充能清零。\n》》[Naked Collider][卡牌1][无色] 攻击使用时，可以额外指定一个目标。\n》》[Vivid Collider][卡牌1][黄色] 攻击使用时，可以额外指定一个目标。\n[合体充能]：你每使用或消耗一张[红色]普通牌，可以令一项来源为一色茜的技能/宝具充能+1。","kind":["卡牌1","被动","充能"],"file":"混合编号池.txt"}}}</script>
@@ -2104,6 +2150,15 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     const grp = G(g, who.group);
     if (!grp) throw new Error('没有这个组');
     if (!grp.alive && !['note'].includes(a.type)) throw new Error('你们已经退场了');
+    const role = who.role;
+    if (role === 's' || role === 'u') {
+      const UNIT_ACTS = ['discardDown', 'attack', 'useAbility', 'self', 'draw', 'discard'];
+      if (UNIT_ACTS.includes(a.type) && (a.unit || 's') !== role) throw new Error(role === 's' ? '这是篡者的操作，请让篡者玩家来' : '这是幻身的操作，请让幻身玩家来');
+      if (a.type === 'respond' && !a.take && !a.style && (a.unit || role) !== role) throw new Error('只能用自己的手牌响应');
+      if (a.type === 'respond' && a.style && role !== 'u') throw new Error('战术风格由篡者使用');
+      if (a.type === 'setUsurper' && role !== 'u') throw new Error('篡者卡由篡者玩家提交');
+      if (a.type === 'respond' && !a.take && !a.style && !a.unit) a = Object.assign({}, a, { unit: role });
+    }
     snapshot(g);
     try { playerAct(g, grp, a); }
     catch (e) { g.history.pop(); throw e; }
@@ -2318,14 +2373,27 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
   }
 
   // ---------- 视图（按组裁剪信息） ----------
-  function viewFor(g, gid) {
+  function viewFor(g, gid, role) {
     if (gid == null) { const v = clone(Object.assign({}, g, { history: [] })); v.canUndo = g.history.length; v.gm = true; v.openChain = openChain(g); return v; }
     const me = G(g, gid);
     const v = { v: g.v, id: g.id, name: g.name, mapId: g.mapId, phase: g.phase, round: g.round, step: g.step, maxSteps: g.maxSteps, akasha: { loc: g.akasha.loc }, me: gid, updatedAt: g.updatedAt };
     const myBattle = g.battles.find(b => b.id === me.battle) || g.battles.find(b => b.groups.includes(gid) && b.post[gid]);
     const sameBattle = myBattle ? myBattle.groups : [];
+    v.role = role || null;
     v.groups = g.groups.map(o => {
-      if (o.id === gid) return clone(o);
+      if (o.id === gid) {
+        const c = clone(o);
+        if (role === 's' || role === 'u') {
+          // 队友的手牌、牌堆只给数量；幻身仍可看到篡者手里有哪些地点牌（移动要用）
+          const mate = role === 's' ? 'u' : 's';
+          const mu = c.units[mate];
+          if (mate === 'u') c.locHand = mu.hand.filter(id => g.cards[id].kind === 'loc');
+          mu.handCount = mu.hand.length; mu.deckCount = mu.deck.length; mu.discardCount = mu.discard.length;
+          mu.hand = c.locHand ? c.locHand.slice() : []; mu.deck = []; mu.discard = [];
+          mu.handHidden = true;
+        }
+        return c;
+      }
       const seen = o.loc === me.loc || sameBattle.includes(o.id);
       const pub = { id: o.id, name: o.name, alive: o.alive, here: seen ? o.loc : null };
       if (sameBattle.includes(o.id) || (me.encounter && me.encounter.others.includes(o.id))) {
@@ -2335,13 +2403,13 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
       return pub;
     });
     const vis = new Set();
-    for (const k of ['s', 'u']) { const u = me.units[k]; [...u.deck, ...u.hand, ...u.discard].forEach(id => vis.add(id)); }
+    for (const k of ['s', 'u']) { if (role && k !== role) { me.units[k].hand.filter(id => g.cards[id].kind === 'loc').forEach(id => vis.add(id)); continue; } const u = me.units[k]; [...u.deck, ...u.hand, ...u.discard].forEach(id => vis.add(id)); }
     v.battles = g.battles.filter(b => b.groups.includes(gid)).map(b => clone(b));
     v.battles.forEach(b => { if (b.pending && b.pending.type === 'respond') { /* 公开信息 */ } });
     v.cards = {}; vis.forEach(id => v.cards[id] = g.cards[id]);
     v.decls = g.decls.filter(x => x.to === gid || x.from.includes(gid));
     v.log = g.log.filter(l => l.vis === 'all' || (Array.isArray(l.vis) && l.vis.includes(gid))).slice(-300);
-    v.fx = (g.fx || []).filter(e => e.vis === 'all' || (Array.isArray(e.vis) && e.vis.includes(gid)));
+    v.fx = (g.fx || []).filter(e => (e.vis === 'all' || (Array.isArray(e.vis) && e.vis.includes(gid))) && !(role && e.type === 'draw' && e.unit !== gid + ':' + role));
     v.fxSeq = g.fxSeq || 0;
     // 能力替换的两个候选
     v.offers = {};
@@ -2582,6 +2650,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     const scroll = window.scrollY;
     const ae = document.activeElement;
     const keep = ae && ae.dataset && ae.dataset.on && /INPUT|TEXTAREA/.test(ae.tagName) ? { on: ae.dataset.on, k: ae.dataset.k || '', i: ae.dataset.i || '', s: ae.selectionStart, e: ae.selectionEnd } : null;
+    document.body.dataset.tab = S.tab;
     const gfx = S.tab === 'game' && window.SGFx && window.SGGameUI;
     if (gfx) SGFx.before();
     $('#main').innerHTML = fn();
@@ -3588,26 +3657,29 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     return GS.local;
   }
   function viewAs() { // 当前要渲染的视角
+    const asg = () => { const [gid, role] = String(GS.as).split(':'); return { gid, role: role || 's' }; };
     if (isOnlineGame()) {
       if (!GS.view) return null;
-      if (GS.online.gm) return GS.as === 'gm' ? GS.view : Gm.viewFor(GS.view, GS.as);
+      if (GS.online.gm) { if (GS.as === 'gm') return GS.view; const a = asg(); return Gm.viewFor(GS.view, a.gid, a.role); }
       return GS.view;
     }
     if (!GS.local) return null;
-    return Gm.viewFor(GS.local, GS.as === 'gm' ? null : GS.as);
+    if (GS.as === 'gm') return Gm.viewFor(GS.local, null);
+    const a = asg(); return Gm.viewFor(GS.local, a.gid, a.role);
   }
   const amGM = () => isOnlineGame() ? !!GS.online.gm : true;
   async function send(action, asGM) {
     const gmAct = asGM || (amGM() && GS.as === 'gm');
+    const [gid, role] = String(GS.as).split(':');
     try {
       if (isOnlineGame()) {
         const o = GS.online;
         const body = { game: o.game, action };
-        if (o.gm) { body.key = S.gmKey; if (!gmAct) body.asGroup = GS.as; }
+        if (o.gm) { body.key = S.gmKey; if (!gmAct) { body.asGroup = gid; body.asRole = role || 's'; } }
         else body.token = o.token;
         await api('/api/game/act', body);
       } else {
-        Gm.act(GS.local, gmAct ? { gm: true } : { group: GS.as }, action);
+        Gm.act(GS.local, gmAct ? { gm: true } : { group: gid, role: role || 's' }, action);
         saveLocal(); rerender();
       }
       GS.sel = [];
@@ -3734,37 +3806,36 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
   }
   function bigCard(c, extra) { return `<div class="tcard ${COLCLS[c.color] || 'cn'} ${c.kind === 'base' ? 'base' : ''}">${face(c)}${extra || ''}</div>`; }
   function bar(v, max, cls, key) { const p = max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0; return `<span class="gbar ${cls || ''} ${p < 34 ? 'low' : ''}" ${key ? `data-bar="${key}"` : ''}><i style="width:${p}%"></i></span>`; }
+  // 自己操作的角色：数值 + 扇形手牌
   function unitBlock(v, grp, k, mine) {
     const u = grp.units[k];
     if (!u) return '';
     const isS = k === 's';
-    const title = isS ? `${esc(u.cls || '幻身')}${u.name ? '　<span class="muted">' + esc(u.name) + '</span>' : ''}` : `篡者　<span class="muted">${esc(u.name || '')}</span>`;
     if (!mine) return `<div class="unit ${u.dead ? 'deadu' : ''}" data-unit="${u.ref}"><div class="uh"><b>${isS ? esc(u.cls || '幻身') : '篡者'}</b></div>
       <div class="ust">HP ${u.hp}/${u.hpMax} ${bar(u.hp, u.hpMax, '', u.ref)}${u.ac ? `　AC ${u.ac}` : ''}　手牌 ${u.handCount}</div>${u.status ? `<div class="small muted">${esc(u.status)}</div>` : ''}</div>`;
     const ref = u.ref;
-    const hand = u.hand.map(id => v.cards[id]);
-    return `<div class="unit ${u.dead ? 'deadu' : ''}" data-unit="${ref}">
-      <div class="uh"><b>${title}</b>${u.dead ? '<span class="err small">已退场</span>' : ''}<span class="sp"></span>${!isS ? `<span class="small">秘钥 <b>${u.keys}</b>　风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || u.style)}</b>${u.styleUsed ? '（已用）' : ''}</span>` : ''}</div>
-      <div class="ust">
-        <span>HP <b>${u.hp}</b>/${u.hpMax} ${bar(u.hp, u.hpMax, '', ref)}</span>
-        <span>MP <b>${u.mp}</b>/${u.mpMax}${u.extraMp ? `<i class="ex">+${u.extraMp}</i>` : ''} <button class="tiny" data-a="gself" data-k="${ref}|mp|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|mp|1">＋</button></span>
-        <span>AC <b>${u.ac}</b> <button class="tiny" data-a="gself" data-k="${ref}|ac|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|ac|1">＋</button></span>
-        <span>减伤 <b>${u.dr}</b> <button class="tiny" data-a="gself" data-k="${ref}|dr|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|dr|1">＋</button></span>
-        <span>伤害 <b>${u.dmg}</b></span>${isS ? `<span>动作 <b>${u.actions}</b></span>` : ''}<span>手牌上限 <b>${u.handLimit}</b></span>
+    return `<div class="myplay ${u.dead ? 'deadu' : ''}" data-unit="${ref}">
+      <div class="mph"><b>${isS ? esc(u.cls || '幻身') : '篡者'}</b>${u.name && u.name !== '篡者' && u.name !== '幻身' ? `<span class="muted">${esc(u.name)}</span>` : ''}${u.dead ? '<span class="err small">已退场</span>' : ''}
+        <span class="stat">HP <b>${u.hp}</b>/${u.hpMax} ${bar(u.hp, u.hpMax, 'big', ref)}</span>
+        <span class="stat">MP <b>${u.mp}</b>/${u.mpMax}${u.extraMp ? `<i class="ex">+${u.extraMp}</i>` : ''}<button class="tiny" data-a="gself" data-k="${ref}|mp|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|mp|1">＋</button></span>
+        <span class="stat">AC <b>${u.ac}</b><button class="tiny" data-a="gself" data-k="${ref}|ac|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|ac|1">＋</button></span>
+        <span class="stat">减伤 <b>${u.dr}</b><button class="tiny" data-a="gself" data-k="${ref}|dr|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|dr|1">＋</button></span>
+        <span class="stat">伤害 <b>${u.dmg}</b></span>${isS ? `<span class="stat">动作 <b>${u.actions}</b></span>` : `<span class="stat">秘钥 <b>${u.keys}</b></span><span class="stat">风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || u.style)}</b>${u.styleUsed ? '<i class="ex">已用</i>' : ''}</span>`}<span class="stat">手牌上限 <b>${u.handLimit}</b></span>
       </div>
-      ${handFan(v, u, { act: 'gpick', sel: GS.sel })}
-      ${GS.sel.some(id => u.hand.includes(id)) ? `<div class="row small" style="margin:4px 0 8px"><button class="btn sm" data-a="gdiscardSel" data-k="${k}">弃置选中的牌</button><button class="btn sm ghost" data-a="gclearSel">取消选择</button></div>` : ''}
-      <div class="abl">${u.abilities.map(a => `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}">
-        <button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}">${a.hr ? '★' : ''}${esc(a.name)}</button>
-        <span class="small muted">${a.type === 'class' ? '职阶' : a.type === 'noble' ? '宝具' : a.slot ? ({ martial: '武术', spell: '魔术', item: '礼装', eye: '魔眼', obsess: '执念', nobleLv: '宝具级' }[a.slot] || '') : '技能'}</span>
-        ${a.cd ? `<span class="small ${a.cdLeft ? 'warn' : 'ok'}">${a.cdLeft ? 'CD ' + a.cdLeft : '可用'}</span>` : ''}
-        ${/\[充能/.test(a.body) ? `<span class="small">充能 ${a.charge} <button class="tiny" data-a="gself" data-k="${ref}|charge:${a.id}|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|charge:${a.id}|1">＋</button></span>` : ''}
-        <span class="sp"></span><button class="btn sm" data-a="gabUse" data-k="${ref}|${a.id}" ${a.cdLeft ? 'disabled' : ''}>使用</button></div>`).join('')}</div>
-      <div class="row small" style="margin-top:6px"><button class="btn sm ghost" data-a="gdraw" data-k="${k}">摸一张（能力效果）</button>
-        <input type="text" placeholder="状态备注（如 增伤+2，至回合结束）" value="${esc(u.status)}" data-on="gstatus" data-k="${ref}" style="flex:1;font-size:12px"></div>
+      ${handFan(v, u, { act: 'gpick', sel: GS.sel, big: true })}
+      <div class="row small mpa">${GS.sel.some(id => u.hand.includes(id)) ? `<button class="btn sm" data-a="gdiscardSel" data-k="${k}">弃置选中的牌</button><button class="btn sm ghost" data-a="gclearSel">取消选择</button>` : '<span class="dim">点手牌可以选中（用于消耗、弃置）</span>'}<span class="sp"></span><button class="btn sm ghost" data-a="gdraw" data-k="${k}">摸一张（能力效果）</button></div>
     </div>`;
   }
-
+  // 队友：只看数值和手牌数
+  function mateBlock(v, grp, k) {
+    const u = grp.units[k]; if (!u) return '';
+    const isS = k === 's';
+    const n = u.handHidden ? u.handCount : u.hand.length;
+    return `<div class="mate ${u.dead ? 'deadu' : ''}" data-unit="${u.ref}"><div class="mth">队友 · ${isS ? esc(u.cls || '幻身') : '篡者'}${u.name && u.name !== '篡者' && u.name !== '幻身' ? `<span class="muted">${esc(u.name)}</span>` : ''}</div>
+      <div class="mts"><span>HP <b>${u.hp}</b>/${u.hpMax}</span>${bar(u.hp, u.hpMax, '', u.ref)}<span>MP <b>${u.mp}</b>${u.extraMp ? '+' + u.extraMp : ''}</span><span>AC <b>${u.ac}</b></span>${!isS ? `<span>秘钥 <b>${u.keys}</b></span><span>风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || '')}</b></span>` : `<span>动作 <b>${u.actions}</b></span>`}</div>
+      <div class="backs">${Array.from({ length: Math.min(n, 8) }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<span>手牌 ${n}</span></div>
+      ${u.status ? `<div class="small muted">${esc(u.status)}</div>` : ''}</div>`;
+  }
   // ---------- 主渲染 ----------
   function render() {
     if (isOnlineGame() && !GS.es && S.server) connect();
@@ -3772,19 +3843,18 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     if (isOnlineGame() && !v) return '<div class="empty">正在连接对局…</div>';
     if (!v) return renderNoGame();
     const isGMView = !!v.gm;
-    const head = headerHTML(v);
-    const switcher = amGM() ? `<div class="gsw">视角：${[['gm', 'GM']].concat((full() || v).groups.map(g => [g.id, g.name])).map(([id, n]) => `<button class="tab2 ${GS.as === id ? 'on' : ''}" data-a="gas" data-k="${id}">${esc(n)}</button>`).join('')}
-      <span class="sp"></span>${!isOnlineGame() ? '<button class="btn sm danger" data-a="gquit">结束本地对局</button>' : '<button class="btn sm" data-a="gleave">离开对局</button>'}</div>` : `<div class="gsw"><span class="sp"></span><button class="btn sm" data-a="gleave">离开对局</button></div>`;
-    if (v.phase === 'lobby') return switcher + head + lobbyHTML(v, isGMView);
-    return switcher + head + (isGMView ? gmHTML(v) : playerHTML(v));
+    const all = (full() || v).groups;
+    const switcher = amGM() ? `<div class="gsw"><span>视角</span><button class="tab2 ${GS.as === 'gm' ? 'on' : ''}" data-a="gas" data-k="gm">GM</button>${all.map(g => `<span class="gpair ${g.alive ? '' : 'deadu'}"><b>${esc(g.name)}</b><button class="tab2 ${GS.as === g.id + ':s' ? 'on' : ''}" data-a="gas" data-k="${g.id}:s">幻身</button><button class="tab2 ${GS.as === g.id + ':u' ? 'on' : ''}" data-a="gas" data-k="${g.id}:u">篡者</button></span>`).join('')}
+      <span class="sp"></span>${!isOnlineGame() ? '<button class="btn sm danger" data-a="gquit">结束本地对局</button>' : '<button class="btn sm" data-a="gleave">离开对局</button>'}</div>` : `<div class="gsw"><span class="muted">${esc((v.groups.find(g => g.id === v.me) || {}).name || '')} · ${v.role === 'u' ? '篡者' : '幻身'}视角</span><span class="sp"></span><button class="btn sm" data-a="gleave">离开对局</button></div>`;
+    if (v.phase === 'lobby') return switcher + lobbyHTML(v, isGMView);
+    return switcher + (isGMView ? gmHTML(v) : playerHTML(v));
   }
   function headerHTML(v) {
     const ph = Gm.PHASE_NAME[v.phase] || v.phase;
     const big = v.phase === 'lobby' ? '准备开局' : v.phase === 'over' ? '游戏结束' : `第${X.cn(v.round)}回合`;
-    const sub = v.phase === 'action' ? `${ph}　第${v.step}/${v.maxSteps}行动点` : ph;
-    return `<div class="dhead" style="margin-bottom:22px"><div class="pickno"><b>${big}</b><span>${esc(sub)}</span></div><div>${chainLine(v)}${v.akasha && v.akasha.loc ? `　<span class="small" style="color:var(--gilt)">★ 阿克夏之钥在 ${esc(v.akasha.loc)}</span>` : ''}</div><div class="dstat">${esc(v.name || '')}</div></div>`;
+    const sub = v.phase === 'action' ? `${ph} · 第${X.cn(v.step)}行动点` : ph;
+    return `<div class="shead"><div class="sbig">${big}</div><div class="ssub">${esc(sub)}</div>${chainLine(v) ? `<div class="small" style="margin-top:6px">${chainLine(v)}</div>` : ''}${v.akasha && v.akasha.loc ? `<div class="small" style="color:var(--gilt);margin-top:4px">★ 阿克夏之钥在 ${esc(v.akasha.loc)}</div>` : ''}</div>`;
   }
-
   // ---------- 没有对局 ----------
   function renderNoGame() {
     const d = S.draft;
@@ -3797,7 +3867,9 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
       online = `<hr class="sep"><div class="row"><h2>联机对局</h2><span class="sp"></span><button class="btn" data-a="glist">刷新</button></div>
         <div class="sub">选你们组，填名字加入。同一组的幻身和篡者玩家都选同一个组。</div>
         ${(list || []).map(gm => `<div style="margin-bottom:24px"><div class="row"><h3 style="margin:0">${esc(gm.name)}</h3><span class="muted small">${esc(gm.id)}　${esc(Gm.PHASE_NAME[gm.phase] || gm.phase)}${gm.round ? `　第${gm.round}回合` : ''}</span><span class="sp"></span>${S.gmKey ? `<button class="btn sm" data-a="gwatch" data-k="${esc(gm.id)}">GM进入</button><button class="btn sm danger" data-a="gdel" data-k="${esc(gm.id)}">删除</button>` : ''}</div>
-          <div class="list">${gm.groups.map(g => `<div class="li"><span class="t">${esc(g.name)}${g.alive ? '' : '　<span class="err small">已退场</span>'}　<span class="muted small">${esc((gm.players[g.id] || []).join('，'))}</span></span><button class="btn sm pri" data-a="gjoin" data-k="${esc(gm.id)}|${esc(g.id)}">加入这组</button></div>`).join('')}</div></div>`).join('') || '<div class="muted">还没有对局。</div>'}
+          <div class="list">${gm.groups.map(g => { const ps = gm.players[g.id] || []; const who = r => ps.filter(x => x.role === r).map(x => x.name).join('，'); return `<div class="li"><span class="t">${esc(g.name)}${g.alive ? '' : '　<span class="err small">已退场</span>'}</span>
+            <span class="small muted">幻身：${esc(who('s') || '空')}</span><button class="btn sm pri" data-a="gjoin" data-k="${esc(gm.id)}|${esc(g.id)}|s">当幻身</button>
+            <span class="small muted">篡者：${esc(who('u') || '空')}</span><button class="btn sm pri" data-a="gjoin" data-k="${esc(gm.id)}|${esc(g.id)}|u">当篡者</button></div>`; }).join('')}</div></div>`).join('') || '<div class="muted">还没有对局。</div>'}
         ${S.gmKey ? `<h3 style="margin-top:20px">GM：从轮抓房间开新对局</h3><div class="row">${(S.rooms || []).filter(r => ['building', 'done'].includes(r.phase)).map(r => `<button class="btn" data-a="gcreateOnline" data-k="${esc(r.id)}">${esc(r.name)}</button>`).join('') || '<span class="muted small">没有已完成建卡的轮抓房间</span>'}</div>` : ''}`;
     }
     return `<div class="row"><h2>对局</h2></div>
@@ -3819,14 +3891,15 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
       const me = v.groups.find(g => g.id === v.me);
       return `<div class="split"><div>${mapSVG(v, { meLoc: me.loc, marks: { [me.loc]: [{ t: '我', cls: 'mme' }] } })}</div><div class="col">
         <div><h3>你们是 ${esc(me.name)}</h3><div class="small muted">起始地点：${esc(me.loc)}。等GM开始。</div></div>
+        <div><h3>你是${v.role === 'u' ? '篡者' : '幻身'}</h3><div class="small muted">每组的幻身和篡者各自用自己的视角操作，只看得到自己的手牌和能力。</div></div>
         <div><h3>篡者卡</h3><div class="small">现在的篡者：<b>${esc(me.units.u.name)}</b>　筋力${R.servantAttrs.levels[me.units.u.attrs.str]} 耐久${R.servantAttrs.levels[me.units.u.attrs.end]} 魔力${R.servantAttrs.levels[me.units.u.attrs.mag]} 行动力${R.servantAttrs.levels[me.units.u.attrs.act]}，能力 ${me.units.u.abilities.length} 项</div>
-          <button class="btn" style="margin-top:10px" data-a="gsubmitUs">提交「篡者建卡」页的篡者卡</button></div>
-        ${unitBlock(v, me, 's', true)}</div></div>`;
+          ${v.role === 'u' ? '<button class="btn" style="margin-top:10px" data-a="gsubmitUs">提交「篡者建卡」页的篡者卡</button>' : '<div class="small dim" style="margin-top:6px">篡者卡由篡者玩家提交</div>'}</div>
+        </div></div>`;
     }
     return `<div class="split"><div>${mapSVG(v, { marks: marksAll(fv || v) })}</div><div class="col">
       <div class="row"><label class="f">地图<select data-on="gmapSel">${Object.values(Gm.MAPS).map(x => `<option value="${x.id}" ${x.id === v.mapId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label><span class="sp"></span><button class="btn pri" data-a="gstart">开始对局</button></div>
       <div class="small muted">${esc(m.rules)}</div>
-      <div><h3>各组</h3><div class="list">${v.groups.map(g => `<div class="li"><span class="t"><b>${esc(g.name)}</b>　<span class="muted small">篡者：${esc(g.units.u.name)}${(v.players && v.players[g.id]) ? '　玩家：' + esc(v.players[g.id].join('，')) : ''}</span></span>
+      <div><h3>各组</h3><div class="list">${v.groups.map(g => `<div class="li"><span class="t"><b>${esc(g.name)}</b>　<span class="muted small">篡者：${esc(g.units.u.name)}${(v.players && v.players[g.id]) ? '　玩家：' + esc(v.players[g.id].map(x => x.name + (x.role === 'u' ? '（篡者）' : '（幻身）')).join('，')) : ''}</span></span>
         <select data-on="gstartLoc" data-k="${g.id}" style="padding:2px 4px">${m.nodes.map(n => `<option ${n.id === g.loc ? 'selected' : ''}>${esc(n.id)}</option>`).join('')}</select>
         <button class="btn sm ghost" data-a="gusFromTab" data-k="${g.id}" title="把「篡者建卡」页的篡者给这组">放入篡者</button></div>`).join('')}</div>
         <div class="small dim" style="margin-top:8px">没提交篡者卡的组用默认篡者（全D属性）。玩家可以自己在大厅提交，GM也可以把本机「篡者建卡」页的卡放进某一组。</div></div>
@@ -3842,25 +3915,72 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
   // ---------- 玩家视角 ----------
   function playerHTML(v) {
     const me = v.groups.find(g => g.id === v.me);
+    const role = v.role || 's';
+    const mateK = role === 's' ? 'u' : 's';
     const activeB = v.phase === 'battle' && me.alive && (v.battles || []).find(x => x.id === me.battle && !x.over);
-    if (activeB) return tableHTML(v, me, activeB);
-    const marks = { [me.loc]: [{ t: '我', cls: 'mme', title: '你们' }] };
-    v.groups.filter(g => g.id !== me.id && g.here).forEach(g => marks[g.here].push({ t: short(g.name), title: g.name }));
-    const sh = {}; me.strongholds.forEach(l => (sh[l] = sh[l] || []).push('我'));
-    const act = canAct(v, me);
-    const wm = act ? waysMap(v, me).out : null;
-    const plan = me.submitted && ['move', 'scout'].includes(me.submitted.kind) ? { kind: me.submitted.kind, from: me.loc, to: me.submitted.kind === 'move' ? me.submitted.to : me.submitted.target, extra: me.submitted.extra } : null;
-    const menu = act && GS.menu ? nodeMenu(v, me, GS.menu) : '';
-    return `<div class="gsplit">
-      <div class="gleft"><div class="gmapw ${act ? 'acting' : ''}">${mapSVG(v, { meLoc: me.loc, marks, sh, ways: wm || undefined, menu: GS.menu, plan, drag: act })}${menu}</div>
-        ${act ? `<div class="maphint"><span><i class="wt">走</i>走过去 <i class="wt">坠</i>往下跳 <i class="wt">链</i>锁链 <i class="wt">牌</i>地点牌 <i class="wt">据</i>回据点 <i class="wt">任</i>当前地点牌去任意处</span><span class="muted">点亮起的地点，或把「我」拖过去</span></div>` : ''}
-        <div class="small muted" style="margin:6px 0 18px">你们在 <b style="color:var(--text)">${esc(me.loc)}</b>　行动点 ${me.ap}/${me.apMax}${me.adjMoved ? '　本回合已相邻移动' : ''}${me.strongholds.length ? '　据点：' + me.strongholds.map(esc).join('，') : ''}　替换次数 ${me.replacements}　击杀 ${me.kills}</div>
-        ${logHTML(v)}</div>
-      <div class="gright">${phaseHTML(v, me)}
-        <h3 style="margin-top:26px">${esc(me.name)}</h3>${unitBlock(v, me, 's', true)}${unitBlock(v, me, 'u', true)}
-        ${me.intel.length ? `<h3 style="margin-top:22px">侦查记录</h3><div class="list">${me.intel.slice(-8).reverse().map(i => `<div class="li small"><span class="no">${i.r}.${i.s}</span><span class="t" style="white-space:normal">${esc(i.loc)}：${i.units.length ? i.units.map(u => esc(u.name) + (u.action ? '（' + esc(u.action) + '）' : '')).join('，') : '没有人'}${i.strongholds.length ? '；据点 ' + i.strongholds.map(x => esc(x.name)).join('，') : ''}</span></div>`).join('')}</div>` : ''}
-        <div class="row" style="margin-top:18px"><input type="text" id="gnote" placeholder="给GM留言（比如：我的技能效果是……）" style="flex:1"><button class="btn sm" data-a="gnote">发送</button></div>
-      </div></div>`;
+    let top, bottom;
+    if (activeB) { const t = tableParts(v, me, activeB, role); top = t.top; bottom = t.bottom; }
+    else {
+      const marks = { [me.loc]: [{ t: '我', cls: 'mme', title: '你们' }] };
+      v.groups.filter(g => g.id !== me.id && g.here).forEach(g => marks[g.here].push({ t: short(g.name), title: g.name }));
+      const sh = {}; me.strongholds.forEach(l => (sh[l] = sh[l] || []).push('我'));
+      const act = canAct(v, me);
+      const wm = act ? waysMap(v, me).out : null;
+      const plan = me.submitted && ['move', 'scout'].includes(me.submitted.kind) ? { kind: me.submitted.kind, from: me.loc, to: me.submitted.kind === 'move' ? me.submitted.to : me.submitted.target, extra: me.submitted.extra } : null;
+      const menu = act && GS.menu ? nodeMenu(v, me, GS.menu) : '';
+      top = `<div class="gmapw ${act ? 'acting' : ''}">${mapSVG(v, { meLoc: me.loc, marks, sh, ways: wm || undefined, menu: GS.menu, plan, drag: act })}${menu}</div>
+        <div class="maphint">${act ? `<span><i class="wt">走</i>走过去 <i class="wt">坠</i>往下跳 <i class="wt">链</i>锁链 <i class="wt">牌</i>地点牌 <i class="wt">据</i>回据点 <i class="wt">任</i>当前地点牌去任意处</span><span class="muted">点亮起的地点，或把「我」拖过去</span>` : `<span class="muted">你们在 <b style="color:var(--text)">${esc(me.loc)}</b>${me.strongholds.length ? '　据点：' + me.strongholds.map(esc).join('，') : ''}</span>`}</div>`;
+      bottom = `${promptHTML(v, me, role)}<div class="playrow">${unitBlock(v, me, role, true)}${mateBlock(v, me, mateK)}</div>`;
+    }
+    return `<div class="glay"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${bottom}</section></div><aside class="gside">${sideHTML(v, me, role, activeB)}</aside></div>`;
+  }
+  // 右侧栏：回合、行动点、能力、侦查、记录
+  function sideHTML(v, me, role, b) {
+    const u = me.units[role];
+    return `${headerHTML(v)}
+      <div class="sblock">${v.phase === 'action' ? actionComposer(v, me) : sideStatus(v, me, b)}</div>
+      <div class="sblock"><div class="sh">${role === 's' ? '幻身' : '篡者'}的能力</div>${abilityList(v, me, role)}
+        <input type="text" placeholder="状态备注（如 增伤+2 至回合结束）" value="${esc(u.status)}" data-on="gstatus" data-k="${u.ref}" style="width:100%;font-size:12px;margin-top:8px"></div>
+      <div class="sblock small muted">行动点 ${me.ap}/${me.apMax}${me.adjMoved ? '，已相邻移动' : ''}　替换 ${me.replacements}　击杀 ${me.kills}</div>
+      ${me.intel.length ? `<div class="sblock"><div class="sh">侦查记录</div><div class="list">${me.intel.slice(-6).reverse().map(i => `<div class="li small"><span class="no">${i.r}.${i.s}</span><span class="t" style="white-space:normal">${esc(i.loc)}：${i.units.length ? i.units.map(x => esc(x.name) + (x.action ? '（' + esc(x.action) + '）' : '')).join('，') : '没有人'}${i.strongholds.length ? '；据点 ' + i.strongholds.map(x => esc(x.name)).join('，') : ''}</span></div>`).join('')}</div></div>` : ''}
+      <div class="sblock">${logHTML(v)}</div>
+      <div class="row"><input type="text" id="gnote" placeholder="给GM留言" style="flex:1;font-size:12px"><button class="btn sm" data-a="gnote">发送</button></div>`;
+  }
+  function sideStatus(v, me, b) {
+    if (!me.alive) return '<div class="err">你们已经退场</div>';
+    if (b) return `<div class="sh">战斗顺序</div><div class="torder">${b.order.map((id, i) => `<span class="${i === b.cur ? 'curt' : ''} ${id === me.id ? 'mine' : ''}">${esc((v.groups.find(g => g.id === id) || {}).name || id)}</span>`).join('<i>→</i>')}</div><div class="small muted" style="margin-top:6px">第${b.round}战斗轮，${b.damaged ? '本轮已有有效伤害，战斗会继续' : '本轮还没有造成伤害的有色攻击'}</div>`;
+    const t = { prep: '准备阶段：补牌、回复MP', encounter: '遭遇：决定是否宣战', answer: '宣战回应中', preparation: me.engaged ? '备战阶段：用完备战能力后点下方「准备完毕」' : '其他组在备战', battle: '战斗阶段', end: '结束阶段，等GM进入下一回合', over: '游戏结束' }[v.phase] || '';
+    return `<div class="small">${esc(t)}</div>`;
+  }
+  // 出牌区上方的提示（需要你做决定的事）
+  function promptHTML(v, me, role) {
+    if (!me.alive) return `<div class="prompt red"><b>你们已经退场</b></div>`;
+    switch (v.phase) {
+      case 'prep': {
+        const n = (me.pendingDiscard || {})[role];
+        return n ? `<div class="prompt red"><b>手牌超过上限</b>　需要弃置 ${n} 张：在下面手牌里选中后点<button class="btn sm" style="margin-left:10px" data-a="gdiscardDown" data-k="${role}|${n}">弃置选中的 ${n} 张</button></div>` : '';
+      }
+      case 'encounter': {
+        if (!me.encounter) return '';
+        if (me.encounter.decided) return `<div class="prompt">已决定${me.encounter.targets.length ? '宣战' : '不宣战'}，等其他组</div>`;
+        const others = me.encounter.others.map(id => v.groups.find(g => g.id === id));
+        return `<div class="prompt hot"><b>遭遇！${esc(me.encounter.loc)}</b>　选择宣战对象：${others.map(o => `<label class="chk" style="margin:0 10px"><input type="checkbox" data-on="gdeclT" data-k="${o.id}" ${(GS.f.decl || []).includes(o.id) ? 'checked' : ''}> ${esc(o.name)}</label>`).join('')}
+          <button class="btn pri sm" data-a="gdeclare" ${(GS.f.decl || []).length ? '' : 'disabled'}>宣战</button><button class="btn sm" data-a="gnodeclare">不宣战</button>
+          <div class="small muted">连续两个行动点都没人宣战，会被强制互相宣战。</div></div>`;
+      }
+      case 'answer': {
+        const d = (v.decls || []).find(x => x.to === me.id && x.status === 'await');
+        if (!d) return '';
+        const f = fleeInfo(v, me);
+        return `<div class="prompt hot"><b>${esc(d.from.map(id => (v.groups.find(g => g.id === id) || {}).name).join('，'))} 对你们宣战</b>
+          <button class="btn pri sm" data-a="ganswer" data-k="fight">迎战</button>
+          ${f.ok ? `<select id="gfleeTo">${f.dests.map(l => `<option>${esc(l)}</option>`).join('')}</select><button class="btn sm" data-a="ganswer" data-k="flee">逃离</button>` : `<span class="muted small">不能逃离：${esc(f.why)}</span>`}
+          <div class="small muted">逃离：公开弃置所有地点牌，到其中一张对应的地点或自己的据点；到下回合结束前不能使用、消耗任何牌。</div></div>`;
+      }
+      case 'preparation': return me.engaged ? `<div class="prompt hot"><b>备战阶段</b>　可以用备战能力（右边能力列表）。${me.ready ? '<span class="ok">已准备，等对手</span>' : '<button class="btn pri sm" data-a="gready">准备完毕</button>'}</div>` : '';
+      case 'battle': { const b = (v.battles || []).find(x => x.post && x.post[me.id] && (x.post[me.id].retreat === null || x.post[me.id].replaced === null)); return b ? postHTML(v, me, b) : ''; }
+    }
+    return '';
   }
   // 每个地点：能怎么去、能不能侦查（行动阶段用）
   function waysMap(v, me) {
@@ -3978,7 +4098,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     if (me.ap <= 0) return `<div class="notice">本回合的行动点用完了，等其他组。</div>`;
     if (me.submitted) return `<div class="gpanel"><h3>第${v.step}行动点已提交</h3><div class="planned">${esc(me.submitted.desc)}</div><div class="row" style="margin-top:12px"><span class="muted small">等其他组都提交后同时结算</span><span class="sp"></span><button class="btn sm" data-a="gunsubmit">撤回</button></div></div>`;
     return `<div class="gpanel"><h3>第${v.step}行动点　<span class="muted" style="font-family:var(--sans);font-weight:400;font-size:13px">剩 ${me.ap} 点</span></h3>
-      <div class="small" style="margin-bottom:12px">在左边地图上点一个亮起的地点，就能移动、侦查；点自己所在的地点可以建据点、拆据点、吸收残灵。</div>
+      <div class="small" style="margin-bottom:12px">在上方地图上点一个亮起的地点，就能移动、侦查；点自己所在的地点可以建据点、拆据点、吸收残灵。</div>
       <div class="row"><button class="btn" data-a="gabPick">使用能力</button><button class="btn" data-a="gakashaAct">阿克夏之钥</button><span class="sp"></span><button class="btn ghost" data-a="gsimple" data-k="pass">放弃这个行动点</button></div></div>`;
   }
   function buildAction(v, me) {
@@ -4019,7 +4139,8 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
   const BEAT = c => ({ r: 'b', g: 'r', b: 'g' }[c] || 'r');
 
   // 战斗牌桌：对手在上，出牌区在中，自己在下
-  function tableHTML(v, me, b) {
+  // 战斗：上半是对手和出牌区，下半是自己
+  function tableParts(v, me, b, role) {
     const gname = id => (v.groups.find(g => g.id === id) || {}).name || id;
     const uname = ref => { const [gid, k] = ref.split(':'); return gname(gid) + (k === 's' ? '·幻身' : '·篡者'); };
     const p = b.pending;
@@ -4028,86 +4149,74 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     const f = GS.f;
     const tsel = f.aT || [];
     const foes = b.groups.filter(id => id !== me.id).map(id => v.groups.find(g => g.id === id)).filter(Boolean);
+    const myU = me.units[role];
     const seat = (o, k) => {
       const u = o.units && o.units[k]; if (!u) return '';
       const ref = o.id + ':' + k;
-      const pickable = myTurn && !u.dead;
+      const pickable = myTurn && !u.dead && !myU.dead;
       const backs = Math.min(u.handCount || 0, 8);
       return `<div class="seat2 ${u.dead ? 'deadu' : ''} ${tsel.includes(ref) ? 'tsel' : ''} ${pickable ? 'pickable' : ''} ${p && p.type === 'respond' && p.queue[p.idx] === ref ? 'targeted' : ''}" data-unit="${ref}" ${pickable ? `data-a="gtgt" data-k="${ref}"` : ''}>
         <div class="sn">${k === 's' ? esc(u.cls || '幻身') : '篡者'}${u.dead ? ' <span class="err small">退场</span>' : ''}</div>
         <div class="hp"><b>${u.hp}</b><span>/${u.hpMax}</span>${bar(u.hp, u.hpMax, 'big', ref)}</div>
         <div class="small muted">${u.ac ? `AC ${u.ac}　` : ''}${u.status ? esc(u.status) : '&nbsp;'}</div>
         <div class="backs">${Array.from({ length: backs }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<span>${u.handCount || 0}</span></div>
-        ${tsel.includes(ref) ? '<div class="tmark">目标</div>' : ''}
-      </div>`;
+        ${tsel.includes(ref) ? '<div class="tmark">目标</div>' : ''}</div>`;
     };
     const foesHTML = foes.map(o => `<div class="fgroup ${o.id === curId ? 'cur' : ''}"><div class="fname">${esc(o.name)}${o.id === curId ? '<span class="turnmark">行动中</span>' : ''}</div><div class="fseats">${seat(o, 's')}${seat(o, 'u')}</div></div>`).join('');
     let center = '', controls = '';
     if (p && p.type === 'respond') {
-      const tref = p.queue[p.idx];
+      const tref = p.queue[p.idx]; const [tg, tk] = tref.split(':');
       const atkCard = { name: p.src, color: p.color, kind: /·(猛击|迅击|技击)$/.test(p.src) ? 'base' : 'ability' };
       center = `${bigCard(atkCard)}<div class="tinfo"><b>${esc(uname(p.from))}</b> 发起 <b>${esc(Gm.colorLabel(p.color))}</b> 攻击<br>→ ${esc(uname(tref))}<br><span class="muted">${esc(Gm.DMG_TYPES[p.dmgType].n)} ${p.base}${p.bonus ? '+' + p.bonus : ''}${p.difficulty > 1 ? `　响应难度 ${p.difficulty}` : ''}${p.note ? '<br>' + esc(p.note) : ''}</span></div>`;
-      if (tref.split(':')[0] === me.id) {
-        const k = tref.split(':')[1];
-        const resp = f.respUnit || k; const ru = me.units[resp];
+      if (tg === me.id) {
+        const canCards = !myU.dead && (tk === role || (role === 's' && tk === 'u'));
         const us = me.units.u;
-        const styleOk = !us.dead && !us.styleUsed && ['r', 'g', 'b'].includes(us.style) && BEAT(p.color) === us.style;
-        const selHere = GS.sel.filter(id => ru.hand.includes(id));
-        controls = `<div class="tctl hot"><div class="tq">你们被攻击了：选 ${p.difficulty} 张能响应的牌（发光的可以响应）</div>
-          ${k === 'u' ? `<div class="seg"><button class="${resp === 'u' ? 'on' : ''}" data-a="grespU" data-k="u">篡者自己响应</button><button class="${resp === 's' ? 'on' : ''}" data-a="grespU" data-k="s">幻身替篡者响应</button></div>` : ''}
+        const styleOk = role === 'u' && !us.dead && !us.styleUsed && ['r', 'g', 'b'].includes(us.style) && BEAT(p.color) === us.style;
+        const selHere = GS.sel.filter(id => myU.hand.includes(id));
+        const who = tk === role ? '你被攻击了' : tk === 's' ? '队友幻身被攻击了' : '队友篡者被攻击了，你可以替他响应';
+        controls = `<div class="tctl hot"><div class="tq">${who}${canCards ? `：选 ${p.difficulty} 张能响应的牌（发光的可以）` : ''}</div>
           ${selHere.filter(id => v.cards[id].color === 'rainbow').map(id => `<label class="f">万色「${esc(v.cards[id].name)}」宣言<select data-on="gdecl2" data-k="${id}">${['r', 'g', 'b'].map(c => `<option value="${c}" ${((f.decl2 || {})[id] || BEAT(p.color)) === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>`).join('')}
-          <div class="row"><button class="btn pri" data-a="grespond" ${selHere.length >= p.difficulty ? '' : 'disabled'}>打出响应</button>${styleOk ? '<button class="btn" data-a="grespStyle">战术风格响应</button>' : ''}<button class="btn danger" data-a="gtake">不响应，承受</button></div>
-          <label class="chk small"><input type="checkbox" data-on="gf" data-k="override" ${f.override ? 'checked' : ''}> 特殊响应（能力允许的方式，不检查颜色）</label></div>`;
+          <div class="row">${canCards ? `<button class="btn pri" data-a="grespond" ${selHere.length >= p.difficulty ? '' : 'disabled'}>打出响应</button>` : ''}${styleOk ? '<button class="btn" data-a="grespStyle">战术风格响应</button>' : ''}${tk === role ? '<button class="btn danger" data-a="gtake">不响应，承受</button>' : '<span class="muted small">由被攻击的一方决定是否承受</span>'}</div>
+          ${canCards ? `<label class="chk small"><input type="checkbox" data-on="gf" data-k="override" ${f.override ? 'checked' : ''}> 特殊响应（能力允许的方式，不检查颜色）</label>` : ''}</div>`;
       } else controls = `<div class="tctl"><div class="tq muted">等待 ${esc(uname(tref))} 响应…</div></div>`;
     } else if (p && p.type === 'death') {
       center = `<div class="tinfo big"><b>${esc(uname(p.unit))}</b><br>濒死</div>`;
       if (p.unit.split(':')[0] === me.id) {
         const us = me.units.u;
-        controls = `<div class="tctl hot"><div class="tq">可以用篡者的秘钥①防止这次致命伤害${b.forced ? '（强迫战斗：最后一划不可用）' : ''}</div><div class="row">${!us.dead && us.keys > 0 && !(b.forced && us.keys <= 1) ? `<button class="btn pri" data-a="gdeath" data-k="key">使用秘钥（剩 ${us.keys}）</button>` : '<span class="muted small">没有可用的秘钥</span>'}<button class="btn danger" data-a="gdeath" data-k="die">接受死亡</button></div></div>`;
+        controls = `<div class="tctl hot"><div class="tq">可以用篡者的秘钥①防止这次致命伤害${b.forced ? '（强迫战斗：最后一划不可用）' : ''}</div><div class="row">${role === 'u' && !us.dead && us.keys > 0 && !(b.forced && us.keys <= 1) ? `<button class="btn pri" data-a="gdeath" data-k="key">使用秘钥（剩 ${us.keys}）</button>` : role === 's' ? '<span class="muted small">秘钥由篡者使用</span>' : '<span class="muted small">没有可用的秘钥</span>'}<button class="btn danger" data-a="gdeath" data-k="die">接受死亡</button></div></div>`;
       } else controls = `<div class="tctl"><div class="tq muted">等待对方处理濒死…</div></div>`;
-    } else if (myTurn) {
-      const unit = f.aUnit || 's'; const src = f.aSrc || 'card';
-      const au = me.units[unit];
-      const selCard = GS.sel.find(id => au.hand.includes(id) && v.cards[id].kind !== 'loc');
+    } else if (myTurn && !myU.dead) {
+      const src = f.aSrc || 'card';
+      const selCard = GS.sel.find(id => myU.hand.includes(id) && v.cards[id].kind !== 'loc');
       const ready = (src !== 'card' || selCard) && tsel.length;
-      center = selCard ? bigCard(v.cards[selCard]) : src === 'style' ? bigCard({ name: '战术风格', color: me.units.u.style, kind: 'style' }) : `<div class="tinfo big" data-fxturn>轮到你们<br><span class="muted">剩余动作 ${b.actionsLeft}</span></div>`;
+      center = selCard ? bigCard(v.cards[selCard]) : src === 'style' ? bigCard({ name: '战术风格', color: myU.style, kind: 'style' }) : `<div class="tinfo big" data-fxturn>轮到你们<br><span class="muted">剩余动作 ${b.actionsLeft}（和队友共用）</span></div>`;
       const steps = [];
-      if (src === 'card' && !selCard) steps.push(`在下方${unit === 's' ? '幻身' : '篡者'}手牌里选一张牌`);
+      if (src === 'card' && !selCard) steps.push('在下方手牌里选一张牌');
       if (!tsel.length) steps.push('点上方的对手选目标');
       controls = `<div class="tctl hot"><div class="tq">${steps.length ? steps.join('，然后') : `准备好了　剩余动作 ${b.actionsLeft}`}</div>
         <div class="row"><button class="btn pri" data-a="gattack" ${ready ? '' : 'disabled'}>出牌攻击</button><span class="sp"></span><button class="btn" data-a="gendTurn">结束行动</button></div>
-        <details class="more" ${f.moreOpen ? 'open' : ''}><summary data-a="gmore">更多攻击设置：能力攻击、增伤、伤害类型、响应难度</summary>${attackMore(v, me, au, unit, src)}</details></div>`;
-    } else {
-      center = `<div class="tinfo big" data-fxturn>轮到 ${esc(gname(curId))}<br><span class="muted">剩余动作 ${b.actionsLeft}</span></div>`;
-    }
-    const mySeat = k => {
-      const u = me.units[k]; const ref = me.id + ':' + k;
-      const active = myTurn && (f.aUnit || 's') === k;
-      const targeted = p && p.type === 'respond' && p.queue[p.idx] === ref;
-      let legal = null;
-      const respHere = p && p.type === 'respond' && p.queue[p.idx].split(':')[0] === me.id && (f.respUnit || p.queue[p.idx].split(':')[1]) === k;
-      if (respHere) legal = c => !!f.override || Gm.canRespond(p, c.color, (f.decl2 || {})[c.id] || BEAT(p.color)).ok;
-      const act = u.dead ? '' : active ? 'gpick1' : respHere ? 'gpick' : '';
-      return `<div class="myseat ${u.dead ? 'deadu' : ''} ${active ? 'active' : ''} ${targeted ? 'targeted' : ''}" data-unit="${ref}">
-        <div class="mh" ${myTurn && !u.dead && !active ? `data-a="gaU" data-k="${k}"` : ''}><b>${k === 's' ? esc(u.cls || '幻身') : '篡者'}</b><span class="muted">${esc(u.name)}</span>
-          <span class="hp"><b>${u.hp}</b>/${u.hpMax}</span>${bar(u.hp, u.hpMax, 'big', ref)}
-          <span class="small">MP <b>${u.mp}</b>${u.extraMp ? '+' + u.extraMp : ''}　AC <b>${u.ac}</b>${k === 'u' ? `　秘钥 <b>${u.keys}</b>　风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || '')}</b>${u.styleUsed ? '（已用）' : ''}` : `　伤害 <b>${u.dmg}</b>`}</span>
-          ${myTurn && !u.dead ? `<span class="pickme">${active ? '由它出牌' : '换成它出牌'}</span>` : ''}</div>
-        ${handFan(v, u, { act, sel: GS.sel, legal, big: k === 's' })}
-      </div>`;
-    };
-    return `<div class="gtable">
-      <div class="thead"><span><b>${esc(b.loc)}</b>　第${b.round}战斗轮</span><span class="torder">${b.order.map((id, i) => `<span class="${i === b.cur ? 'curt' : ''} ${id === me.id ? 'mine' : ''}">${esc(gname(id))}</span>`).join('<i>→</i>')}</span><span class="muted small">${b.damaged ? '本轮已有有效伤害，战斗继续' : '本轮还没有造成伤害的有色攻击'}</span></div>
-      <div class="tfoes">${foesHTML}</div>
-      <div class="tfelt"><div class="tplay" data-fxtable>${center}</div>${controls}</div>
-      <div class="tme">${mySeat('s')}${mySeat('u')}</div>
-    </div>
-    <div class="gsplit" style="margin-top:34px"><div>${logHTML(v)}</div><div><h3>能力</h3>${['s', 'u'].map(k => abilityList(v, me, k)).join('')}
-      <div class="row" style="margin-top:18px"><input type="text" id="gnote" placeholder="给GM留言" style="flex:1"><button class="btn sm" data-a="gnote">发送</button></div></div></div>`;
+        <details class="more" ${f.moreOpen ? 'open' : ''}><summary data-a="gmore">更多攻击设置：能力攻击、增伤、伤害类型、响应难度</summary>${attackMore(v, me, myU, role, src)}</details></div>`;
+    } else if (curId === me.id) {
+      center = `<div class="tinfo big" data-fxturn>轮到你们<br><span class="muted">剩余动作 ${b.actionsLeft}</span></div>`;
+      controls = `<div class="tctl"><div class="row"><span class="muted small">${myU.dead ? '你已退场，由队友行动' : '等待攻击结算'}</span><span class="sp"></span>${!p ? '<button class="btn" data-a="gendTurn">结束行动</button>' : ''}</div></div>`;
+    } else center = `<div class="tinfo big" data-fxturn>轮到 ${esc(gname(curId))}<br><span class="muted">剩余动作 ${b.actionsLeft}</span></div>`;
+    let legal = null;
+    if (p && p.type === 'respond') { const [tg, tk] = p.queue[p.idx].split(':'); if (tg === me.id && (tk === role || (role === 's' && tk === 'u'))) legal = c => !!f.override || Gm.canRespond(p, c.color, (f.decl2 || {})[c.id] || BEAT(p.color)).ok; }
+    const act = myU.dead ? '' : myTurn ? 'gpick1' : legal ? 'gpick' : 'gpick';
+    const targetedMe = p && p.type === 'respond' && p.queue[p.idx] === myU.ref;
+    const mateK = role === 's' ? 'u' : 's';
+    const top = `<div class="gtable"><div class="thead"><span><b>${esc(b.loc)}</b>　第${b.round}战斗轮</span><span class="muted small">${b.damaged ? '本轮已有有效伤害' : '本轮还没有造成伤害的有色攻击'}</span></div>
+      <div class="tfoes">${foesHTML}</div><div class="tfelt"><div class="tplay" data-fxtable>${center}</div>${controls}</div></div>`;
+    const bottom = `<div class="playrow"><div class="myplay ${myU.dead ? 'deadu' : ''} ${targetedMe ? 'targeted' : ''} ${myTurn ? 'active' : ''}" data-unit="${myU.ref}">
+        <div class="mph"><b>${role === 's' ? esc(myU.cls || '幻身') : '篡者'}</b>${myU.name && myU.name !== '篡者' && myU.name !== '幻身' ? `<span class="muted">${esc(myU.name)}</span>` : ''}
+          <span class="stat">HP <b>${myU.hp}</b>/${myU.hpMax} ${bar(myU.hp, myU.hpMax, 'big', myU.ref)}</span><span class="stat">MP <b>${myU.mp}</b>${myU.extraMp ? '<i class="ex">+' + myU.extraMp + '</i>' : ''}</span><span class="stat">AC <b>${myU.ac}</b></span><span class="stat">伤害 <b>${myU.dmg}</b></span>${role === 'u' ? `<span class="stat">秘钥 <b>${myU.keys}</b></span><span class="stat">风格 <b class="${COLCLS[myU.style]}t">${esc(CN[myU.style] || '')}</b>${myU.styleUsed ? '<i class="ex">已用</i>' : ''}</span>` : ''}</div>
+        ${handFan(v, myU, { act, sel: GS.sel, legal, big: true })}</div>${mateBlock(v, me, mateK)}</div>`;
+    return { top, bottom };
   }
   function abilityList(v, me, k) {
     const u = me.units[k]; const ref = me.id + ':' + k;
-    return `<div class="small muted" style="margin:10px 0 2px">${k === 's' ? '幻身' : '篡者'}</div><div class="abl">${u.abilities.map(a => `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}"><button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}">${a.hr ? '★' : ''}${esc(a.name)}</button>${a.cd ? `<span class="small ${a.cdLeft ? 'warn' : 'ok'}">${a.cdLeft ? 'CD ' + a.cdLeft : '可用'}</span>` : ''}<span class="sp"></span><button class="btn sm" data-a="gabUse" data-k="${ref}|${a.id}" ${a.cdLeft ? 'disabled' : ''}>使用</button></div>`).join('')}</div>`;
+    if (!u.abilities.length) return '<div class="small dim">没有能力</div>';
+    return `<div class="abl">${u.abilities.map(a => `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}"><button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}">${a.hr ? '★' : ''}${esc(a.name)}</button>${a.cd ? `<span class="small ${a.cdLeft ? 'warn' : 'ok'}">${a.cdLeft ? 'CD ' + a.cdLeft : '可用'}</span>` : ''}<span class="sp"></span><button class="btn sm" data-a="gabUse" data-k="${ref}|${a.id}" ${a.cdLeft ? 'disabled' : ''}>使用</button></div>`).join('')}</div>`;
   }
   function attackMore(v, me, au, unit, src) {
     const f = GS.f;
@@ -4153,21 +4262,18 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     const waiting = gmWaiting(v);
     const m = Gm.MAPS[v.mapId];
     const sh = {}; v.groups.forEach(g => g.strongholds.forEach(l => (sh[l] = sh[l] || []).push(short(g.name))));
-    return `<div class="gsplit"><div class="gleft">${mapSVG(v, { marks: marksAll(v), sh })}
-        <div class="row" style="margin:10px 0 22px">${label ? `<button class="btn pri" data-a="gadvance">${label}</button>` : ''}<button class="btn" data-a="gundo" ${v.canUndo ? '' : 'disabled'}>撤销上一步</button>
-          <select data-on="gakasha"><option value="">阿克夏之钥：未降落</option>${m.nodes.map(n => `<option ${v.akasha.loc === n.id ? 'selected' : ''}>${esc(n.id)}</option>`).join('')}</select></div>
-        ${waiting ? `<div class="notice">${waiting}</div>` : ''}
-        <div class="row" style="margin-bottom:22px"><input type="text" id="gann" placeholder="公告（所有人可见）" style="flex:1"><button class="btn sm" data-a="gannounce">发布</button></div>
-        ${logHTML(v)}</div>
-      <div class="gright">
-        ${v.battles.filter(b => !b.over).map(b => gmBattle(v, b)).join('')}
-        <h3>各组</h3>
-        ${v.groups.map(g => `<div class="ggm ${g.alive ? '' : 'deadu'}"><div class="row"><b>${esc(g.name)}</b><span class="muted small">${esc(g.loc)}　行动点${g.ap}${g.engaged ? '　交战' : ''}${g.submitted ? '　已提交：' + esc(g.submitted.desc) : ''}${Object.keys(g.pendingDiscard || {}).length ? '　待弃牌' : ''}</span><span class="sp"></span>
-          <select data-on="gmove" data-k="${g.id}" style="padding:2px 4px;font-size:12px"><option value="">移动到…</option>${m.nodes.map(n => `<option>${esc(n.id)}</option>`).join('')}</select>
-          <button class="btn sm" data-a="gas" data-k="${g.id}">以此组操作</button></div>
-          ${['s', 'u'].map(k => { const u = g.units[k]; return `<div class="gmu"><span>${k === 's' ? esc(u.cls || '幻身') + ' ' + esc(u.name) : '篡者 ' + esc(u.name)}${u.dead ? ' <span class="err">退场</span>' : ''}</span><span>HP ${u.hp}/${u.hpMax}</span><span>MP ${u.mp}${u.extraMp ? '+' + u.extraMp : ''}</span><span>AC ${u.ac}</span><span>手牌 ${u.hand.length}</span>${k === 'u' ? `<span>秘钥 ${u.keys}</span>` : ''}<button class="btn sm ghost" data-a="gedit" data-k="${u.ref}">修改</button></div>`; }).join('')}
-          ${g.strongholds.length ? `<div class="small muted">据点：${g.strongholds.map(esc).join('，')}</div>` : ''}</div>`).join('')}
-      </div></div>`;
+    const groupsHTML = v.groups.map(g => `<div class="ggm ${g.alive ? '' : 'deadu'}"><div class="row"><b>${esc(g.name)}</b><span class="muted small">${esc(g.loc)}　行动点${g.ap}${g.engaged ? '　交战' : ''}${g.submitted ? '　已提交：' + esc(g.submitted.desc) : ''}${Object.keys(g.pendingDiscard || {}).length ? '　待弃牌' : ''}</span><span class="sp"></span>
+        <select data-on="gmove" data-k="${g.id}" style="padding:2px 4px;font-size:12px"><option value="">移动到…</option>${m.nodes.map(n => `<option>${esc(n.id)}</option>`).join('')}</select></div>
+        ${['s', 'u'].map(k => { const u = g.units[k]; return `<div class="gmu"><span>${k === 's' ? esc(u.cls || '幻身') + ' ' + esc(u.name) : '篡者 ' + esc(u.name)}${u.dead ? ' <span class="err">退场</span>' : ''}</span><span>HP ${u.hp}/${u.hpMax}</span><span>MP ${u.mp}${u.extraMp ? '+' + u.extraMp : ''}</span><span>AC ${u.ac}</span><span>手牌 ${u.hand.length}</span>${k === 'u' ? `<span>秘钥 ${u.keys}</span>` : ''}<button class="btn sm ghost" data-a="gedit" data-k="${u.ref}">修改</button><button class="btn sm ghost" data-a="gas" data-k="${g.id}:${k}">以它操作</button></div>`; }).join('')}
+        ${g.strongholds.length ? `<div class="small muted">据点：${g.strongholds.map(esc).join('，')}</div>` : ''}</div>`).join('');
+    return `<div class="glay"><div class="gmain"><section class="gtop">${mapSVG(v, { marks: marksAll(v), sh })}</section>
+      <section class="gbot">${v.battles.filter(b => !b.over).map(b => gmBattle(v, b)).join('')}<div class="ggrid">${groupsHTML}</div></section></div>
+      <aside class="gside">${headerHTML(v)}
+        <div class="sblock">${label ? `<button class="btn pri" style="width:100%;justify-content:center" data-a="gadvance">${label}</button>` : ''}${waiting ? `<div class="small warn" style="margin-top:8px">${waiting}</div>` : ''}
+          <div class="row" style="margin-top:10px"><button class="btn sm" data-a="gundo" ${v.canUndo ? '' : 'disabled'}>撤销上一步</button></div></div>
+        <div class="sblock"><select data-on="gakasha" style="width:100%"><option value="">阿克夏之钥：未降落</option>${m.nodes.map(n => `<option ${v.akasha.loc === n.id ? 'selected' : ''}>${esc(n.id)}</option>`).join('')}</select>
+          <div class="row" style="margin-top:10px"><input type="text" id="gann" placeholder="公告（所有人可见）" style="flex:1;font-size:12px"><button class="btn sm" data-a="gannounce">发布</button></div></div>
+        <div class="sblock">${logHTML(v)}</div></aside></div>`;
   }
   function gmWaiting(v) {
     const alive = v.groups.filter(g => g.alive);
@@ -4278,10 +4384,10 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     gwatch(t) { GS.online = { game: t.dataset.k, gm: true }; LS.set('gameOnline', GS.online); GS.as = 'gm'; GS.view = null; connect(); rerender(); },
     async gdel(t) { if (!(await ask('删除这个对局？', { danger: true, yes: '删除' }))) return; try { await api('/api/game/act', { game: t.dataset.k, key: S.gmKey, action: { type: 'delete' } }); loadList(); } catch (e) { toast(e.message, 1); } },
     async gjoin(t) {
-      const [game, group] = t.dataset.k.split('|');
+      const [game, group, role] = t.dataset.k.split('|');
       const name = await ask('你的名字', { title: '加入对局', input: LS.get('myName', ''), yes: '加入' });
       if (!name) return; LS.set('myName', name);
-      try { const j = await api('/api/game/join', { game, group, name }); GS.online = { game, token: j.token, group }; LS.set('gameOnline', GS.online); GS.view = null; connect(); rerender(); } catch (e) { toast(e.message, 1); }
+      try { const j = await api('/api/game/join', { game, group, name, role }); GS.online = { game, token: j.token, group, role: j.role }; LS.set('gameOnline', GS.online); GS.view = null; connect(); rerender(); } catch (e) { toast(e.message, 1); }
     },
     gstart() { send({ type: 'start' }, true); },
     gusFromTab(t) { send({ type: 'setUsurper', group: t.dataset.k, usurper: usurperFromTab() }, true); },
@@ -4347,7 +4453,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     gaS(t) { GS.f.aSrc = t.dataset.k; rerender(); },
     async gattack() {
       const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const f = GS.f;
-      const unit = f.aUnit || 's'; const src = f.aSrc || 'card';
+      const unit = v.role || 's'; const src = f.aSrc || 'card';
       const b = v.battles.find(x => x.id === me.battle);
       const foes = b.groups.filter(id => id !== me.id).map(id => v.groups.find(g => g.id === id)).filter(g => g && g.alive);
       const all = []; foes.forEach(o => o.units && ['s', 'u'].forEach(k => { if (!o.units[k].dead) all.push(o.id + ':' + k); }));
@@ -4364,7 +4470,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
     grespU(t) { GS.f.respUnit = t.dataset.k; GS.sel = []; rerender(); },
     async grespond() {
       const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const b = v.battles.find(x => x.id === me.battle); const p = b.pending;
-      const k = GS.f.respUnit || p.queue[p.idx].split(':')[1];
+      const k = v.role || 's';
       const cards = GS.sel.filter(id => me.units[k].hand.includes(id));
       const declared = cards.map(id => (GS.f.decl2 || {})[id] || BEAT(p.color));
       if (await send({ type: 'respond', unit: k, cards, declared, override: !!GS.f.override })) GS.f = {};
@@ -4400,7 +4506,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
   function fxInfo() {
     const v = viewAs(); if (!v) return null;
     const names = {}; (v.groups || []).forEach(g => names[g.id] = g.name);
-    const key = (isOnlineGame() ? GS.online.game : (GS.local && GS.local.id)) + ':' + (isOnlineGame() && !GS.online.gm ? GS.online.group : GS.as);
+    const key = (isOnlineGame() ? GS.online.game : (GS.local && GS.local.id)) + ':' + (isOnlineGame() && !GS.online.gm ? GS.online.group + ':' + GS.online.role : GS.as);
     let view = v;
     if (v.gm) view = Object.assign({}, v, { fx: (v.fx || []).filter(e => ['round', 'death', 'move', 'battleStart', 'battleEnd'].includes(e.type)) });
     return { view, ctx: { key, me: v.gm ? null : v.me, names, cn: X.cn, gm: !!v.gm } };
