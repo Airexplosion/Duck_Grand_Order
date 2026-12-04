@@ -52,7 +52,10 @@ INDEX.etag = '"' + crypto.createHash('sha1').update(INDEX.raw).digest('hex').sli
 
 const rooms = new Map(); // id → {id, name, private, owner, state, taken:{seat:{name, token}}, tokens:{token:seat}, createdAt, touched}
 const games = new Map(); // id → {id, name, private, owner, state, tokens:{token:{group, roles, name}}, players:{gid:[{name, role}]}, ...}
-let library = store.get('library', 'main') || clone(seed);
+// 内置素材换代（seed.version 变大）时，服务器上的旧素材库换成新的
+let library = store.get('library', 'main');
+const librarySeeded = !library || (library.version || 0) < (seed.version || 0);
+if (librarySeeded) library = clone(seed);
 for (const { id, data } of store.all('room')) rooms.set(id, data);
 for (const { id, data } of store.all('game')) games.set(id, data);
 // 账号：{id, name, salt, hash, createdAt, sessions:[{h, at}], rooms:{roomId:{token, seat}}, games:{gameId:{token, group, role}}}
@@ -76,6 +79,7 @@ function flush() {
   }
 }
 setInterval(flush, 5000).unref(); // 兜底：万一某次存盘失败，过一会儿再试
+if (librarySeeded) { markDirty('library', 'main'); console.log(`素材库已换成内置素材 v${seed.version || 0}（${Object.keys(library.cards).length} 条）`); }
 
 // ---------------- 小工具 ----------------
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -336,6 +340,7 @@ function cleanCards(list) {
     type: c.type === 'noble' ? 'noble' : 'skill', code: str(c.code, 20), location: str(c.location, 40), pool: str(c.pool, 20),
     pools: Array.isArray(c.pools) ? c.pools.map(x => str(x, 20)).slice(0, 10) : [], body: str(c.body, 20000),
     kind: Array.isArray(c.kind) ? c.kind.map(x => str(x, 20)).slice(0, 30) : [], file: str(c.file, 120),
+    pack: str(c.pack, 40) || '魔法少女', fx: str(c.fx, 4000),
   })).filter(c => c.id && c.name);
 }
 function capCheck(map, limit) {
@@ -362,7 +367,7 @@ const routes = {
   'POST /api/library': (b) => {
     if (!isGM(b.key)) fail(403, '需要GM密码');
     if (!b.library || typeof b.library.cards !== 'object') fail(400, '素材库格式不对');
-    library = { cards: {} };
+    library = { version: Math.max(+b.library.version || 0, seed.version || 0), packs: Array.isArray(b.library.packs) ? b.library.packs.map(x => str(x, 40)).filter(Boolean).slice(0, 50) : [], cards: {} };
     for (const c of cleanCards(Object.values(b.library.cards))) library.cards[c.id] = c;
     markDirty('library', 'main');
     return { ok: true, count: Object.keys(library.cards).length };

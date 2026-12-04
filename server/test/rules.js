@@ -409,4 +409,19 @@ function nextRound(g) {
   assert.ok(g.log.some(l => /进度被其他组夺走/.test(l.text) && l.vis.includes(p.id)), '原主收到提示');
   console.log('✓ 残灵吸收：被宣战打断后进度留下、可被其他组接手');
 }
+{
+  // 卡包：内置素材是「魔法少女」包（15角色×6 + 1 = 91 条），地点大奖也属于这个包；不同卡包的同名条目不合并
+  const { seed, E } = loadEngines(path.join(__dirname, '..', '..', 'index.html'));
+  const cs = Object.values(seed.cards);
+  assert.ok(seed.version >= 2 && seed.packs.includes('魔法少女'));
+  const normal = cs.filter(c => !c.location), prizes = cs.filter(c => c.location);
+  assert.strictEqual(normal.length, 91); assert.strictEqual(new Set(normal.map(c => c.character)).size, 16);
+  assert.ok(cs.every(c => E.cardPack(c) === '魔法少女'), '全部属于魔法少女包');
+  assert.ok(prizes.length >= 20, '地点大奖绑定在魔法少女包');
+  assert.ok(normal.some(c => c.name === '杀气改造' && c.hr && c.character === '魂'), '解析出角色和高稀有度');
+  const lib = JSON.parse(JSON.stringify(seed));
+  const r = E.mergeLibrary(lib, [{ name: '杀气改造', character: '魂', body: 'x', pack: '别的包' }]);
+  assert.strictEqual(r.added, 1, '另一个卡包里的同名条目单独保存');
+  console.log('✓ 卡包：魔法少女包 91 条 + 地点大奖，卡包之间互不合并');
+}
 console.log('全部通过');
