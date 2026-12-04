@@ -327,6 +327,18 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .gmap .sht{font:14px var(--sans);fill:var(--paper)}
 .gmap .akt{font:22px serif;fill:var(--gilt)}
 .chainon{color:#e08aa8;font-weight:600}
+/* 浮动标签输入框 */
+.fl{position:relative;display:block;padding-top:14px}
+.fl input{width:100%;box-sizing:border-box;padding:8px 2px 6px;font-size:15px;background:transparent}
+.fl .fll{position:absolute;left:2px;top:22px;color:var(--dim);font-size:15px;pointer-events:none;transform-origin:left top;transition:transform .16s ease,color .16s ease}
+.fl input:focus+.fll,.fl input:not(:placeholder-shown)+.fll,.fl input:-webkit-autofill+.fll{transform:translateY(-20px) scale(.8);color:var(--muted)}
+.fl input:focus+.fll{color:var(--gilt)}
+.fl .flh{display:block;font-size:11.5px;color:var(--dim);margin-top:4px;transition:color .16s}
+.fl input:focus~.flh{color:var(--muted)}
+.fl input:-webkit-autofill,.fl input:-webkit-autofill:focus{-webkit-text-fill-color:var(--text);caret-color:var(--text);transition:background-color 99999s 0s}
+.accf{gap:12px}.accf .btn.wide{width:100%;justify-content:center;margin-top:4px}
+.acsw{text-align:center}
+.lnk{background:none;border:0;padding:0 0 0 4px;color:var(--gilt);cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:3px}
 .seg{display:flex;flex-wrap:wrap;gap:2px}
 .seg button{background:var(--table2);border:0;border-bottom:2px solid transparent;color:var(--muted);padding:6px 12px;cursor:pointer;font-size:13px}
 .seg button:hover{color:var(--text)}
@@ -743,7 +755,7 @@ body[data-tab=game] main{max-width:1800px}
   .maphint{margin:4px 2px 0;font-size:12px}
   .maphint .mleg{display:none}
   /* 抽屉 */
-  .glay.pl>.gside{display:none}
+  .glay.pl>.gside:not(.open){display:none}
   .gside.open{display:block;position:fixed;left:0;right:0;bottom:0;z-index:45;max-height:72vh;overflow-y:auto;overscroll-behavior:contain;
     background:var(--table2,#231b1d);border-top:1px solid var(--line2);border-radius:14px 14px 0 0;padding:0 18px calc(20px + env(safe-area-inset-bottom));
     box-shadow:0 -24px 48px rgba(0,0,0,.55);animation:sheetUp .2s ease-out}
@@ -814,6 +826,103 @@ body[data-tab=game] main{max-width:1800px}
   .nmenu,.nmenu.r,.nmenu.up,.nmenu.r.up{bottom:calc(76px + env(safe-area-inset-bottom))}
   .wreopen{bottom:calc(80px + env(safe-area-inset-bottom))}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+/* ========= 真名看破 ========= */
+.tnHelp{margin-bottom:10px;line-height:1.6}
+.tnl{display:flex;flex-direction:column;gap:8px}
+.tnrow{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:rgba(236,228,214,.03)}
+.tnrow.ok{border-color:rgba(198,160,75,.55);background:rgba(198,160,75,.06)}
+.tnwrong{color:var(--muted);margin-bottom:6px}.tnwrong s{color:var(--err)}
+.tnh{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:6px}
+.tnh b{font-family:var(--serif);font-size:14px}
+.tnok{font-size:11px;color:#1b1517;background:var(--gilt);padding:1px 6px;border-radius:8px}
+.tnno{font-size:11px;color:var(--err);border:1px solid var(--err);padding:0 6px;border-radius:8px}
+.tnin{gap:6px;flex-wrap:nowrap}.tnin input{flex:1;min-width:0}
+.tnName{font-size:13px;margin-bottom:6px;display:flex;gap:8px;align-items:baseline}.tnName b{font:700 16px var(--serif);color:var(--gilt)}
+.tnAttrs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}
+.tnAttrs span{display:flex;flex-direction:column;align-items:center;padding:4px 0;border:1px solid var(--line);border-radius:6px}
+.tnAttrs i{font-style:normal;font-size:11px;color:var(--muted)}.tnAttrs b{font:700 16px var(--serif)}
+.tnBar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-bottom:4px;background:var(--line)}
+.tnTag{margin-left:6px;font:600 11px var(--sans);color:var(--gilt);border:1px solid rgba(198,160,75,.5);padding:0 6px;border-radius:8px;vertical-align:middle}
+/* ========= 侦查结果弹窗 ========= */
+.scoutbg{position:fixed;inset:0;z-index:58;background:radial-gradient(ellipse at center,rgba(20,32,48,.55),rgba(8,8,12,.8));display:flex;align-items:center;justify-content:center;animation:warIn .35s ease-out both;animation-delay:var(--el,0ms)}
+.scoutpop{width:min(520px,92vw);max-height:86vh;overflow:auto;background:var(--table2);border:1px solid rgba(159,176,201,.5);box-shadow:0 30px 80px rgba(0,0,0,.6);padding:22px 24px 18px;animation:warPop .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--el,0ms)}
+.scoutpop .wkick{color:#9fb0c9}
+.scoutpop .sub{font-size:12px;color:var(--muted);margin:2px 0 12px}
+.sloc{display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.radar{position:relative;flex:none;width:120px;height:120px;border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle,rgba(159,176,201,.18) 0 1px,transparent 2px) 0 0/100% 100%,repeating-radial-gradient(circle,transparent 0 19px,rgba(159,176,201,.22) 20px 21px),rgba(20,28,40,.6);border:1px solid rgba(159,176,201,.5);display:grid;place-items:center}
+.radar b{position:relative;z-index:2;font:700 13px var(--serif);text-align:center;padding:0 10px;text-shadow:0 1px 4px #000}
+.radar .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(159,176,201,.55),rgba(159,176,201,0) 25%,transparent);animation:sweep 1.6s linear infinite;animation-delay:var(--el,0ms)}
+.sdot{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px;border-radius:50%;background:#ff7b6a;box-shadow:0 0 10px #ff7b6a;opacity:0;animation:dotIn .4s ease-out forwards}
+.sdot{transform:rotate(var(--a)) translate(0,calc(var(--r) * -1))}
+.sdot.gone{background:var(--muted);box-shadow:none}
+.srows{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.srow{font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;opacity:0;animation:rowIn .35s ease-out forwards}
+.srow b{font-family:var(--serif);font-size:14px}
+.srow span{color:var(--muted);font-size:12px}
+.srow em{font-style:normal;font-size:11px;color:var(--gilt)}
+.srow.in b{color:#ff9b8c}
+.srow.none,.srow.sh{color:var(--muted);font-size:12px}
+.scoutre{background:#3d4a5c;animation:none}
+@keyframes sweep{to{transform:rotate(360deg)}}
+@keyframes dotIn{from{opacity:0;scale:.2}60%{opacity:1;scale:1.6}to{opacity:1;scale:1}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.radar .sweep,.sdot,.srow{animation:none;opacity:1}}
+@media(max-width:760px){
+  .gside[data-mt=tn]>.mt-tn{display:block}
+  .gside[data-mt=tn] .mt-tn>.sh{display:none}
+  .mdb{width:46px;font-size:13px}
+  .mdock{padding-left:12px}
+  .sloc{gap:12px}.radar{width:96px;height:96px}
+  .scoutpop{padding:18px 16px 14px}
+}
+/* ========= 对手：幻身在前，篡者缩小垫在后面 ========= */
+.fseats{align-items:flex-start;justify-content:center;gap:0}
+.seat2:not(.usub){z-index:1;background:linear-gradient(rgba(236,228,214,.05),rgba(236,228,214,.05)),var(--table2,#231b1d)}
+.seat2.pickable:not(.usub):hover{background:linear-gradient(rgba(198,160,75,.1),rgba(198,160,75,.1)),var(--table2,#231b1d)}
+.seat2.tsel:not(.usub){background:linear-gradient(rgba(184,53,42,.16),rgba(184,53,42,.16)),var(--table2,#231b1d)}
+.seat2.usub{width:104px;margin:16px 0 0 -30px;padding-left:38px;z-index:0;opacity:.72;font-size:12px}
+.seat2.usub .sn{font-size:12.5px}
+.seat2.usub.pickable,.seat2.usub.tsel,.seat2.usub.targeted{opacity:1}
+.seat2.usub.tsel,.seat2.usub.targeted{z-index:2;margin-left:-6px;padding-left:12px}
+/* ========= 战斗手牌：点选 + 上滑出牌 ========= */
+.mfold,.mshort{display:none}
+.fan.swipe .pc{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fan.swipe .pc.lifting{transition:box-shadow .15s;z-index:20;scale:1.12;cursor:grabbing;box-shadow:0 24px 36px -12px rgba(0,0,0,.95)}
+.fan.swipe .pc.snap{transition:translate .2s cubic-bezier(.2,.8,.3,1),rotate .2s,scale .2s,transform .16s,box-shadow .16s}
+.fan.swipe .pc.willplay{scale:1.18;box-shadow:0 0 0 3px var(--gilt),0 0 30px rgba(198,160,75,.85)}
+.fan.swipe .pc.on::before,.fan.swipe .pc.lifting::before{content:'↑ 上滑出牌';position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);width:max-content;white-space:nowrap;word-break:keep-all;font:600 11px/1 var(--sans);color:var(--gilt);pointer-events:none;background:rgba(20,15,16,.92);padding:4px 7px;border-radius:9px;border:1px solid rgba(198,160,75,.45)}
+.fan.swipe .pc.willplay::before{content:'松手出牌'}
+.fan.swipe .pc.on:has(~ .pc.on):not(.lifting)::before{display:none}
+.tfelt{transition:border-color .15s,background-color .15s}
+.tfelt.dropok{border-color:var(--gilt);background-color:rgba(198,160,75,.08)}
+@media(hover:none){.pc:not(.on):hover{transform:translateY(var(--y,0)) rotate(var(--r,0))}}
+@media(max-width:760px){
+  /* 战斗中：只留 对手 + 出牌区 + 手牌 */
+  body.ingame.inbattle .top{display:none}
+  body.inbattle .gtable{padding-top:8px}
+  body.inbattle .gtable .thead{padding-bottom:6px}
+  body.inbattle .tfoes{padding-top:4px}
+  body.inbattle .fgroup .fname{font-size:14px;margin-bottom:4px}
+  body.inbattle .fgroup{flex:1 1 100%}
+  body.inbattle .seat2{flex:none;width:56%;min-width:0}
+  body.inbattle .seat2.usub{width:34%;margin-left:-8%;padding-left:calc(8% + 22px)}
+  body.inbattle .seat2.usub.tsel,body.inbattle .seat2.usub.targeted{margin-left:-4px;padding-left:10px}
+  body.inbattle .tinfo.big{font-size:15px}
+  body.inbattle .tplay{justify-content:center}
+  /* 按钮准备好了才出现 */
+  .tctl .btn.pri[disabled]{display:none}
+  .more .mlong{display:none}.more .mshort{display:inline}
+  .more summary{font-size:12px}
+  /* 队友折成一行 */
+  .mate.fold .mfold{display:flex;align-items:baseline;gap:8px;background:none;border:0;padding:0;color:var(--text);font:700 14px var(--serif);cursor:pointer;text-align:left}
+  .mate.fold .mfold .muted{font:12px var(--sans)}
+  .mate.fold .mtt{display:none}
+  .mate.fold:not(.open)>:not(.mth){display:none}
+  .mate.fold:not(.open){padding:8px 12px}
+  .mate.fold:not(.open) .mth .btn{display:none}
+  .fan.swipe .pc.on::before,.fan.swipe .pc.lifting::before{font-size:10px}
 }
 @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}}
 @keyframes mpulse{50%{box-shadow:0 0 0 6px rgba(184,53,42,0)}}
@@ -2236,6 +2345,7 @@ body[data-tab=game] main{max-width:1800px}
     };
     // 基本牌（战术分布）
     const t = s.tactic || { r: 8, g: 8, b: 8 };
+    u.tactic = { r: t.r || 0, g: t.g || 0, b: t.b || 0 }; // 色卡分布（真名看破后对手可见）
     for (const c of ['r', 'g', 'b']) for (let i = 0; i < (t[c] || 0); i++) u.deck.push(mkCard(g, { kind: 'base', color: c, name: COLOR_NAME[c] + ({ r: '·猛击', g: '·迅击', b: '·技击' }[c]) }));
     // 能力（职阶技能 + 保留的7项）
     for (const ab of (s.abilities || [])) addAbility(g, u, ab);
@@ -3583,6 +3693,23 @@ body[data-tab=game] main{max-width:1800px}
         setUsurper(g, grp, a.usurper); return;
       }
       case 'note': { log(g, `${grp.name}：${String(a.text || '').slice(0, 300)}`, 'gm'); log(g, `你给GM留言：${String(a.text || '').slice(0, 300)}`, [grp.id]); return; }
+      // 真名看破：猜错可以再猜；猜中后锁定，可以一直看到对方幻身的属性等级和色卡分布
+      case 'trueName': {
+        const o = G(g, a.target);
+        if (!o || o.id === grp.id) throw new Error('选一个其他组');
+        grp.tn = grp.tn || {};
+        if (grp.tn[o.id] && grp.tn[o.id].ok) throw new Error('这一组已经看破了');
+        const guess = String(a.name || '').trim().slice(0, 40);
+        if (!guess) throw new Error('先输入真名');
+        const real = o.units.s.name;
+        const ok = !!real && real !== '幻身' && tnKey(guess) === tnKey(real);
+        const prev = grp.tn[o.id];
+        grp.tn[o.id] = ok ? { name: guess, ok: true, r: g.round } : { ok: false, wrong: ((prev && prev.wrong) || []).concat(guess).slice(-10) };
+        log(g, ok ? `真名看破成功：${o.name} 的幻身是「${real}」` : `真名看破失败：${o.name} 不是「${guess}」`, [grp.id]);
+        log(g, `${grp.name} 对 ${o.name} 进行真名看破：「${guess}」${ok ? '（正确）' : '（错误）'}`, 'gm');
+        fx(g, { type: 'trueName', group: grp.id, target: o.id, ok }, [grp.id]);
+        return;
+      }
       default: throw new Error('未知操作 ' + a.type);
     }
   }
@@ -3687,6 +3814,18 @@ body[data-tab=game] main{max-width:1800px}
   }
 
   // ---------- 视图（按组裁剪信息） ----------
+  // 真名比对：忽略空格、间隔号、引号、大小写
+  function tnKey(s) { return String(s || '').toLowerCase().replace(/[\s·・•．.\-_—"'“”‘’「」『』《》（）()\[\]【】]/g, ''); }
+  // 真名看破后能看到的：幻身真名、各项属性等级、色卡分布
+  function revealOf(g, o) {
+    const s = o.units.s; const A = RULES.servantAttrs; const a = s.attrs || {};
+    let t = s.tactic;
+    if (!t) { // 老存档没有记下分布：数基础牌
+      t = { r: 0, g: 0, b: 0 };
+      [...s.deck, ...s.hand, ...s.discard].forEach(id => { const c = g.cards[id]; if (c && c.kind === 'base' && t[c.color] != null) t[c.color]++; });
+    }
+    return { trueName: s.name, cls: s.cls, attrs: A.attrs.map(x => ({ k: x.k, n: x.n, d: x.d, lv: A.levels[a[x.k] || 0] || 'E', v: x.v[a[x.k] || 0] })), tactic: { r: t.r || 0, g: t.g || 0, b: t.b || 0 } };
+  }
   function viewFor(g, gid, role) {
     if (gid == null) { const v = clone(Object.assign({}, g, { history: [] })); v.canUndo = g.history.length; v.gm = true; v.openChain = openChain(g); return v; }
     const me = G(g, gid);
@@ -3706,9 +3845,10 @@ body[data-tab=game] main{max-width:1800px}
       }
       const seen = o.loc === me.loc || sameBattle.includes(o.id);
       const pub = { id: o.id, name: o.name, alive: o.alive, here: seen ? o.loc : null, cls: o.units.s.cls };
+      if (me.tn && me.tn[o.id] && me.tn[o.id].ok) pub.reveal = revealOf(g, o);
       if (sameBattle.includes(o.id) || (me.encounter && me.encounter.others.includes(o.id))) {
         pub.units = {};
-        for (const k of ['s', 'u']) { const u = o.units[k]; pub.units[k] = { ref: u.ref, role: u.role, name: k === 's' ? (u.cls || '幻身') : '篡者', cls: u.cls, hp: u.hp, hpMax: u.hpMax, ac: u.ac, dead: u.dead, handCount: u.hand.length, status: u.status, statuses: clone(u.statuses || {}) }; }
+        for (const k of ['s', 'u']) { const u = o.units[k]; pub.units[k] = { ref: u.ref, role: u.role, name: k === 's' ? (u.cls || '幻身') : '篡者', cls: u.cls, dead: u.dead, status: u.status, statuses: clone(u.statuses || {}) }; } // HP、AC、手牌数对其他组保密
       }
       return pub;
     });
@@ -4072,6 +4212,9 @@ body[data-tab=game] main{max-width:1800px}
     } finally { S.cdPlaying = false; }
   }
   function render() {
+    // 正在拖手牌时先不重绘（否则拖着的牌会被换掉），松手后补一次
+    if (S.holdRender) { S.renderPending = true; return; }
+    S.renderPending = false;
     renderTop();
     setTimeout(classDraftAnim, 0);
     const fn = { lib: renderLib, draft: renderDraft, build: renderBuild, usurper: renderUsurper, online: renderOnline, game: () => window.SGGameUI ? SGGameUI.render() : '' }[S.tab] || renderDraft;
@@ -4673,7 +4816,7 @@ body[data-tab=game] main{max-width:1800px}
             ${!s.bot && s.taken ? `<button class="btn sm ghost" data-a="reclaim" data-k="${esc(r.id)}" data-i="${i}" title="掉线/换设备后用">重新入座</button>` : ''}</div>`).join('')}</div></div>`).join('') : '<div class="panel empty">还没有房间。GM登录后在「轮抓」页创建。</div>'}
       </div><div class="col">
         ${accountPanel()}
-        <div class="panel col"><h3 style="margin:0">GM</h3>${S.gmKey ? `<div class="ok small">已登录GM</div><button class="btn" data-a="gmLogout">退出GM</button><button class="btn" data-a="tab" data-k="draft">去创建房间</button>` : `<input type="password" id="gmk" placeholder="GM密码"><button class="btn pri" data-a="gmLogin">GM登录</button>`}</div>
+        <div class="panel col"><h3 style="margin:0">GM</h3>${S.gmKey ? `<div class="ok small">已登录GM</div><button class="btn" data-a="gmLogout">退出GM</button><button class="btn" data-a="tab" data-k="draft">去创建房间</button>` : `<form class="col accf" onsubmit="return false">${flField({ id: 'gmk', on: 'accF', k: 'gm', value: (S.accF || {}).gm, label: 'GM密码', type: 'password', ac: 'current-password' })}<button type="submit" class="btn pri wide" data-a="gmLogin">GM登录</button></form>`}</div>
       </div></div>`;
   }
   // 账号：登录后入座/加入对局自动用账号名，换设备登录同一个账号就能回到自己的房间和对局
@@ -4687,22 +4830,41 @@ body[data-tab=game] main{max-width:1800px}
   function accountPanel() {
     if (S.account === undefined && LS.get('session', null)) { S.account = null; loadAccount(); }
     const a = S.account;
-    if (!a) return `<div class="panel col"><h3 style="margin:0">账号</h3>
-      <div class="small muted">登录后入座、加入对局都用账号名；换手机/电脑登录同一个账号，就能回到自己的座位和对局，别人也抢不走你的座位。</div>
-      <input id="accN" placeholder="账号名（2～16个字）" autocomplete="username" maxlength="16">
-      <input id="accP" type="password" placeholder="密码（至少6位）" autocomplete="current-password" maxlength="72">
-      <div class="row"><button class="btn pri" data-a="accLogin">登录</button><button class="btn" data-a="accRegister">注册</button></div></div>`;
+    if (!a) {
+      const reg = S.accMode === 'reg', f = S.accF || {};
+      return `<form class="panel col accf" data-k="${reg ? 'reg' : 'login'}" onsubmit="return false">
+      <div class="row"><h3 style="margin:0">账号</h3><span class="sp"></span>
+        <div class="seg"><button type="button" class="${reg ? '' : 'on'}" data-a="accMode" data-k="login">登录</button><button type="button" class="${reg ? 'on' : ''}" data-a="accMode" data-k="reg">注册</button></div></div>
+      <div class="small muted">${reg ? '起一个账号名和密码，注册完直接登录。' : '登录后入座、加入对局都用账号名；换手机/电脑登录同一个账号，就能回到自己的座位和对局，别人也抢不走你的座位。'}</div>
+      ${flField({ id: 'accN', on: 'accF', k: 'n', label: '账号名', hint: reg ? '2～16个字，不能有空格和符号' : '', value: f.n, ac: 'username', max: 16 })}
+      ${flField({ id: 'accP', on: 'accF', k: 'p', label: '密码', hint: reg ? '至少6位' : '', type: 'password', value: f.p, ac: reg ? 'new-password' : 'current-password', max: 72 })}
+      ${reg ? flField({ id: 'accP2', on: 'accF', k: 'p2', label: '再输一次密码', type: 'password', value: f.p2, ac: 'new-password', max: 72 }) : ''}
+      <button type="submit" class="btn pri wide" data-a="${reg ? 'accRegister' : 'accLogin'}">${reg ? '注册并登录' : '登录'}</button>
+      <div class="small muted acsw">${reg ? '已经有账号了？' : '还没有账号？'}<button type="button" class="lnk" data-a="accMode" data-k="${reg ? 'login' : 'reg'}">${reg ? '去登录' : '注册一个'}</button></div></form>`;
+    }
     const ent = (x, kind) => `<div class="li"><span class="t">${esc(x.name)}${x.solo ? ' <span class="pill">单人</span>' : ''}</span><span class="small muted">${esc(kind === 'room' ? (PH[x.phase] || x.phase) + ' · 座位' + (x.seat + 1) : ((window.SGGame && SGGame.PHASE_NAME || {})[x.phase] || x.phase) + (x.round ? ' · 第' + x.round + '回合' : ''))}</span><button class="btn sm pri" data-a="${kind === 'room' ? 'accRoom' : 'accGame'}" data-k="${esc(x.id)}">进入</button></div>`;
     return `<div class="panel col"><div class="row"><h3 style="margin:0">账号 · ${esc(a.name)}</h3><span class="sp"></span><button class="btn sm ghost" data-a="accRefresh">刷新</button><button class="btn sm ghost" data-a="accPw">改密码</button><button class="btn sm" data-a="accLogout">退出</button></div>
       <div class="small muted">我的对局</div><div class="list">${a.games.map(x => ent(x, 'game')).join('') || '<div class="dim small">还没有</div>'}</div>
       <div class="small muted">我的轮抓房间</div><div class="list">${a.rooms.map(x => ent(x, 'room')).join('') || '<div class="dim small">还没有</div>'}</div></div>`;
   }
+  // 浮动标签输入框：空的时候标签在框里当提示，聚焦/有内容时标签浮到上面
+  function flField(o) {
+    return `<label class="fl"><input type="${o.type || 'text'}" id="${o.id}" ${o.on ? `data-on="${o.on}" data-k="${o.k}"` : ''} placeholder=" " value="${esc(o.value || '')}" autocomplete="${o.ac || 'off'}" ${o.max ? `maxlength="${o.max}"` : ''}><span class="fll">${esc(o.label)}</span>${o.hint ? `<span class="flh">${esc(o.hint)}</span>` : ''}</label>`;
+  }
   async function accAuth(path) {
-    const name = ($('#accN') || {}).value || '', password = ($('#accP') || {}).value || '';
-    if (!name.trim() || !password) return toast('请填账号名和密码', 1);
+    const reg = path.endsWith('register');
+    // 浏览器自动填充的值可能还没触发 input 事件，直接读输入框
+    const val = id => ($('#' + id) || {}).value || '';
+    const name = val('accN').trim(), password = val('accP'), p2 = val('accP2');
+    const bad = (id, msg) => { toast(msg, 1); const el = $('#' + id); if (el) el.focus(); };
+    if (!name) return bad('accN', '先填账号名');
+    if (reg && (name.length < 2 || name.length > 16)) return bad('accN', '账号名要 2～16 个字');
+    if (!password) return bad('accP', '先填密码');
+    if (reg && password.length < 6) return bad('accP', '密码至少6位');
+    if (reg && password !== p2) return bad('accP2', '两次密码不一样');
     try {
-      const j = await api(path, { name: name.trim(), password, session: undefined });
-      LS.set('session', j.session); S.account = j.account; toast(path.endsWith('register') ? '注册成功，已登录' : '登录成功'); render();
+      const j = await api(path, { name, password, session: undefined });
+      LS.set('session', j.session); S.account = j.account; S.accF = {}; S.accMode = 'login'; toast(reg ? '注册成功，已登录' : '登录成功'); render();
     } catch (e) { toast(e.message, 1); }
   }
   async function refreshRooms() { try { const j = await api('/api/info'); S.rooms = j.rooms; } catch (e) { S.rooms = []; } if (S.tab === 'online') render(); }
@@ -4833,6 +4995,13 @@ body[data-tab=game] main{max-width:1800px}
     },
     accLogin() { accAuth('/api/account/login'); },
     accRegister() { accAuth('/api/account/register'); },
+    accMode(el) {
+      // 切换时把已经填的（包括浏览器自动填充的）带过去
+      const f = S.accF = S.accF || {};
+      for (const [id, k] of [['accN', 'n'], ['accP', 'p'], ['accP2', 'p2']]) { const x = $('#' + id); if (x) f[k] = x.value; }
+      S.accMode = el.dataset.k; render();
+      const n = $('#accN'); if (n) (n.value ? $('#accP') : n).focus();
+    },
     accRefresh() { loadAccount(); },
     async accLogout() { try { await api('/api/account/logout', {}); } catch (e) { /* */ } LS.del('session'); S.account = null; render(); },
     async accPw() {
@@ -4867,6 +5036,7 @@ body[data-tab=game] main{max-width:1800px}
   const saveUs = () => LS.set('usurper', S.usurper);
 
   const ON = {
+    accF(el) { (S.accF = S.accF || {})[el.dataset.k] = el.value; },
     libQ(el) { S.libQ = el.value; clearTimeout(ON._t); ON._t = setTimeout(() => { render(); const i = document.querySelector('[data-on="libQ"]'); i.focus(); i.selectionStart = i.selectionEnd = i.value.length; }, 250); },
     libPool(el) { S.libPool = el.value; render(); },
     libType(el) { S.libType = el.value; render(); },
@@ -5188,6 +5358,7 @@ body[data-tab=game] main{max-width:1800px}
       }
       case 'scout': { const n = q(`[data-node="${ev.loc}"]`); if (n) { const c = center(rectOf(n)); ring(c, '#9fb0c9'); setTimeout(() => ring(c, '#9fb0c9'), 220); await sleep(380); } break; }
       case 'encounter': await banner('遭　遇', ev.loc, 'gold'); break;
+      case 'trueName': await banner(ev.ok ? '真名看破' : '看破失败', (names[ev.target] || '') + (ev.ok ? ' · 真名已揭晓' : ' · 不对，可以再猜'), ev.ok ? 'gold' : 'red'); break;
       case 'akasha': {
         const n = q(`[data-node="${ev.loc}"]`);
         const at = n ? center(rectOf(n)) : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
@@ -5487,7 +5658,7 @@ body[data-tab=game] main{max-width:1800px}
       const r = (i - mid) * (o.big ? 2.6 : 2); const y = Math.abs(i - mid) * (o.big ? 2.6 : 1.8);
       return `<button class="${pcClass(c)} ${sel ? 'on' : ''} ${dim ? 'dim' : ''} ${o.legal && !dim ? 'glow' : ''}" style="--r:${r}deg;--y:${y}px;--ov:${i ? ov : 0}px" data-card="${id}" data-flip="card:${id}" ${o.act ? `data-a="${o.act}" data-id="${id}"` : 'tabindex="-1"'} title="${esc(cardTip(c))}">${face(c)}</button>`;
     }).join('');
-    return `<div class="fan ${o.big ? 'big' : ''}"><span class="pile" data-deck="${u.ref}" title="牌堆">${u.deck.length}</span><div class="fanc">${cards || '<span class="dim small">没有手牌</span>'}</div><span class="pile disc" title="弃牌堆">${u.discard.length}</span></div>`;
+    return `<div class="fan ${o.big ? 'big' : ''} ${o.swipe ? 'swipe' : ''}"><span class="pile" data-deck="${u.ref}" title="牌堆">${u.deck.length}</span><div class="fanc">${cards || '<span class="dim small">没有手牌</span>'}</div><span class="pile disc" title="弃牌堆">${u.discard.length}</span></div>`;
   }
   function bigCard(c, extra) { return `<div class="tcard ${COLCLS[c.color] || 'cn'} ${c.kind === 'base' ? 'base' : ''}">${face(c)}${extra || ''}</div>`; }
   function bar(v, max, cls, key) { const p = max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0; return `<span class="gbar ${cls || ''} ${p < 34 ? 'low' : ''}" ${key ? `data-bar="${key}"` : ''}><i style="width:${p}%"></i></span>`; }
@@ -5512,12 +5683,13 @@ body[data-tab=game] main{max-width:1800px}
     </div>`;
   }
   // 队友：数值 + 手牌（同组互相看得到；点手牌可以选中用于消耗，点「切换操作」去替队友出牌）
-  function mateBlock(v, grp, k) {
+  // fold：战斗中手机上默认只显示一行，点开看队友数值和手牌
+  function mateBlock(v, grp, k, fold) {
     const u = grp.units[k]; if (!u) return '';
     const isS = k === 's';
     const hidden = u.handHidden || !Array.isArray(u.hand);
     const n = hidden ? u.handCount : u.hand.length;
-    return `<div class="mate ${u.dead ? 'deadu' : ''}" data-unit="${u.ref}"><div class="mth">队友 · ${isS ? esc(u.cls || '幻身') : '篡者'}${u.name && u.name !== '篡者' && u.name !== '幻身' ? `<span class="muted">${esc(u.name)}</span>` : ''}<span class="sp"></span>${u.dead ? '' : `<button class="btn sm ghost" data-a="gctl" data-k="${k}">切换操作队友</button>`}</div>
+    return `<div class="mate ${u.dead ? 'deadu' : ''} ${fold ? 'fold' : ''} ${fold && GS.mateOpen ? 'open' : ''}" data-unit="${u.ref}"><div class="mth">${fold ? `<button class="mfold" data-a="gmateOpen">${GS.mateOpen ? '▾' : '▸'} 队友 · ${isS ? esc(u.cls || '幻身') : '篡者'}<span class="muted">HP ${u.hp}/${u.hpMax}　手牌 ${n}</span></button>` : ''}<span class="mtt">队友 · ${isS ? esc(u.cls || '幻身') : '篡者'}${u.name && u.name !== '篡者' && u.name !== '幻身' ? `<span class="muted">${esc(u.name)}</span>` : ''}</span><span class="sp"></span>${u.dead ? '' : `<button class="btn sm ghost" data-a="gctl" data-k="${k}">切换操作队友</button>`}</div>
       <div class="mts"><span>HP <b>${u.hp}</b>/${u.hpMax}</span>${bar(u.hp, u.hpMax, '', u.ref)}<span>MP <b>${u.mp}</b>${u.extraMp ? '+' + u.extraMp : ''}</span><span>AC <b>${u.ac}</b></span>${!isS ? `<span>秘钥 <b>${u.keys}</b></span><span>风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || '')}</b></span>` : `<span>动作 <b>${u.actions}</b></span>`}</div>
       ${hidden ? `<div class="backs">${Array.from({ length: Math.min(n, 8) }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<span>手牌 ${n}</span></div>`
         : `<div class="matehand">${u.hand.map(id => { const c = v.cards[id]; return c ? `<button class="${pcClass(c)} mini ${GS.sel.includes(id) ? 'on' : ''}" data-a="gpick" data-id="${id}" title="${esc(cardTip(c))}">${face(c)}</button>` : ''; }).join('') || '<span class="dim small">没有手牌</span>'}</div>`}
@@ -5525,6 +5697,7 @@ body[data-tab=game] main{max-width:1800px}
   }
   // ---------- 主渲染 ----------
   function render() {
+    document.body.classList.remove('inbattle');
     if (isOnlineGame() && !GS.es && S.server) connect();
     const v = viewAs();
     if (isOnlineGame() && !v) return '<div class="empty">正在连接对局…</div>';
@@ -5538,7 +5711,7 @@ body[data-tab=game] main{max-width:1800px}
       <span class="sp"></span>${!isOnlineGame() ? '<button class="btn sm danger" data-a="gquit">结束本地对局</button>' : '<button class="btn sm" data-a="gleave">离开对局</button>'}</div>` : `<div class="gsw"><span class="muted">${esc((v.groups.find(g => g.id === v.me) || {}).name || '')} · 你是${GS.online && GS.online.role === 'u' ? '篡者' : '幻身'}</span><span class="muted small" style="margin-left:14px">操作</span>${['s', 'u'].map(r => `<button class="tab2 ${(v.role || 's') === r ? 'on' : ''}" data-a="gctl" data-k="${r}">${r === 's' ? '幻身' : '篡者'}${GS.online && GS.online.role === r ? '（自己）' : '（队友）'}</button>`).join('')}<span class="sp"></span><button class="btn sm" data-a="gleave">离开对局</button></div>`;
     scheduleBots();
     if (v.phase === 'lobby') return switcher + lobbyHTML(v, isGMView);
-    return switcher + (isGMView ? gmHTML(v) : playerHTML(v) + (incomingStrike(v, v.groups.find(g => g.id === v.me) || {}) ? '' : warPopup(v)) + strikePopup(v));
+    return switcher + (isGMView ? gmHTML(v) : playerHTML(v) + (incomingStrike(v, v.groups.find(g => g.id === v.me) || {}) ? '' : warPopup(v)) + strikePopup(v) + scoutPopup(v));
   }
   // 宣战 / 被宣战：弹窗（可以先收起看地图）
   function warPopup(v) {
@@ -5546,7 +5719,7 @@ body[data-tab=game] main{max-width:1800px}
     const gname = id => (v.groups.find(g => g.id === id) || {}).name || '—';
     const foeCard = o => {
       const us = o.units ? ['s', 'u'].map(k => o.units[k]).filter(Boolean) : [];
-      return `<div class="wfoe">${classIcon(us[0] && us[0].cls)}<div><b>${esc(o.name)}</b>${us.map(u => `<div class="small">${u.role === 'servant' ? esc(u.cls || '幻身') : '篡者'} HP ${u.hp}/${u.hpMax}${u.dead ? '（退场）' : ''}${Object.keys(u.statuses || {}).length ? '　' + Object.entries(u.statuses).map(([k, s]) => `[${esc(k)}]${s.n}`).join(' ') : ''}</div>`).join('')}</div></div>`;
+      return `<div class="wfoe">${classIcon(us[0] && us[0].cls)}<div><b>${esc(o.name)}</b>${o.reveal ? `<span class="tnTag">真名 ${esc(o.reveal.trueName)}</span>` : ''}${us.map(u => `<div class="small">${u.role === 'servant' ? esc(u.cls || '幻身') : '篡者'}${u.dead ? '（退场）' : ''}${Object.keys(u.statuses || {}).length ? '　' + Object.entries(u.statuses).map(([k, s]) => `[${esc(k)}]${s.n}`).join(' ') : ''}</div>`).join('')}</div></div>`;
     };
     let key = '', body = '';
     if (v.phase === 'encounter' && me.encounter && !me.encounter.decided) {
@@ -5707,6 +5880,7 @@ body[data-tab=game] main{max-width:1800px}
     const role = v.role || 's';
     const mateK = role === 's' ? 'u' : 's';
     const activeB = v.phase === 'battle' && me.alive && (v.battles || []).find(x => x.id === me.battle && !x.over);
+    document.body.classList.toggle('inbattle', !!activeB);
     let top, bottom;
     if (activeB) { const t = tableParts(v, me, activeB, role); top = t.top; bottom = t.bottom; }
     else {
@@ -5723,7 +5897,7 @@ body[data-tab=game] main{max-width:1800px}
     }
     const sheet = GS.msheet || '';
     return `<div class="glay pl"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${bottom}</section></div>
-      ${sheet ? '<div class="mscrim" data-a="gsheet" data-k=""></div>' : ''}<aside class="gside ${sheet ? 'open' : ''}" data-mt="${sheet}"><div class="mgrab"><b>${({ act: '行动', ab: '能力', log: '记录' })[sheet] || ''}</b><button class="btn sm ghost" data-a="gsheet" data-k="">收起</button></div>${sideHTML(v, me, role, activeB)}</aside>
+      ${sheet ? '<div class="mscrim" data-a="gsheet" data-k=""></div>' : ''}<aside class="gside ${sheet ? 'open' : ''}" data-mt="${sheet}"><div class="mgrab"><b>${({ act: '行动', ab: '能力', tn: '真名看破', log: '记录' })[sheet] || ''}</b><button class="btn sm ghost" data-a="gsheet" data-k="">收起</button></div>${sideHTML(v, me, role, activeB)}</aside>
       ${mobileDock(v, me, role, activeB)}</div>`;
   }
   // 手机：底部一条——现在是哪一步 + 打开 行动 / 能力 / 记录
@@ -5735,7 +5909,7 @@ body[data-tab=game] main{max-width:1800px}
     const seen = GS.mlogSeen || 0; const logN = (v.log || []).length;
     const tab = (k, n, extra) => `<button class="mdb ${GS.msheet === k ? 'on' : ''}" data-a="gsheet" data-k="${k}">${n}${extra || ''}</button>`;
     return `<nav class="mdock"><div class="mstep"><b>${v.phase === 'over' ? '游戏结束' : `第${X.cn(v.round)}回合`}</b><span>${esc(sub)}</span></div>
-      ${tab('act', '行动', hot ? '<i class="mdot"></i>' : '')}${tab('ab', '能力')}${tab('log', '记录', logN > seen && seen ? '<i class="mdot g"></i>' : '')}</nav>`;
+      ${tab('act', '行动', hot ? '<i class="mdot"></i>' : '')}${tab('ab', '能力')}${tab('tn', '真名')}${tab('log', '记录', logN > seen && seen ? '<i class="mdot g"></i>' : '')}</nav>`;
   }
   // 右侧栏：回合、行动点、能力、侦查、记录
   function sideHTML(v, me, role, b) {
@@ -5744,10 +5918,66 @@ body[data-tab=game] main{max-width:1800px}
       <div class="sblock mt-act">${v.phase === 'action' ? actionComposer(v, me) : sideStatus(v, me, b)}</div>
       <div class="sblock mt-ab"><div class="sh">${role === 's' ? '幻身' : '篡者'}的能力</div>${abilityList(v, me, role)}
         <input type="text" placeholder="状态备注（如 增伤+2 至回合结束）" value="${esc(u.status)}" data-on="gstatus" data-k="${u.ref}" style="width:100%;font-size:12px;margin-top:8px"></div>
+      <div class="sblock mt-tn"><div class="sh">真名看破</div>${tnHTML(v, me)}</div>
       <div class="sblock small muted mt-act">行动点 ${me.ap}/${me.apMax}${me.adjMoved ? '，已相邻移动' : ''}　替换 ${me.replacements}　击杀 ${me.kills}</div>
       ${me.intel.length ? `<div class="sblock mt-log"><div class="sh">侦查记录</div><div class="list">${me.intel.slice(-6).reverse().map(i => `<div class="li small"><span class="no">${i.r}.${i.s}</span><span class="t" style="white-space:normal">${esc(i.loc)}：${i.units.length ? i.units.map(x => esc(x.name) + (x.action || x.left ? '（' + esc([x.action, x.left ? '已离开' : ''].filter(Boolean).join('，')) + '）' : '')).join('，') : '原本没有人'}${(i.entered || []).length ? '；进入 ' + i.entered.map(x => esc(x.name)).join('，') : ''}${i.strongholds.length ? '；据点 ' + i.strongholds.map(x => esc(x.name)).join('，') : ''}</span></div>`).join('')}</div></div>` : ''}
       <div class="sblock mt-log">${logHTML(v)}</div>
       <div class="row mt-log"><input type="text" id="gnote" placeholder="给GM留言" style="flex:1;font-size:12px"><button class="btn sm" data-a="gnote">发送</button></div>`;
+  }
+  // 真名看破：每组猜一次；猜中的组可以随时看属性等级和色卡分布
+  const TAC_BG = { r: 'var(--red)', g: 'var(--green)', b: 'var(--blue)' };
+  function revealHTML(x) {
+    const t = x.tactic;
+    return `<div class="tnName">真名 <b>${esc(x.trueName)}</b>${x.cls ? `<span class="muted small">${esc(x.cls)}</span>` : ''}</div>
+      <div class="tnAttrs">${x.attrs.map(a => `<span title="${esc(a.d)} ${a.v}"><i>${esc(a.n)}</i><b>${esc(a.lv)}</b></span>`).join('')}</div>
+      <div class="tnTac"><div class="tnBar">${['r', 'g', 'b'].map(c => t[c] ? `<i style="flex:${t[c]};background:${TAC_BG[c]}"></i>` : '').join('')}</div>
+        <div class="small">${['r', 'g', 'b'].map(c => `<span class="${COLCLS[c]}t">${CN[c]} ${t[c]}</span>`).join('　')}</div></div>`;
+  }
+  function tnHTML(v, me) {
+    const tn = me.tn || {};
+    const others = v.groups.filter(o => o.id !== me.id);
+    if (!others.length) return '<div class="small dim">没有其他组</div>';
+    const cnt = Object.values(tn).filter(r => r.ok).length;
+    return `<div class="small muted tnHelp">输入其他组幻身的真名。猜错可以再猜，<b>猜中后锁定</b>，之后随时可以在这里看对方的属性等级和色卡分布。${cnt ? `已看破 ${cnt} 组。` : ''}</div>
+      <div class="tnl">${others.map(o => {
+        const r = tn[o.id];
+        const ok = r && r.ok;
+        const head = `<div class="tnh">${classIcon(o.cls, 'sm')}<b>${esc(o.name)}</b>${o.alive === false ? '<span class="dim small">已退场</span>' : ''}<span class="sp"></span>${ok ? '<span class="tnok">已看破</span>' : ''}</div>`;
+        if (ok && o.reveal) return `<div class="tnrow ok">${head}${revealHTML(o.reveal)}</div>`;
+        const wrong = (r && r.wrong) || [];
+        return `<div class="tnrow">${head}${wrong.length ? `<div class="small tnwrong">猜过（不对）：${wrong.map(x => `<s>${esc(x)}</s>`).join('、')}</div>` : ''}<div class="row tnin"><input type="text" placeholder="输入真名" maxlength="40" value="${esc((GS.tnIn || {})[o.id] || '')}" data-on="gtnIn" data-k="${o.id}"><button class="btn sm" data-a="gtn" data-k="${o.id}">看破</button></div></div>`;
+      }).join('')}</div>`;
+  }
+  // 侦查结果弹窗：雷达扫过目标地点，再一条条显示看到了什么；一直留到遭遇或你提交下一个行动
+  function scoutPopup(v) {
+    const me = v.groups.find(g => g.id === v.me); if (!me || !me.alive || !(me.intel || []).length) return '';
+    const last = me.intel[me.intel.length - 1];
+    const key = last.r + '.' + last.s;
+    GS.scoutGone = GS.scoutGone || {};
+    // 自己组遭遇（或被宣战、宣战）就收掉
+    const mineWar = (v.phase === 'encounter' && me.encounter) || (v.phase === 'answer' && (v.decls || []).some(x => x.to === me.id || x.from.includes(me.id)));
+    if (mineWar && last.r === v.round) GS.scoutGone[key] = true;
+    if (GS.scoutGone[key] || last.r !== v.round || me.submitted) return '';
+    const live = (v.phase === 'action' && v.step === last.s + 1) || (['end', 'encounter', 'answer'].includes(v.phase) && v.step === last.s);
+    if (!live) return '';
+    const list = me.intel.filter(i => i.r === last.r && i.s === last.s);
+    if (GS.scoutHidden === key) return GS.msheet ? '' : `<button class="wreopen scoutre" data-a="gscoutShow">🔭 侦查结果 · ${esc(list.map(i => i.loc).join('、'))}</button>`;
+    GS.scoutT0 = GS.scoutT0 || {};
+    if (!GS.scoutT0[key]) GS.scoutT0[key] = Date.now();
+    const el = Math.min(6000, Date.now() - GS.scoutT0[key]); // 重绘时动画接着播，不从头来
+    let n = 0; const d = () => `style="animation-delay:${900 + (n++) * 260 - el}ms"`;
+    const body = list.map(i => {
+      const found = i.units.length + (i.entered || []).length;
+      const dots = i.units.concat(i.entered || []).map((u, j) => `<i class="sdot ${u.left ? 'gone' : ''}" style="--a:${(j * 137 + 40) % 360}deg;--r:${20 + (j * 17) % 20}px;animation-delay:${700 + j * 200 - el}ms"></i>`).join('');
+      const rows = [];
+      i.units.forEach(u => rows.push(`<div class="srow" ${d()}><b>${esc(u.name)}</b><span>${esc(u.action || '无行动')}</span>${u.left ? '<em>已离开</em>' : ''}</div>`));
+      (i.entered || []).forEach(u => rows.push(`<div class="srow in" ${d()}><b>${esc(u.name)}</b><span>这个行动点进入了这里</span></div>`));
+      if (!found) rows.push(`<div class="srow none" ${d()}>原本没有人，也没有人进来</div>`);
+      rows.push(`<div class="srow sh" ${d()}>${(i.strongholds || []).length ? '据点：' + i.strongholds.map(x => esc(x.name)).join('，') : '没有别人的据点'}</div>`);
+      return `<div class="sloc"><div class="radar" style="--el:${-el}ms"><i class="sweep"></i>${dots}<b>${esc(i.loc)}</b></div><div class="srows">${rows.join('')}</div></div>`;
+    }).join('');
+    return `<div class="scoutbg" style="--el:${-el}ms"><div class="scoutpop"><div class="wkick">侦　查</div><div class="sub">第${X.cn(last.r)}回合 · 第${X.cn(last.s)}行动点</div>${body}
+      <div class="row wbtns"><span class="muted small">提交下一个行动或发生遭遇时自动关闭</span><span class="sp"></span><button class="btn" data-a="gscoutHide" data-k="${key}">收起</button></div></div></div>`;
   }
   function sideStatus(v, me, b) {
     if (!me.alive) return '<div class="err">你们已经退场</div>';
@@ -5952,22 +6182,30 @@ body[data-tab=game] main{max-width:1800px}
     const curId = b.order[b.cur];
     const myTurn = curId === me.id && !p;
     const f = GS.f;
-    const tsel = f.aT || [];
     const foes = b.groups.filter(id => id !== me.id).map(id => v.groups.find(g => g.id === id)).filter(Boolean);
+    // 不再允许选篡者时，把已选的篡者去掉
+    if (f.aT && f.aT.length && f.aSrc !== 'ability' && !f.aAnyT) f.aT = f.aT.filter(ref => { const [gid, k] = ref.split(':'); if (k !== 'u') return true; const o = foes.find(x => x.id === gid); const sv = o && o.units && o.units.s; return !sv || sv.dead; });
+    // 只有一个能打的目标（通常是对面唯一的幻身）时，自动选上
+    if (b.order[b.cur] === me.id && !b.pending && !(f.aT || []).length && f.aSrc !== 'ability' && !f.aAnyT) {
+      const cand = [];
+      foes.filter(o => o.alive !== false && o.units).forEach(o => { const s = o.units.s, u = o.units.u; if (s && !s.dead) cand.push(o.id + ':s'); else if (u && !u.dead) cand.push(o.id + ':u'); });
+      if (cand.length === 1) f.aT = cand;
+    }
+    const tsel = f.aT || [];
     const myU = me.units[role];
     const seat = (o, k) => {
       const u = o.units && o.units[k]; if (!u) return '';
       const ref = o.id + ':' + k;
-      const pickable = myTurn && !u.dead && !myU.dead;
-      const backs = Math.min(u.handCount || 0, 8);
-      return `<div class="seat2 ${u.dead ? 'deadu' : ''} ${tsel.includes(ref) ? 'tsel' : ''} ${pickable ? 'pickable' : ''} ${p && p.type === 'respond' && p.queue[p.idx] === ref ? 'targeted' : ''}" data-unit="${ref}" ${pickable ? `data-a="gtgt" data-k="${ref}"` : ''}>
+      // 普通攻击不能指定篡者：幻身退场、能力攻击或勾了「可以选篡者」时才能选
+      const sv = o.units.s;
+      const canPick = k === 's' || !sv || sv.dead || f.aSrc === 'ability' || !!f.aAnyT;
+      const pickable = myTurn && !u.dead && !myU.dead && canPick;
+      return `<div class="seat2 ${k === 'u' ? 'usub' : ''} ${u.dead ? 'deadu' : ''} ${tsel.includes(ref) ? 'tsel' : ''} ${pickable ? 'pickable' : ''} ${p && p.type === 'respond' && p.queue[p.idx] === ref ? 'targeted' : ''}" data-unit="${ref}" ${pickable ? `data-a="gtgt" data-k="${ref}"` : ''}>
         <div class="sn">${k === 's' ? classIcon(u.cls, 'sm') + esc(u.cls || '幻身') : '篡者'}${u.dead ? ' <span class="err small">退场</span>' : ''}</div>
-        <div class="hp"><b>${u.hp}</b><span>/${u.hpMax}</span>${bar(u.hp, u.hpMax, 'big', ref)}</div>
-        <div class="small muted">${u.ac ? `AC ${u.ac}　` : ''}${u.status ? esc(u.status) : '&nbsp;'}</div>${stChips(v, u, ref, false)}
-        <div class="backs">${Array.from({ length: backs }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<span>${u.handCount || 0}</span></div>
+        ${u.status ? `<div class="small muted">${esc(u.status)}</div>` : ''}${stChips(v, u, ref, false)}
         ${tsel.includes(ref) ? '<div class="tmark">目标</div>' : ''}</div>`;
     };
-    const foesHTML = foes.map(o => `<div class="fgroup ${o.id === curId ? 'cur' : ''}"><div class="fname">${esc(o.name)}${o.id === curId ? '<span class="turnmark">行动中</span>' : ''}</div><div class="fseats">${seat(o, 's')}${seat(o, 'u')}</div></div>`).join('');
+    const foesHTML = foes.map(o => `<div class="fgroup ${o.id === curId ? 'cur' : ''}"><div class="fname">${esc(o.name)}${o.reveal ? `<span class="tnTag">${esc(o.reveal.trueName)}</span>` : ''}${o.id === curId ? '<span class="turnmark">行动中</span>' : ''}</div><div class="fseats">${seat(o, 's')}${seat(o, 'u')}</div></div>`).join('');
     let center = '', controls = '';
     if (p && p.type === 'respond') {
       const tref = p.queue[p.idx]; const [tg, tk] = tref.split(':');
@@ -5979,7 +6217,9 @@ body[data-tab=game] main{max-width:1800px}
         const styleOk = role === 'u' && !us.dead && !us.styleUsed && ['r', 'g', 'b'].includes(us.style) && BEAT(p.color) === us.style;
         const selHere = GS.sel.filter(id => myU.hand.includes(id));
         const who = tk === role ? '你被攻击了' : tk === 's' ? '队友幻身被攻击了' : '队友篡者被攻击了，你可以替他响应';
-        controls = `<div class="tctl hot"><div class="tq">${who}${canCards ? `：选 ${p.difficulty} 张能响应的牌（发光的可以）` : ''}</div>
+        const need = p.difficulty;
+        const respHint = !canCards ? '' : need > 1 ? `：点选 ${need} 张发光的牌（已选 ${selHere.length}/${need}）${selHere.length >= need ? '，上滑或点「打出响应」' : ''}` : '：把一张发光的牌往上拖出去响应';
+        controls = `<div class="tctl hot"><div class="tq">${who}${respHint}</div>
           ${selHere.filter(id => v.cards[id].color === 'rainbow').map(id => `<label class="f">万色「${esc(v.cards[id].name)}」宣言<select data-on="gdecl2" data-k="${id}">${['r', 'g', 'b'].map(c => `<option value="${c}" ${((f.decl2 || {})[id] || BEAT(p.color)) === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>`).join('')}
           <div class="row">${canCards ? `<button class="btn pri" data-a="grespond" ${selHere.length >= p.difficulty ? '' : 'disabled'}>打出响应</button>` : ''}${styleOk ? '<button class="btn" data-a="grespStyle">战术风格响应</button>' : ''}${tk === role ? '<button class="btn danger" data-a="gtake">不响应，承受</button>' : '<span class="muted small">由被攻击的一方决定是否承受</span>'}</div>
           ${canCards ? `<label class="chk small"><input type="checkbox" data-on="gf" data-k="override" ${f.override ? 'checked' : ''}> 特殊响应（能力允许的方式，不检查颜色）</label>` : ''}</div>`;
@@ -5996,11 +6236,12 @@ body[data-tab=game] main{max-width:1800px}
       const ready = (src !== 'card' || selCard) && tsel.length;
       center = selCard ? bigCard(v.cards[selCard]) : src === 'style' ? bigCard({ name: '战术风格', color: myU.style, kind: 'style' }) : `<div class="tinfo big" data-fxturn>轮到你们<br><span class="muted">剩余动作 ${b.actionsLeft}（和队友共用）</span></div>`;
       const steps = [];
-      if (src === 'card' && !selCard) steps.push('在下方手牌里选一张牌');
       if (!tsel.length) steps.push('点上方的对手选目标');
-      controls = `<div class="tctl hot"><div class="tq">${steps.length ? steps.join('，然后') : `准备好了　剩余动作 ${b.actionsLeft}`}</div>
+      if (src === 'card' && !selCard) steps.push('把一张手牌往上拖到桌面出牌');
+      const ready2 = src === 'card' ? `把这张牌往上拖出去　剩余动作 ${b.actionsLeft}` : `准备好了　剩余动作 ${b.actionsLeft}`;
+      controls = `<div class="tctl hot"><div class="tq">${steps.length ? steps.join('，然后') : ready2}</div>
         <div class="row"><button class="btn pri" data-a="gattack" ${ready ? '' : 'disabled'}>出牌攻击</button><span class="sp"></span><button class="btn" data-a="gendTurn">结束行动</button></div>
-        <details class="more" ${f.moreOpen ? 'open' : ''}><summary data-a="gmore">更多攻击设置：能力攻击、增伤、伤害类型、响应难度</summary>${attackMore(v, me, myU, role, src)}</details></div>`;
+        <details class="more" ${f.moreOpen ? 'open' : ''}><summary data-a="gmore"><span class="mlong">更多攻击设置：能力攻击、增伤、伤害类型、响应难度</span><span class="mshort">更多设置（能力攻击、增伤…）</span></summary>${attackMore(v, me, myU, role, src)}</details></div>`;
     } else if (curId === me.id) {
       center = `<div class="tinfo big" data-fxturn>轮到你们<br><span class="muted">剩余动作 ${b.actionsLeft}</span></div>`;
       controls = `<div class="tctl"><div class="row"><span class="muted small">${myU.dead ? '你已退场，由队友行动' : '等待攻击结算'}</span><span class="sp"></span>${!p ? '<button class="btn" data-a="gendTurn">结束行动</button>' : ''}</div></div>`;
@@ -6015,7 +6256,7 @@ body[data-tab=game] main{max-width:1800px}
     const bottom = `<div class="playrow"><div class="myplay ${myU.dead ? 'deadu' : ''} ${targetedMe ? 'targeted' : ''} ${myTurn ? 'active' : ''}" data-unit="${myU.ref}">
         <div class="mph"><b>${role === 's' ? esc(myU.cls || '幻身') : '篡者'}</b>${myU.name && myU.name !== '篡者' && myU.name !== '幻身' ? `<span class="muted">${esc(myU.name)}</span>` : ''}
           <span class="stat">HP <b>${myU.hp}</b>/${myU.hpMax} ${bar(myU.hp, myU.hpMax, 'big', myU.ref)}</span><span class="stat">MP <b>${myU.mp}</b>${myU.extraMp ? '<i class="ex">+' + myU.extraMp + '</i>' : ''}</span><span class="stat">AC <b>${myU.ac}</b></span><span class="stat">伤害 <b>${myU.dmg}</b></span>${role === 'u' ? `<span class="stat">秘钥 <b>${myU.keys}</b></span><span class="stat">风格 <b class="${COLCLS[myU.style]}t">${esc(CN[myU.style] || '')}</b>${myU.styleUsed ? '<i class="ex">已用</i>' : ''}</span>` : ''}</div>${stChips(v, myU, myU.ref, true)}
-        ${handFan(v, myU, { act, sel: GS.sel, legal, big: true })}</div>${mateBlock(v, me, mateK)}</div>`;
+        ${handFan(v, myU, { act, sel: GS.sel, legal, big: true, swipe: !myU.dead && (myTurn || !!legal) })}</div>${mateBlock(v, me, mateK, true)}</div>`;
     return { top, bottom };
   }
   function abilityList(v, me, k) {
@@ -6056,6 +6297,7 @@ body[data-tab=game] main{max-width:1800px}
         <label class="f">额外消耗动作<input type="number" min="0" value="${f.aExtra || 0}" data-on="gf" data-k="aExtra"></label>
       </div>
       <label class="chk small"><input type="checkbox" data-on="gf" data-k="aUnresp" ${f.aUnresp ? 'checked' : ''}> 无法被响应</label>
+      <label class="chk small"><input type="checkbox" data-on="gf" data-k="aAnyT" ${f.aAnyT ? 'checked' : ''}> 可以选篡者为目标（能力允许时）</label>
       <label class="f">说明（效果、附加状态等）<input type="text" value="${esc(f.aNote || '')}" data-on="gf" data-k="aNote"></label></div>`;
   }
   function postHTML(v, me, b) {
@@ -6486,6 +6728,16 @@ body[data-tab=game] main{max-width:1800px}
     },
     gmedit() { GS.medit = !GS.medit; rerender(); },
     gpick1(t) { const id = t.dataset.id; GS.sel = GS.sel.includes(id) ? [] : [id]; rerender(); },
+    gmateOpen() { GS.mateOpen = !GS.mateOpen; rerender(); },
+    async gtn(t) {
+      const k = t.dataset.k; const name = String((GS.tnIn || {})[k] || '').trim();
+      if (!name) return toast('先输入真名', 1);
+      const v = viewAs(); const o = v && v.groups.find(g => g.id === k);
+      if (!(await ask(`确定 ${o ? o.name : '这一组'} 的幻身真名是「${name}」？\n猜中后这一组就锁定为已看破。`, { yes: '看破' }))) return;
+      if (await send({ type: 'trueName', target: k, name })) { delete GS.tnIn[k]; }
+    },
+    gscoutHide(t) { GS.scoutHidden = t.dataset.k; rerender(); },
+    gscoutShow() { GS.scoutHidden = null; rerender(); },
     gclearSel() { GS.sel = []; rerender(); },
     async gdiscardSel(t) { const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const u = me.units[t.dataset.k]; for (const id of GS.sel.filter(x => u.hand.includes(x))) { if (!(await send({ type: 'discard', unit: t.dataset.k, card: id }))) return; } },
     gdiscardDown(t) { const [k, n] = t.dataset.k.split('|'); const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const sel = GS.sel.filter(id => me.units[k].hand.includes(id)); if (sel.length !== +n) return toast(`要选中 ${n} 张`, 1); send({ type: 'discardDown', unit: k, cards: sel }); },
@@ -6556,6 +6808,7 @@ body[data-tab=game] main{max-width:1800px}
     gmtools(t, e) { if (e) e.preventDefault(); GS.gmTools = !GS.gmTools; rerender(); },
   };
   const ON = {
+    gtnIn(el) { (GS.tnIn = GS.tnIn || {})[el.dataset.k] = el.value; },
     gf(el) { const k = el.dataset.k; GS.f[k] = el.type === 'checkbox' ? el.checked : el.value; if (el.tagName === 'SELECT' || el.type === 'checkbox') rerender(); },
     gdeclT(el) { const s = new Set(GS.f.decl || []); if (el.checked) s.add(el.dataset.k); else s.delete(el.dataset.k); GS.f.decl = [...s]; rerender(); },
     gaT(el) { const s = new Set(GS.f.aT || []); if (el.checked) s.add(el.dataset.k); else s.delete(el.dataset.k); GS.f.aT = [...s]; },
@@ -6626,6 +6879,73 @@ body[data-tab=game] main{max-width:1800px}
     };
     document.addEventListener('pointerup', end);
     document.addEventListener('pointercancel', end);
+  })();
+  // 战斗手牌：点一下选中，往上滑出牌（攻击用一张；响应要几张就先点选几张，再滑任意一张或点按钮）
+  function swipePlay(id) {
+    const v = viewAs(); if (!v || v.gm) return;
+    const me = v.groups.find(g => g.id === v.me); if (!me) return;
+    const role = v.role || 's'; const myU = me.units[role];
+    if (!myU || !myU.hand.includes(id)) return;
+    const b = (v.battles || []).find(x => x.id === me.battle && !x.over); if (!b) return;
+    const p = b.pending;
+    if (p && p.type === 'respond') {
+      const [tg, tk] = p.queue[p.idx].split(':');
+      if (!(tg === me.id && (tk === role || (role === 's' && tk === 'u')))) { rerender(); return toast('现在不能出牌', 1); }
+      if (!GS.sel.includes(id)) GS.sel = GS.sel.concat(id);
+      const n = GS.sel.filter(x => myU.hand.includes(x)).length;
+      if (n < p.difficulty) { rerender(); return toast(`还要再选 ${p.difficulty - n} 张`, 1); }
+      return A.grespond();
+    }
+    if (!p && b.order[b.cur] === me.id) {
+      GS.f.aSrc = 'card'; GS.sel = [id];
+      if (!(GS.f.aT || []).length) { rerender(); return toast('先点上方的对手选目标', 1); }
+      return A.gattack();
+    }
+    rerender(); toast('还没轮到你们', 1);
+  }
+  // 拖牌：牌跟着手指走（带一点倾斜），拖出手牌区松手就出牌，没拖出去就弹回
+  (function swipeSetup() {
+    let sw = null;
+    const clear = c => { c.style.translate = ''; c.style.rotate = ''; };
+    const back = c => {
+      c.classList.remove('lifting', 'willplay'); c.classList.add('snap'); clear(c);
+      setTimeout(() => c.classList.remove('snap'), 220);
+    };
+    const drop = on => { const t = document.querySelector('.tfelt'); if (t) t.classList.toggle('dropok', on); };
+    document.addEventListener('pointerdown', e => {
+      const c = e.target.closest('.fan.swipe .pc[data-id]'); if (!c || e.button > 0) return;
+      if (e.pointerType === 'mouse') e.preventDefault(); // 鼠标拖动时不要选中文字
+      const fan = c.closest('.fan');
+      sw = { c, id: c.dataset.id, x0: e.clientX, y0: e.clientY, moving: false, play: false, pid: e.pointerId, top: fan.getBoundingClientRect().top };
+    });
+    document.addEventListener('pointermove', e => {
+      if (!sw || e.pointerId !== sw.pid) return;
+      const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
+      if (!sw.moving && Math.hypot(dx, dy) < 6) return;
+      if (!sw.moving) { sw.moving = true; X.S.holdRender = true; sw.c.classList.remove('snap'); sw.c.classList.add('lifting'); }
+      sw.c.style.translate = `${dx}px ${dy}px`;
+      sw.c.style.rotate = `${Math.max(-12, Math.min(12, dx * 0.08))}deg`;
+      // 手指拖到手牌区上方就算出牌
+      const play = e.clientY < sw.top - 8 && dy < -40;
+      if (play !== sw.play) { sw.play = play; sw.c.classList.toggle('willplay', play); drop(play); }
+    });
+    const end = e => {
+      if (!sw || e.pointerId !== sw.pid) return; const d = sw; sw = null;
+      if (!d.moving) return;
+      suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+      drop(false);
+      X.S.holdRender = false;
+      const missed = X.S.renderPending;
+      if (e.type === 'pointerup' && d.play) {
+        d.c.classList.remove('willplay');
+        swipePlay(d.id); // 牌留在松手的位置，出牌动画从这里飞出去
+        setTimeout(() => { if (d.c.isConnected) back(d.c); }, 1500); // 没打出去（比如出错）就弹回
+        if (X.S.renderPending) rerender();
+      } else { back(d.c); if (missed) setTimeout(rerender, 230); }
+    };
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    window.addEventListener('blur', () => { if (sw) end({ type: 'pointercancel', pointerId: sw.pid }); });
   })();
   // 从轮抓房间直接进入同一房间开的对局
   function enterGame(o) {
