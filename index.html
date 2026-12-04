@@ -4567,7 +4567,7 @@ body[data-tab=game] main{max-width:1800px}
     return {
       config: Object.assign({}, E.DEFAULTS),
       seats: Array.from({ length: 7 }, (_, i) => ({ name: i === 0 ? '我' : 'AI·' + '甲乙丙丁戊己庚辛'[i - 1], bot: i !== 0, style: ['balanced', 'hr', 'combo', 'balanced', 'random', 'hr', 'combo', 'balanced'][i] })),
-      include: { dark: true, open: true, loc: false },
+      include: { dark: true, open: true },
       exclude: {}, // cardId → true
       name: '',
     };
@@ -4997,25 +4997,31 @@ body[data-tab=game] main{max-width:1800px}
   }
 
   // ---------------- 轮抓：设置 ----------------
-  function setupPool() {
+  // 参与轮抓的条目（地点大奖不参与轮抓）
+  function setupDraftPool() {
     const st = S.setup;
     return libCards().filter(c => {
-      if (st.exclude[c.id]) return false;
-      if (c.location) return st.include.loc;
+      if (st.exclude[c.id] || c.location) return false;
       const pools = c.pools || [c.pool];
       return (st.include.dark && pools.includes('dark')) || (st.include.open && pools.includes('open'));
     });
   }
+  // 地点大奖：不参与轮抓，开局直接放进各地点的奖池
+  function setupPrizes() { return libCards().filter(c => c.location && !S.setup.exclude[c.id]); }
+  // 发给轮抓的全部条目：轮抓开始时会把大奖单独留出来
+  function setupPool() { return setupDraftPool().concat(setupPrizes()); }
   function renderSetup(forOnline) {
     const st = S.setup, cfg = st.config;
-    const pool = setupPool();
+    const pool = setupDraftPool();
+    const prizes = setupPrizes();
+    const all = pool.concat(prizes);
     const seats = cfg.seats;
     const size = cfg.packSize || Math.floor(pool.length / seats);
     const hr = pool.filter(c => c.hr).length;
     const okSize = size >= cfg.picks && pool.length >= seats * cfg.picks;
     const groups = {};
-    libCards().filter(c => c.location ? st.include.loc : true).forEach(c => { const k = c.location ? '地点大奖' : c.character || '?'; (groups[k] = groups[k] || []).push(c); });
-    const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
+    libCards().forEach(c => { const k = c.location ? '地点大奖' : c.character || '?'; (groups[k] = groups[k] || []).push(c); });
+    const names = Object.keys(groups).sort((a, b) => a === '地点大奖' ? 1 : b === '地点大奖' ? -1 : groups[b].length - groups[a].length);
     while (st.seats.length < seats) st.seats.push({ name: 'AI·' + st.seats.length, bot: true, style: 'balanced' });
     return `
       <div class="row" style="margin-bottom:6px"><h2>${forOnline ? '创建联机轮抓房间' : '单人模拟轮抓'}</h2><span class="sp"></span>
@@ -5026,15 +5032,14 @@ body[data-tab=game] main{max-width:1800px}
           <div class="row" style="margin-bottom:10px"><h3 style="margin:0">轮抓池</h3><span class="sp"></span>
             <label class="chk"><input type="checkbox" data-on="inc" data-k="dark" ${st.include.dark ? 'checked' : ''}> 暗池</label>
             <label class="chk"><input type="checkbox" data-on="inc" data-k="open" ${st.include.open ? 'checked' : ''}> 明池</label>
-            <label class="chk"><input type="checkbox" data-on="inc" data-k="loc" ${st.include.loc ? 'checked' : ''}> 地点大奖</label>
             <button class="btn sm ghost" data-a="exAll" data-v="0">全选</button><button class="btn sm ghost" data-a="exAll" data-v="1">全不选</button>
           </div>
           <div class="stat"><b>${pool.length}</b><span>条进入轮抓池，其中★ ${hr} 条</span></div>
-          <div class="notice ${okSize ? '' : 'red'}" style="margin-bottom:22px">${okSize ? `配成 <b>${seats} 包，每包 ${size} 张</b>。抓 ${cfg.picks} 轮后每包剩 ${size - cfg.picks} 张${pool.length - seats * size > 0 ? `，多出的 ${pool.length - seats * size} 条直接进场内` : ''}。` : `<b>条目不够</b>：至少要 ${seats}×${cfg.picks}=${seats * cfg.picks} 条。`}</div>
+          <div class="notice ${okSize ? '' : 'red'}" style="margin-bottom:22px">${okSize ? `配成 <b>${seats} 包，每包 ${size} 张</b>。抓 ${cfg.picks} 轮后每包剩 ${size - cfg.picks} 张${pool.length - seats * size > 0 ? `，多出的 ${pool.length - seats * size} 条直接进场内` : ''}。` : `<b>条目不够</b>：至少要 ${seats}×${cfg.picks}=${seats * cfg.picks} 条。`}${prizes.length ? `<br>另有地点大奖 <b>${prizes.length}</b> 条：不参与轮抓，开局直接放进各地点的奖池。` : ''}</div>
           <div class="small muted" style="margin-bottom:8px">按角色勾选（v3.5 的标准配置是 15 个角色×6 + 1 条独立高稀有 = 91 条 = 7包×13）</div>
           <div class="list">${names.map(n => {
             const g = groups[n];
-            const inPool = g.filter(c => pool.includes(c)).length;
+            const inPool = g.filter(c => all.includes(c)).length;
             return `<div class="li"><input type="checkbox" data-on="exGroup" data-k="${esc(n)}" ${inPool === g.length ? 'checked' : ''} ${inPool && inPool < g.length ? 'data-ind="1"' : ''}>
               <span class="t"><b>${esc(n)}</b> <span class="muted small">${esc(g[0].source && n !== '地点大奖' ? g[0].source : '')}</span></span>
               <span class="muted small">${inPool}/${g.length}</span>${g.some(c => c.hr) ? `<span class="pill hr">★${g.filter(c => c.hr).length}</span>` : ''}
