@@ -3067,11 +3067,7 @@ body[data-tab=game] main{max-width:1800px}
       log(g, hit.length ? `拆除了 ${grp.loc} 的 ${hit.length} 个据点（${hit.map(o => o.name).join('，')}）` : `${grp.loc} 没有可拆除的据点`, [grp.id]);
     }
     // 6) 吸收残灵 / 阿克夏之钥 / 放弃
-    for (const grp of list.filter(x => x.submitted.kind === 'absorb')) {
-      grp.absorb = (grp.absorb || 0) + 1;
-      if (grp.absorb >= 3) { grp.absorb = 0; log(g, '残灵吸收完成：请GM为幻身选择三项不同属性各上升1级', [grp.id]); log(g, `${grp.name} 完成了残灵吸收`, 'gm'); }
-      else log(g, `吸收残灵 ${grp.absorb}/3`, [grp.id]);
-    }
+    for (const grp of list.filter(x => x.submitted.kind === 'absorb')) absorbStep(g, grp);
     akashaSync(g); // 携带者移动后，阿克夏之钥跟着走
     const AK = g.akasha; AK.progress = AK.progress || {};
     // 输入魔力要连续：这个行动点没在输魔的组，进度清零
@@ -3195,6 +3191,7 @@ body[data-tab=game] main{max-width:1800px}
     }
     for (const x of g.decls) {
       const t = G(g, x.to);
+      absorbInterrupt(g, t, '被宣战');
       log(g, `${x.from.map(id => G(g, id).name).join('，')} 对你宣战！选择迎战或逃离`, [t.id]);
       x.from.forEach(id => log(g, `你对 ${t.name} 宣战了，等待对方回应`, [id]));
     }
@@ -3290,7 +3287,7 @@ body[data-tab=game] main{max-width:1800px}
     let b = g.battles.find(x => x.loc === loc && !x.over);
     if (!b) { b = { id: 'b' + (g.nextId++), loc, groups: [], declarer, forced: !!forced, started: false, over: false, round: 0, order: [], cur: 0, actionsLeft: 0, damaged: false, pending: null, rolls: {}, post: {}, log: [] }; g.battles.push(b); }
     for (const id of gids) {
-      if (!b.groups.includes(id)) b.groups.push(id); const grp = G(g, id); grp.engaged = true; grp.battle = b.id; grp.ap = 0; grp.absorb = 0; grp.foughtRound = g.round;
+      if (!b.groups.includes(id)) b.groups.push(id); const grp = G(g, id); absorbInterrupt(g, grp, '进入战斗'); grp.engaged = true; grp.battle = b.id; grp.ap = 0; grp.absorb = 0; grp.foughtRound = g.round;
       const pr = g.akasha && g.akasha.progress; if (pr && pr[id]) { delete pr[id]; log(g, '进入战斗，对阿克夏之钥输入魔力中止，进度清零', [id]); }
     }
     markMet(b.groups.map(id => G(g, id)));
@@ -3745,6 +3742,66 @@ body[data-tab=game] main{max-width:1800px}
   // ①至多三项CD≥3的能力各清3点CD ②重洗牌堆（在抽牌前） ③回满HP ④（非法参战者）幻身2点属性提升
   const KILL_BONUS = { cd: '①清除CD', reshuffle: '②重洗牌堆', heal: '③回满HP', attrs: '④幻身属性+2', none: '不选' };
   const ATTR_STAT = { str: 'dmg', end: 'hpMax', agi: 'actions', mag: 'mpMax', luk: 'handLimit' };
+  // 幻身属性等级提升（永久）：数值随等级表变化，耐久同步增加HP
+  function raiseAttrs(s, attrs) {
+    const A = RULES.servantAttrs.attrs; const notes = [];
+    for (const [k, n] of Object.entries(attrs)) {
+      const def = A.find(x => x.k === k); if (!def || !(n > 0)) continue;
+      const tbl = def.v; const old = s.attrs[k] || 0; const nw = Math.min(tbl.length - 1, old + n);
+      const d = lv(tbl, nw) - lv(tbl, old); s.attrs[k] = nw; const st = ATTR_STAT[k];
+      s[st] += d; if (st === 'hpMax') s.hp += d; if (st === 'mpMax') s.mp += d;
+      notes.push(`${def.n} ${RULES.servantAttrs.levels[old] || old}→${RULES.servantAttrs.levels[nw] || nw}（${STAT_CN[st] || st}${d >= 0 ? '+' : ''}${d}）`);
+    }
+    return notes;
+  }
+  // ---------- 残灵吸收 ----------
+  // 连续3个行动点（Beast【兽之权能】-1）；被宣战/进入战斗/被迫离开会打断，残留进度留在原地，可以被其他组接手（抢夺）
+  const absorbNeed = grp => Math.max(1, 3 - (hasAb(grp.units.s, '兽之权能') ? 1 : 0));
+  function absorbInterrupt(g, grp, why) {
+    if (!(grp.absorb > 0)) return;
+    g.absorbLeft = g.absorbLeft || {};
+    g.absorbLeft[grp.loc] = { n: grp.absorb, from: grp.id, r: g.round };
+    log(g, `残灵吸收被打断（${why}），进度 ${grp.absorb}/${absorbNeed(grp)} 留在了 ${grp.loc}`, [grp.id]);
+    grp.absorb = 0;
+  }
+  function absorbStep(g, grp) {
+    const need = absorbNeed(grp);
+    // 抢夺：从0开始吸收时，如果这里有别的组被迫离开留下的进度，就接着它
+    const left = (g.absorbLeft || {})[grp.loc];
+    if (!grp.absorb && left && left.from !== grp.id && left.r >= g.round - 1) {
+      const o = G(g, left.from);
+      if (!o || !o.alive || o.loc !== grp.loc || o.engaged) {
+        grp.absorb = Math.min(left.n, need - 1); delete g.absorbLeft[grp.loc];
+        log(g, `接手了 ${o ? o.name : '别的组'} 留在 ${grp.loc} 的残灵吸收进度（${grp.absorb}/${need}）`, [grp.id]);
+        if (o && o.alive) log(g, `你们留在 ${grp.loc} 的残灵吸收进度被其他组夺走了`, [o.id]);
+      }
+    }
+    grp.absorb = (grp.absorb || 0) + 1;
+    if (grp.absorb >= need) {
+      grp.absorb = 0; if (g.absorbLeft) delete g.absorbLeft[grp.loc];
+      const free = hasAb(grp.units.s, '兽之权能');
+      grp.absorbPick = { n: 3, free };
+      log(g, `残灵吸收完成！选择${free ? '3级属性提升（【兽之权能】可以任意分配）' : '三项不同的属性各上升1级'}`, [grp.id]);
+      log(g, `${grp.name} 完成了残灵吸收`, 'gm');
+      fx(g, { type: 'ability', unit: grp.units.s.ref, name: '残灵吸收完成' }, [grp.id]);
+    } else log(g, `吸收残灵 ${grp.absorb}/${need}`, [grp.id]);
+  }
+  function absorbPick(g, grp, a) {
+    const z = grp.absorbPick; if (!z) throw new Error('现在没有要分配的残灵吸收');
+    const s = grp.units.s; if (s.dead) throw new Error('幻身已退场');
+    const attrs = {}; let tot = 0;
+    for (const [k, n] of Object.entries(a.attrs || {})) { if (!ATTR_STAT[k] || !(+n > 0)) continue; attrs[k] = Math.floor(+n); tot += attrs[k]; }
+    const max = RULES.servantAttrs.levels.length - 1;
+    const room = Object.keys(ATTR_STAT).map(k => max - (s.attrs[k] || 0)).filter(n => n > 0);
+    const want = Math.min(z.n, z.free ? room.reduce((t, n) => t + n, 0) : room.length); // 快到顶时能分多少算多少
+    if (tot !== want) throw new Error(`要正好分配 ${want} 级`);
+    if (!z.free && Object.values(attrs).some(n => n > 1)) throw new Error('要选三项不同的属性');
+    for (const [k, n] of Object.entries(attrs)) if ((s.attrs[k] || 0) + n > max) throw new Error(`${RULES.servantAttrs.attrs.find(x => x.k === k).n} 已经到顶了`);
+    const notes = raiseAttrs(s, attrs);
+    grp.absorbPick = null;
+    log(g, `残灵吸收：${notes.join('，') || '属性都已到顶，没有提升'}`, [grp.id]);
+    log(g, `${grp.name} 的幻身通过残灵吸收提升了属性`, 'gm');
+  }
   function claimKillReward(g, grp, a) {
     if (!(grp.reward || []).length) throw new Error('没有待领取的击杀奖励');
     const u = grp.units[a.unit === 'u' ? 'u' : 's'];
@@ -3775,15 +3832,7 @@ body[data-tab=game] main{max-width:1800px}
     notes.unshift(`${unitLabel(g, u)}回满MP、抽了${got}张`);
     if (bonus === 'cd') { cds.forEach(x => { x.cdLeft = Math.max(0, x.cdLeft - 3); }); notes.push(`清除CD：${cds.map(x => `【${x.name}】→${x.cdLeft}`).join('，')}`); }
     if (bonus === 'heal') { bu.hp = bu.hpMax; notes.push(`${unitLabel(g, bu)}回满HP（${bu.hp}）`); }
-    if (attrs) {
-      const s = grp.units.s; const A = RULES.servantAttrs.attrs;
-      for (const [k, n] of Object.entries(attrs)) {
-        const tbl = A.find(x => x.k === k).v; const old = s.attrs[k] || 0; const nw = Math.min(tbl.length - 1, old + n);
-        const d = lv(tbl, nw) - lv(tbl, old); s.attrs[k] = nw; const st = ATTR_STAT[k];
-        s[st] += d; if (st === 'hpMax') s.hp += d; if (st === 'mpMax') s.mp += d;
-        notes.push(`${A.find(x => x.k === k).n}+${nw - old}（${STAT_CN[st] || st}${d >= 0 ? '+' : ''}${d}）`);
-      }
-    }
+    if (attrs) notes.push(...raiseAttrs(grp.units.s, attrs));
     const r = grp.reward.shift();
     fx(g, { type: 'killRewardDone', group: grp.id }, [grp.id]);
     log(g, `击杀奖励（${r.victim}）：${notes.join('；')}${bonus === 'none' ? '' : `　[${KILL_BONUS[bonus]}]`}`, [grp.id]);
@@ -4006,6 +4055,19 @@ body[data-tab=game] main{max-width:1800px}
   function botAct(g) {
     if (!g.groups.some(x => x.bot)) return null;
     const ph = g.phase;
+    // 残灵吸收完成：把最低的三项属性各升一级
+    for (const grp of aliveGroups(g)) {
+      if (!grp.absorbPick || !groupBot(grp)) continue;
+      const s = grp.units.s; const max = RULES.servantAttrs.levels.length - 1;
+      const attrs = {}; const at = k => (s.attrs[k] || 0) + (attrs[k] || 0);
+      for (let i = 0; i < grp.absorbPick.n; i++) {
+        const k = Object.keys(ATTR_STAT).filter(k => at(k) < max && (grp.absorbPick.free || !attrs[k])).sort((x, y) => at(x) - at(y))[0];
+        if (k) attrs[k] = (attrs[k] || 0) + 1;
+      }
+      tryAct(g, grp, 's', { type: 'absorbPick', attrs }, null);
+      if (grp.absorbPick) grp.absorbPick = null; // 兜底：分不出去就放弃
+      return { gid: grp.id, type: 'absorb' };
+    }
     // 大奖额外替换：拿第一项大奖，换掉一项非高稀有的能力
     for (const grp of aliveGroups(g)) {
       if (!grp.prizeOffer || !groupBot(grp)) continue;
@@ -4209,6 +4271,7 @@ body[data-tab=game] main{max-width:1800px}
         return;
       }
       case 'killReward': claimKillReward(g, grp, a); return;
+      case 'absorbPick': absorbPick(g, grp, a); return;
       case 'endTurn': {
         const b = g.battles.find(x => x.id === grp.battle && !x.over);
         if (!b || g.phase !== 'battle') throw new Error('现在不在战斗中');
@@ -6405,6 +6468,12 @@ body[data-tab=game] main{max-width:1800px}
     const z = me.prizeOffer; if (!z || !me.alive || v.phase === 'over') return '';
     return `<div class="krbar"><span class="krk">大奖</span><span>战斗外在 <b>${esc(z.loc)}</b> 完成了击杀，可以额外替换一次（只能选这里的地点大奖）</span><span class="sp"></span><button class="btn pri sm" data-a="gprizeOpen">选择大奖</button></div>`;
   }
+  function absorbBar(v, me) {
+    const z = me.absorbPick; if (!z || !me.alive || v.phase === 'over') return '';
+    return `<div class="krbar"><span class="krk">残灵</span><span>残灵吸收完成，${z.free ? '可以任意分配 3 级属性提升（【兽之权能】）' : '选三项不同的属性各上升 1 级'}</span><span class="sp"></span><button class="btn pri sm" data-a="gabsorbOpen">分配属性</button></div>`;
+  }
+  // 残灵吸收需要的行动点：3，Beast【兽之权能】-1
+  const absorbNeedOf = me => Math.max(1, 3 - ((((me.units || {}).s || {}).abilities || []).some(a => a.name === '兽之权能') ? 1 : 0));
   // 阿克夏之钥：所在地点、携带、自己的输魔进度
   function akashaLine(v, me) {
     const A = v.akasha || {}; if (!A.loc) return '';
@@ -6624,7 +6693,7 @@ body[data-tab=game] main{max-width:1800px}
       bottom = `${promptHTML(v, me, role)}<div class="playrow">${unitBlock(v, me, role, true)}${mateBlock(v, me, mateK)}</div>`;
     }
     const sheet = GS.msheet || '';
-    return `<div class="glay pl"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${rewardBar(v, me)}${prizeBar(v, me)}${bottom}</section></div>
+    return `<div class="glay pl"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${rewardBar(v, me)}${prizeBar(v, me)}${absorbBar(v, me)}${bottom}</section></div>
       ${sheet ? '<div class="mscrim" data-a="gsheet" data-k=""></div>' : ''}<aside class="gside ${sheet ? 'open' : ''}" data-mt="${sheet}"><div class="mgrab"><b>${({ act: '行动', ab: '能力', tn: '真名看破', log: '记录' })[sheet] || ''}</b><button class="btn sm ghost" data-a="gsheet" data-k="">收起</button></div>${sideHTML(v, me, role, activeB)}</aside>
       ${mobileDock(v, me, role, activeB)}</div>`;
   }
@@ -6801,7 +6870,7 @@ body[data-tab=game] main{max-width:1800px}
       const kn = Object.keys(me.known || {}).filter(k => k.endsWith('@' + loc)).map(k => k.split('@')[0]).filter(id => id !== me.id);
       if (kn.length) btns.push(`<button class="mi" data-a="gdestroyKnown" data-k="${kn.join(',')}"><b>拆除已知据点</b><span>${esc(kn.map(id => (v.groups.find(g => g.id === id) || {}).name || id).join('，'))}（侦查到过的）</span></button>`);
       btns.push(`<button class="mi" data-a="gsimple" data-k="destroy"><b>拆除这里的所有据点</b><span>不管是谁的（自己的除外）</span></button>`);
-      btns.push(`<button class="mi" data-a="gsimple" data-k="absorb"><b>吸收残灵</b><span>连续3个行动点完成，现在 ${me.absorb || 0}/3</span></button>`);
+      btns.push(`<button class="mi" data-a="gsimple" data-k="absorb"><b>吸收残灵</b><span>连续${absorbNeedOf(me)}个行动点完成，现在 ${me.absorb || 0}/${absorbNeedOf(me)}；被宣战或进入战斗会打断，进度留在原地可能被别组接手</span></button>`);
     }
     if (!btns.length) return '';
     const side = left > 62 ? 'r' : 'l';
@@ -7542,6 +7611,23 @@ body[data-tab=game] main{max-width:1800px}
           const pick = (bg.querySelector('input[name="zPick"]:checked') || {}).value; if (!pick) return;
           if (await send({ type: 'prizeReplace', pick, replace: q('#zOld').value })) bg.remove();
         };
+      });
+    },
+    gabsorbOpen() {
+      const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const z = me.absorbPick; if (!z) return;
+      const S = R.servantAttrs; const max = S.levels.length - 1; const at = me.units.s.attrs || {};
+      const room = S.attrs.map(x => max - (at[x.k] || 0)).filter(n => n > 0);
+      const want = Math.min(z.n, z.free ? room.reduce((t, n) => t + n, 0) : room.length);
+      const row = x => { const l = at[x.k] || 0; const full = l >= max;
+        return `<label class="kopt ${full ? 'dis' : ''}">${z.free ? `<input type="number" min="0" max="${Math.min(3, max - l)}" value="0" data-ab="${x.k}" ${full ? 'disabled' : ''} style="width:52px">` : `<input type="checkbox" data-ab="${x.k}" ${full ? 'disabled' : ''}>`}<span><b>${esc(x.n)}</b> ${esc(S.levels[l] || l)}${full ? '<em class="small muted">（已到顶）</em>' : ''}</span></label>`; };
+      modal(`<h2>残灵吸收</h2><div class="sub">${z.free ? `【兽之权能】：把 ${want} 级属性提升任意分配` : `选 ${want} 项不同的属性，各上升 1 级`}（永久）。</div>
+        <div class="kopts">${S.attrs.map(row).join('')}</div>
+        <div class="small muted" id="abN" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>稍后</button><button class="btn pri" id="abGo">确定</button></div>`, bg => {
+        const pick = () => { const o = {}; bg.querySelectorAll('[data-ab]').forEach(i => { const n = z.free ? (+i.value || 0) : (i.checked ? 1 : 0); if (n > 0) o[i.dataset.ab] = n; }); return o; };
+        const upd = () => { const t = Object.values(pick()).reduce((a, b) => a + b, 0); bg.querySelector('#abN').textContent = `已选 ${t}/${want}`; bg.querySelector('#abGo').disabled = t !== want; };
+        bg.querySelectorAll('[data-ab]').forEach(i => { i.oninput = upd; i.onchange = upd; }); upd();
+        bg.querySelector('#abGo').onclick = async () => { if (await send({ type: 'absorbPick', attrs: pick() })) bg.remove(); };
       });
     },
     gkillReward() {
