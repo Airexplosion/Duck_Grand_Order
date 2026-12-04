@@ -123,6 +123,23 @@ async function playGame(game, tok, role) {
     await post('/api/room/join', { room, seat: 0, name: '抢座' }, { expect: 409 });
     await post('/api/room/join', { room, seat: 5, name: 'x' }, { expect: 400 });
     step('3 名玩家入座（抢已有人的座位/AI座位被拒）');
+    {
+      // 先建房间（座位全空）→ 玩家「进入房间」自动入座、人多了自动加座 → GM 调人数 → 开始时空位由AI补上
+      const empty = Array.from({ length: 2 }, (_, i) => ({ name: '空位' + (i + 1), bot: false }));
+      const { id: r2 } = await post('/api/room/create', { key: GM, name: '等人房', config: { seats: 2, picks: 10, keep: 7 }, cardIds: ids, seats: empty });
+      const js = [];
+      for (let i = 0; i < 3; i++) js.push(await post('/api/room/join', { room: r2, name: '来人' + i }));
+      assert.deepEqual(js.map(j => j.seat), [0, 1, 2], '依次坐进空位，满了自动加座位');
+      await post('/api/room/act', { room: r2, key: GM, action: { type: 'seatCount', n: 2 } }, { expect: 400 }); // 3号座位有人不能减
+      await post('/api/room/act', { room: r2, key: GM, action: { type: 'seatCount', n: 6 } });
+      await post('/api/room/act', { room: r2, key: GM, action: { type: 'start' } });
+      const g2 = await get(`/api/room/state?room=${r2}&key=${GM}`);
+      assert.equal(g2.phase, 'drafting'); assert.equal(g2.seats.length, 6);
+      assert.deepEqual(g2.seats.map(s => s.bot), [false, false, false, true, true, true], '空位由AI补上');
+      await post('/api/room/join', { room: r2, name: '迟到' }, { expect: 400 });
+      await post('/api/room/act', { room: r2, key: GM, action: { type: 'delete' } });
+      step('先建房再进人：进入房间自动入座、开始时空位由AI补上');
+    }
     const info = await get('/api/info'); assert.ok(info.rooms.some(r => r.id === room));
 
     const stream = sse(`/api/room/events?room=${room}&token=${toks[1]}`);
@@ -162,6 +179,17 @@ async function playGame(game, tok, role) {
     const { id: game } = await post('/api/game/create', { key: GM, fromRoom: room, name: '测试对局' });
     const list = await get('/api/game/list'); assert.ok(list.games.some(g => g.id === game));
     // 同一个房间：入座的人自动拿到自己那一组的对局凭证
+    const waiting = await get(`/api/room/state?room=${room}&token=${rt}`);
+    assert.equal(waiting.game, game);
+    assert.equal(waiting.gameStarted, false);
+    assert.equal(waiting.gameSeat, undefined);
+    await post('/api/game/join', { game, group: 'g2', name: '提前进入' }, { expect: 409 });
+    const startStream = sse(`/api/room/events?room=${room}&token=${rt}`);
+    await sleep(200);
+    await post('/api/game/act', { game, key: GM, action: { type: 'start' } });
+    await sleep(200);
+    assert.ok(startStream.msgs.some(m => m.data?.gameStarted), 'GM 开局没有推送给房间');
+    startStream.close();
     const rv = await get(`/api/room/state?room=${room}&token=${rt}`);
     assert.equal(rv.game, game); assert.equal(rv.gameSeat.group, 'g2');
     const rgv = await get(`/api/game/state?game=${game}&token=${rv.gameSeat.token}&role=u`);
@@ -191,7 +219,6 @@ async function playGame(game, tok, role) {
     const pS = (await post('/api/game/join', { game, group: 'g0', name: '甲', role: 's' })).token;
     const pU = (await post('/api/game/join', { game, group: 'g0', name: '乙', role: 'u' })).token;
     const p2 = (await post('/api/game/join', { game, group: 'g1', name: '丙', role: 's' })).token;
-    await post('/api/game/act', { game, key: GM, action: { type: 'start' } });
     let gv = await get(`/api/game/state?game=${game}&token=${pS}&role=s`);
     assert.notEqual(gv.phase, 'lobby');
     const mate = gv.groups.find(g => g.id === 'g0').units.u;

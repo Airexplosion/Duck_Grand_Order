@@ -1816,7 +1816,7 @@ body[data-tab=game] main{max-width:1800px}
     return state.field.map(id => { const c = state.cards[id]; return `【${c.name}】${c.hr ? '{高稀有度}' : ''}——${c.character}${c.source ? '（' + c.source + '）' : ''}\n${c.body}`; }).join('\n\n');
   }
 
-  const api = { rngFrom, mergeLibrary, buildPacks, newDraft, start, act, legalPicks, packOf, autoForSeat, viewFor, seatReady, exportServant, PROFILE_KEYS, servantSheet, servantText, usurperSheet, usurperText, exportField, validateBuild, servantPoints, wishCount, resolveClasses, BOT_STYLES, DEFAULTS, cardKey, cardPack, DEFAULT_PACK, uid, RULES, Parser };
+  const api = { rngFrom, mergeLibrary, buildPacks, newDraft, emptySeat, start, act, legalPicks, packOf, autoForSeat, viewFor, seatReady, exportServant, PROFILE_KEYS, servantSheet, servantText, usurperSheet, usurperText, exportField, validateBuild, servantPoints, wishCount, resolveClasses, BOT_STYLES, DEFAULTS, cardKey, cardPack, DEFAULT_PACK, uid, RULES, Parser };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SGEngine = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -2194,8 +2194,17 @@ body[data-tab=game] main{max-width:1800px}
           if (cl.length > 1 && (/(时|后)$/.test(cl[0]) || /^(?:每当|你每)/.test(cl[0]))) { part.when = cl[0]; sen = cl.slice(1).join('，'); }
         }
         if (part.when) { const ev = evtOf(part.when); if (ev) part.evt = ev; }
-        const r = sentenceFx(sen, R.tokens);
+        const scaled = sen.match(/^令当前地点(?:一|1)名其他组角色获得[XＸ]层\[([^\]]+)\][，,]\s*[XＸ]\s*为你的伤害基准\s*$/);
+        const r = scaled
+          ? { fx: [{ k: 'status', name: scaled[1], scale: 'dmg', who: 'pick', sameLoc: true }], gm: [] }
+          : sentenceFx(sen, R.tokens);
         part.fx = r.fx; part.gm = r.gm;
+        const volley = s.cd === 3 && name === '魔弹的帷幕' && /帷幕弹/.test(s.text);
+        const nightmare = name === '神圣梦魇' && /响应难度依次为1、2、3/.test(s.text);
+        if (volley || nightmare) {
+          for (const effect of part.fx) if (effect.k === 'attack') effect.series = volley ? 'curtain' : 'nightmare';
+          if (part.fx.some(e => e.series) || (nightmare && /每有一次未命中，令下一次攻击具有2点增伤/.test(part.raw))) part.gm = [];
+        }
         // 被动里没有效果、只是描述规则的句子（如“该技能不可替换”）一并交给GM
         s.parts.push(part);
       }
@@ -2253,7 +2262,7 @@ body[data-tab=game] main{max-width:1800px}
       case 'mp': return `回复${e.n}MP`;
       case 'extraMp': return `获得${e.n}点${e.temp ? '临时' : ''}额外MP`;
       case 'ac': return `获得${e.n}点${e.temp ? '临时' : ''}AC`;
-      case 'status': return `${e.who === 'self' ? '自己' : e.who === 'pick' ? '选一名其他组角色' : '目标'}获得${e.n}层[${e.name}]`;
+      case 'status': return `${e.who === 'self' ? '自己' : e.who === 'pick' ? '选一名其他组角色' : '目标'}获得${e.scale === 'dmg' ? '等于你的伤害基准的' : e.n}层[${e.name}]`;
       case 'cards': return `${e.n}张${e.temp ? '[临时]' : ''}${e.erase ? '[抹消]' : ''}${e.random ? '随机' + e.colors.map(c => CN[c]).join('/') : CN[e.colors[0]]}普通牌加入手牌`;
       case 'token': return e.to === 'hand' ? `${e.n}张【${e.name}】加入手牌` : e.to === 'deck' ? `【${e.name}】洗入牌堆` : `${e.n}张${e.distinct ? '不同的' : ''}【${e.name}】随机替换牌堆中的${e.n}张牌`;
       case 'search': return '从牌堆检索一张特殊牌（没有则摸一张）';
@@ -2607,7 +2616,8 @@ body[data-tab=game] main{max-width:1800px}
         case 'status': {
           let tu = u;
           if (e.who !== 'self') { tu = o.target ? U(g, o.target) : null; if (!tu || tu.dead) { done.push(`（目标获得${e.n}层[${e.name}]：没选目标，请GM处理）`); break; } }
-          const got = addStatus(g, tu, e.name, e.n, grp.id);
+          const n = e.scale === 'dmg' ? Math.max(0, Math.floor(u.dmg)) : e.n;
+          const got = n > 0 ? addStatus(g, tu, e.name, n, grp.id) : 0;
           done.push(`${tu === u ? '' : unitLabel(g, tu)}获得${got}层[${e.name}]`);
           if (tu !== u) log(g, `${unitLabel(g, tu)} 获得${got}层[${e.name}]（${stText(tu)}）`, [groupOfRef(g, tu.ref).id]);
           break;
@@ -2651,8 +2661,7 @@ body[data-tab=game] main{max-width:1800px}
   // 一个句子（part）的效果；只自动跑“确定”的（句子里没有交给GM的条件）
   function runPart(g, grp, u, a, p, o) {
     const list = p.fx.filter(e => e.k !== 'attack' && (e.k !== 'stat' || p.trig));
-    if (!list.length) return [];
-    const done = runFx(g, grp, u, a, list, o);
+    const done = list.length ? runFx(g, grp, u, a, list, o) : [];
     if (done.length) log(g, `${unitLabel(g, u)}【${a.name}】${p.trigLabel ? '（' + p.trigLabel + '）' : ''}：${done.join('，')}`, [grp.id]);
     if (p.gm.length) log(g, `GM请结算：${grp.name}【${a.name}】${p.gm.join('；')}`, 'gm');
     return done;
@@ -2685,9 +2694,17 @@ body[data-tab=game] main{max-width:1800px}
     return n ? [`【${from}】变为【${to}】`] : [];
   }
   // 用掉一张牌之后：按牌名触发的被动、形态牌变回
+  function applyHappyCard(g, grp, u) {
+    u.mp = Math.min(u.mpMax, u.mp + 1);
+    grp.ap++;
+    log(g, '【哈皮！】回复1点MP，当前回合行动点+1', [grp.id]);
+  }
   function cardUsed(g, grp, u, id) {
     const c = g.cards[id]; if (!c) return;
     if (['ability', 'token'].includes(c.kind)) emit(g, u, 'useSpecial');
+    const wall = u.abilities.find(a => a.name === '誓之所祈乃三重高墙');
+    if (wall?.cdLeft > 0 && !(u.statuses?.['伤害免疫']?.n > 0)) wall.cdLeft--;
+    if (c.name === '哈皮！') applyHappyCard(g, grp, u);
     emit(g, u, 'useCard', { card: c.name });
     const a = abilityOfCard(g, c);
     if (a && a.fx && a.fx.morph && c.name === a.fx.morph.to) {
@@ -2713,7 +2730,7 @@ body[data-tab=game] main{max-width:1800px}
     for (const k of ['s', 'u']) {
       const u = grp.units[k]; if (u.dead) continue;
       for (const a of u.abilities) {
-        if (!a.fx || a.cdLeft > 0) continue;
+        if (!a.fx || a.cdLeft > 0 || (trig === 'battleStart' && a.name === '勇者之证')) continue;
         for (const s of a.fx.segs) for (const p of s.parts) if (p.trig === trig && !p.when) runPart(g, grp, u, a, p, {});
       }
     }
@@ -2828,7 +2845,27 @@ body[data-tab=game] main{max-width:1800px}
   const cardSnap = (g, id) => { const c = g.cards[id]; return c ? { id, name: c.name, color: c.color, kind: c.kind, loc: c.loc } : null; };
 
   // ---------- 日志 ----------
-  function log(g, text, vis) { g.log.push({ t: Date.now(), r: g.round, ph: g.phase, s: g.step, text, vis: vis || 'all' }); if (g.log.length > 1500) g.log.shift(); }
+  function log(g, text, vis) {
+    const entry = { t: Date.now(), r: g.round, ph: g.phase, s: g.step, text, vis: vis || 'all' };
+    if (!g.solo && vis === 'gm' && /^GM请结算[：:]/.test(text) && (['preparation','battle'].includes(g.phase) || g.strikes?.length)) {
+      entry.settlementId = 'gm-' + (g.settlementSeq = (g.settlementSeq || 0) + 1);
+      (g.gmPending ||= []).push(entry);
+    }
+    g.log.push(entry);
+    if (g.log.length > 1500) g.log.shift();
+  }
+  const awaitingGM = g => !!g.gmPending?.length;
+  function settleGM(g, id) {
+    if (!g.gmPending?.some(x => x.settlementId === id)) throw new Error('这条待办已经处理或不存在');
+    g.gmPending = g.gmPending.filter(x => x.settlementId !== id);
+    if (awaitingGM(g)) return;
+    for (const b of [...g.battles, ...fieldStrikes(g)]) {
+      if (awaitingGM(g)) break;
+      if (b.over || b.pending?.type !== 'respond') continue;
+      if (b.gmAdvance) advancePending(g, b);
+      else autoRespondTarget(g, b);
+    }
+  }
   const G = (g, gid) => g.groups.find(x => x.id === gid);
   const U = (g, ref) => { const [gid, r] = String(ref).split(':'); const grp = G(g, gid); return grp && grp.units[r]; };
   const groupOfRef = (g, ref) => G(g, String(ref).split(':')[0]);
@@ -2863,6 +2900,10 @@ body[data-tab=game] main{max-width:1800px}
     if (t.hp <= 0) log(g, `${grp.name} 的${unitLabel(g, t)}因【人理的重压】HP归零，请GM处理（可用秘钥防止体力流失）`, 'gm');
   }
   const noUse = c => c && c.kind === 'burden';
+  function cardUseBlocked(g, u, c) {
+    return noUse(c) || c?.lockedRound === g.round || (c?.temp && aliveGroups(g).some(grp => grp.loc === grpOfUnit(g, u).loc
+      && Object.values(grp.units).some(x => hasAb(x, '夺取圆环之理'))));
+  }
   function cardOccupy(g, id) { const c = g.cards[id]; return c && c.color === 'black' ? 3 : 1; } // 黑色额外占2手牌上限
   function handSize(g, u) { return u.hand.reduce((t, id) => t + cardOccupy(g, id), 0); }
   function spendMp(u, n) {
@@ -2889,6 +2930,10 @@ body[data-tab=game] main{max-width:1800px}
   function roundStart(g) {
     if (g.round > 0) prizeRoundEnd(g); // 上一回合的结束时点
     g.round++; g.step = 0;
+    for (const card of Object.values(g.cards)) if (card.colorBeforeSkill != null) {
+      card.color = card.colorBeforeSkill;
+      delete card.colorBeforeSkill;
+    }
     g.phase = 'prep';
     const oc = openChain(g);
     log(g, `—— 第${g.round}回合 ——${oc >= 0 ? `　${mapOf(g).chains[oc].name}开放` : ''}`);
@@ -2899,7 +2944,7 @@ body[data-tab=game] main{max-width:1800px}
       grp.submitted = null; grp.lastAction = null; grp.encounter = null; grp.answer = null; grp.co = {};
       for (const k of ['s', 'u']) {
         const u = grp.units[k]; if (u.dead) continue;
-        u.abilities.forEach(a => { if (a.cdLeft > 0) a.cdLeft--; });
+        u.abilities.forEach(a => { if (a.cdLeft > 0 && !(a.name === '誓之所祈乃三重高墙' && u.statuses?.['伤害免疫']?.n > 0)) a.cdLeft--; });
         if (u.role === 'usurper') { u.styleUsed = false; u.styleCount = 0; }
         u.ac = 0; // [临时]AC 回合结束清零（如有持续AC由GM修改）
         if (u.tmpExtraMp) { u.extraMp = Math.max(0, u.extraMp - u.tmpExtraMp); u.tmpExtraMp = 0; }
@@ -2992,7 +3037,7 @@ body[data-tab=game] main{max-width:1800px}
         if (ab.cdLeft > 0) throw new Error(`【${ab.name}】还在CD（剩${ab.cdLeft}回合）`);
         return `使用【${ab.name}】${a.note ? '：' + a.note : ''}`;
       }
-      case 'absorb': return '吸收残灵';
+      case 'absorb': if (grp.units.s.electronic) throw new Error('电子体无法吸收残灵'); return '吸收残灵';
       case 'akasha': {
         const A = g.akasha;
         if (!a.op) return a.note ? '阿克夏之钥：' + a.note : '阿克夏之钥';
@@ -3323,7 +3368,19 @@ body[data-tab=game] main{max-width:1800px}
       if (b.order.length < 2) { finishBattle(g, b, '对手不在了'); continue; }
       fx(g, { type: 'battleStart', loc: b.loc, order: b.order.slice(), rolls: Object.assign({}, b.rolls), agi: Object.fromEntries(b.order.map(id => [id, agiOf(G(g, id))])) }, b.groups);
       log(g, `${b.loc} 战斗开始！行动顺序：${b.order.map(id => G(g, id).name).join(' → ')}${b.forced ? '（强迫战斗：双方篡者最后一划秘钥不可使用）' : ''}`, b.groups);
-      b.order.forEach(id => fireTrig(g, G(g, id), 'battleStart'));
+      for (const id of b.order) {
+        const grp = G(g, id);
+        for (const u of Object.values(grp.units)) {
+          if (u.dead || !hasAb(u, '勇者之证')) continue;
+          const n = Object.values(u.attrs).filter(rank => rank <= 1).length;
+          if (!n) continue;
+          applyStat(g, grp, u, 'dmg', n);
+          (u.tmpStats ||= []).push({ stat: 'dmg', n, until: 'battleEnd', src: '勇者之证' });
+          log(g, `【勇者之证】${unitLabel(g, u)}伤害基准+${n}，持续到战斗结束`, [id]);
+        }
+        fireTrig(g, grp, 'battleStart');
+      }
+      drawForBattleRound(g, b);
       beginTurn(g, b);
     }
     log(g, '战斗阶段开始', 'gm');
@@ -3340,11 +3397,23 @@ body[data-tab=game] main{max-width:1800px}
     b.cur = 0;
   }
   function agiOf(grp) { const s = grp.units.s; return s.dead ? -1 : (s.attrs.agi || 0); }
+  function drawForBattleRound(g, b) {
+    for (const id of b.order) for (const u of Object.values(G(g, id).units)) {
+      if (u.dead || !hasAb(u, '缠战不息') || u.hand.length >= b.round) continue;
+      const n = draw(g, u, b.round - u.hand.length);
+      if (n) log(g, `【缠战不息】摸${n}张牌`, [id]);
+    }
+  }
   function beginTurn(g, b) {
     const grp = G(g, b.order[b.cur]);
     const s = grp.units.s;
     b.actionsLeft = s.dead ? Math.max(1, grp.units.u.actions || 1) : s.actions;
     const gu = grp.units.u; b.uLeft = !gu.dead && gu.ownActions ? gu.ownActions : 0; // 魔眼使：篡者独立的动作
+    if (b.round === 1) {
+      const loss = u => u.interference?.round === g.round && !hasAb(u, '目醒') ? u.interference.count : 0;
+      b.actionsLeft = Math.max(0, b.actionsLeft - loss(s.dead ? gu : s));
+      b.uLeft = Math.max(0, b.uLeft - loss(gu));
+    }
     log(g, `轮到 ${grp.name}（动作 ${b.actionsLeft}${b.uLeft ? `，篡者独立动作 ${b.uLeft}` : ''}）`, b.groups);
     fx(g, { type: 'turn', group: grp.id, actions: b.actionsLeft, round: b.round }, b.groups);
   }
@@ -3361,10 +3430,11 @@ body[data-tab=game] main{max-width:1800px}
     b.round++; b.damaged = false;
     computeOrder(g, b);
     log(g, `${b.loc} 第${b.round}战斗轮`, b.groups);
+    drawForBattleRound(g, b);
     beginTurn(g, b);
   }
   function finishBattle(g, b, why) {
-    b.over = true; b.pending = null;
+    b.over = true; b.pending = null; delete b.abilitySeries;
     fx(g, { type: 'battleEnd', loc: b.loc, why }, b.groups);
     for (const id of b.groups) { const gg = G(g, id); for (const k of ['s', 'u']) revertTmp(g, gg.units[k], 'battleEnd'); }
     log(g, `${b.loc} 的战斗结束（${why}）。可以选择战术撤离，并进行能力替换`, b.groups);
@@ -3386,6 +3456,7 @@ body[data-tab=game] main{max-width:1800px}
     const s = grp.units.s;
     const old = s.abilities.find(x => x.id === oldId);
     if (!old) throw new Error('要选一项被替换的能力');
+    if (old.name === '库洛之书' || old.name === '夜天之书' || (old.name === '电子之躯' && s.electronic)) throw new Error('这项能力不可替换');
     if (old.type === 'class') throw new Error('职阶能力不能被替换');
     onLose(g, s, old);
     s.abilities = s.abilities.filter(x => x.id !== old.id);
@@ -3441,6 +3512,28 @@ body[data-tab=game] main{max-width:1800px}
     return list.find(h => { const p = h.pending; if (!p || p.type !== type) return false; const ref = type === 'respond' ? p.queue[p.idx] : p.unit; return groupOfRef(g, ref).id === grp.id; }) || null;
   }
   // 能力自带的攻击（战斗内外通用）
+  function nextSeriesAttack(g, b) {
+    const series = b.abilitySeries;
+    const u = U(g, series.unit);
+    const grp = u && grpOfUnit(g, u);
+    const targets = series.targets.filter(ref => {
+      const other = groupOfRef(g, ref);
+      return other?.alive && other.loc === grp?.loc && !U(g, ref).dead;
+    });
+    if (!u || u.dead || !grp?.alive || !targets.length || series.done >= series.total) {
+      delete b.abilitySeries;
+      return false;
+    }
+    series.done++;
+    const nightmare = series.kind === 'nightmare';
+    attack(g, grp, {
+      unit: u.ref.split(':')[1], source: 'ability', abilityId: series.ability,
+      color: nightmare ? 'b' : 'none', targets, difficulty: nightmare ? series.done : 1,
+      bonus: nightmare ? series.missBonus : 0, mpCost: 0,
+      aoe: !nightmare, note: `第${series.done}/${series.total}击`,
+    }, true);
+    return true;
+  }
   function abilityAttack(g, grp, u, ab, atkE, a) {
     const at = a.attack || {};
     // 响应难度：玩家可以改（GM判定）；“本回合已使用的技能/宝具数量”这类随局面变化的由引擎算
@@ -3459,7 +3552,36 @@ body[data-tab=game] main{max-width:1800px}
     const s = (g.strikes || []).find(x => x.pending && (x.pending.type === 'respond' ? groupOfRef(g, x.pending.queue[x.pending.idx]).id === grp.id : groupOfRef(g, x.pending.unit).id === grp.id) || (x.srcGroup === grp.id && x.pending));
     if (s) throw new Error(s.srcGroup === grp.id ? '你们发起的攻击还在等对方响应' : '先处理打到你们的攻击');
   }
-  function attack(g, grp, a) {
+  const AMMO = {
+    '燧发枪子弹': { cap: 8, ability: '燧发枪' },
+    '缎带弹': { cap: 6, ability: '缎带之网' },
+    '帷幕弹': { cap: 4, ability: '魔弹的帷幕' },
+  };
+  function ammoLoad(ab, seg) {
+    const name = Object.keys(AMMO).find(n => AMMO[n].ability === ab.name);
+    if (!name || !ab.body.includes(name)) return null;
+    if (name === '帷幕弹' && seg?.cd !== 1) return null;
+    return { name, cap: AMMO[name].cap };
+  }
+  function setAmmo(u, name, count) {
+    if (!Object.hasOwn(AMMO, name) || !Number.isInteger(count) || count < 0 || count > AMMO[name].cap) throw new Error('弹药数量无效');
+    (u.ammo ||= {})[name] = count;
+  }
+  function spendAmmo(g, u, name) {
+    const left = u.ammo[name] - 1;
+    setAmmo(u, name, left);
+    if (!left && u.abilities.some(ab => ab.name === '枪械华尔兹')) draw(g, u, 1);
+    if (!u.abilities.some(ab => ab.name === 'Tiro Finale')) return;
+    u.tiroAmmo = (u.tiroAmmo || 0) + 1;
+    if (u.tiroAmmo < 6) return;
+    u.tiroAmmo = 0;
+    const recycled = u.discard.filter(id => g.cards[id]?.name === 'Tiro Finale');
+    if (recycled.length) {
+      u.discard = u.discard.filter(id => !recycled.includes(id));
+      u.deck = shuffle(g, u.deck.concat(recycled));
+    }
+  }
+  function attack(g, grp, a, seriesContinuation = false) {
     const b0 = g.battles.find(x => x.id === grp.battle && !x.over);
     const inBattle = !!(b0 && g.phase === 'battle');
     let b;
@@ -3475,7 +3597,7 @@ body[data-tab=game] main{max-width:1800px}
     }
     const u = grp.units[a.unit || 's'];
     if (!u || u.dead) throw new Error('这个角色不能行动');
-    const cost = inBattle ? 1 + (+a.extraActions || 0) : 0;
+    const cost = inBattle && !seriesContinuation ? 1 + (+a.extraActions || 0) : 0;
     const pool = inBattle && u.role === 'usurper' && u.ownActions ? 'uLeft' : 'actionsLeft'; // 魔眼使：篡者用自己的动作
     if (inBattle && (b[pool] || 0) < cost) throw new Error(pool === 'uLeft' ? '篡者的独立动作不够' : '动作不够');
     let color, fromRainbow = false, cardId = null, src;
@@ -3494,7 +3616,7 @@ body[data-tab=game] main{max-width:1800px}
       cardId = a.card;
       if (!u.hand.includes(cardId)) throw new Error('手里没有这张牌');
       const c = g.cards[cardId];
-      if (c.kind === 'loc' || noUse(c)) throw new Error(c.kind === 'loc' ? '地点牌不能用来攻击' : '这张牌不能使用');
+      if (cardUseBlocked(g, u, c)) throw new Error('这张牌不能使用');
       color = c.color;
       if (color === 'rainbow') { if (!['r', 'g', 'b'].includes(a.declared)) throw new Error('万色牌要宣言一种颜色'); color = a.declared; fromRainbow = true; }
       src = c.name;
@@ -3517,37 +3639,64 @@ body[data-tab=game] main{max-width:1800px}
     // 特殊牌（技能牌/衍生牌）牌面上的攻击效果
     const cfx = cardId ? g.cards[cardId].cfx : null;
     const atk = (cfx && cfx.atk) || {};
+    const tiro = cardId && g.cards[cardId].name === 'Tiro Finale' && /2X/.test(abilityOfCard(g, g.cards[cardId])?.body || '');
     const auto = [];
+    const ammo = Array.isArray(a.ammo) ? [...new Set(a.ammo)] : [];
+    const ordinary = cardId && ['base', 'loc'].includes(g.cards[cardId].kind);
+    for (const name of ammo) {
+      if (!['燧发枪子弹', '缎带弹'].includes(name) || !u.ammo?.[name]) throw new Error('没有可消耗的弹药');
+      if (name === '燧发枪子弹' && !ordinary) throw new Error('燧发枪子弹只能用于普通攻击');
+    }
+    const shot = ammo.includes('燧发枪子弹');
+    const seal = cardId && g.cards[cardId].name === '封印之仪';
+    if (seal && targets.some(ref => ref.endsWith(':u'))) throw new Error('封印之仪不能指定篡者');
+    const claw = a.source === 'ability' && src === '【深渊之爪】';
+    const fist = a.source === 'ability' && src === '【勇者之拳】';
+    const finalShot = ammo.some(name => u.ammo[name] === 1) && u.abilities.some(ab => ab.name === '前辈的从容');
+    if (ammo.includes('缎带弹')) { color = 'r'; fromRainbow = false; }
+    if (ammo.length) auto.push('消耗' + ammo.join('、'));
+    if (shot) auto.push('MP消耗−1，增伤+1');
+    if (tiro) auto.push('Tiro Finale 第 ' + ((u.tiroUses || 0) + 1) + ' 次');
+    if (finalShot) auto.push('前辈的从容：伤害基准+4');
     if (atk.diff) auto.push(`响应难度+${atk.diff}`); if (atk.base) auto.push(`伤害基准+${atk.base}`); if (atk.bonus) auto.push(`${atk.bonus}点增伤`);
     if (atk.mul) auto.push(`伤害基准×${atk.mul}`); if (atk.type) auto.push(DMG_TYPES[atk.type].n); if (atk.mp) auto.push(`额外消耗${atk.mp}MP`);
-    const mpCost = (a.source === 'style' ? 0 : (a.mpCost != null && a.mpCost !== '' ? +a.mpCost : (a.source === 'ability' ? 0 : 1))) + (atk.mp || 0);
-    spendMp(u, mpCost);
+    const mpCost = (a.source === 'style' ? 0 : (a.mpCost != null && a.mpCost !== '' ? +a.mpCost : (a.source === 'ability' ? 0 : 1))) + (seal ? 2 : (atk.mp || 0));
+    spendMp(u, Math.max(0, mpCost - (shot ? 1 : 0)));
     if (inBattle) b[pool] -= cost;
     else fieldStrikes(g).push(b);
     const snapC = cardId ? cardSnap(g, cardId) : null;
     if (cardId) discardCard(u, cardId);
     if (a.source === 'style') useStyle(u);
-    const dmgBase = u.dmg + (atk.base || 0);
-    const base = a.amount != null && a.amount !== '' ? +a.amount : dmgBase * (atk.mul || 1);
-    const rawBonus = (+a.bonus || 0) + (atk.bonus || 0) + (u.bonus || 0);
+    ammo.forEach(name => spendAmmo(g, u, name));
+    const dmgBase = u.dmg + (atk.base || 0) + (finalShot ? 4 : 0);
+    const base = seal ? dmgBase * 2 : (a.amount != null && a.amount !== '' ? +a.amount : dmgBase * (atk.mul || 1)) * (claw && u.hp < u.hpMax / 2 ? 2 : 1);
+    const rawBonus = (+a.bonus || 0) + (atk.bonus || 0) + (u.bonus || 0) + (u.hp <= u.hpMax / 2 && u.abilities.some(a => a.name === '目醒') ? 2 : 0) + (shot ? 1 : 0) + (tiro ? 2 * (u.tiroUses || 0) : 0);
+    if (tiro) u.tiroUses = (u.tiroUses || 0) + 1;
     const bonus = Math.min(rawBonus, dmgBase * 2 > 0 ? dmgBase * 2 : rawBonus); // 增伤上限 = 伤害基准×2
     const dmgType = a.dmgType && a.dmgType !== 'normal' ? a.dmgType : (atk.type || a.dmgType || 'normal');
     chaosTrack(g, u, color); // 这次攻击之后才算“进行过”
-    b.pending = { type: 'respond', from: u.ref, color, fromRainbow, src, base, bonus, dmgType, difficulty: Math.max(1, +a.difficulty || 1) + (atk.diff || 0), note: [a.note, auto.length ? '牌面：' + auto.join('，') : ''].filter(Boolean).join('；'), queue: orderTargets(g, targets), idx: 0, results: [], unrespondable: !!a.unrespondable, aoe: !!(a.aoe || a.loc), onHit: (cfx && cfx.onHit) || [], srcGroup: grp.id };
+    b.pending = { type: 'respond', from: u.ref, color, fromRainbow, src, base, bonus, dmgType, difficulty: Math.max(1, +a.difficulty || 1) + (tiro ? 1 : (atk.diff || 0)), note: [a.note, auto.length ? '牌面：' + auto.join('，') : ''].filter(Boolean).join('；'), queue: orderTargets(g, targets), idx: 0, results: [], unrespondable: !!a.unrespondable, aoe: !!(a.aoe || a.loc), onHit: (cfx && cfx.onHit) || [], srcGroup: grp.id };
+    Object.assign(b.pending, {
+      ordinary: !!ordinary || fist || src === '【夺取圆环之理】',
+      baseDifficulty: Math.max(1, +a.difficulty || 1) + (tiro ? 1 : (atk.diff || 0)),
+      seal: !!seal, claw: !!claw, fist: fist ? (u.hp < u.hpMax / 2 ? 'before' : 'responded') : null,
+    });
+    if (seal) b.pending.dmgType = 'pierce';
+    prepareAttackTarget(g, b);
     if (cfx) {
       const ab = abilityOfCard(g, g.cards[cardId]);
       if (cfx.onAttack && cfx.onAttack.length) b.pending.queue.forEach(t => runFx(g, grp, u, ab, cfx.onAttack, { target: t }).forEach(x => log(g, `${snapC.name}：${x}`, b.groups)));
-      if (cfx.onUse && cfx.onUse.length) { const d = runFx(g, grp, u, ab, cfx.onUse, {}); if (d.length) log(g, `${snapC.name}：${d.join('，')}`, [grp.id]); }
-      if (cfx.gm && cfx.gm.length) log(g, `GM请结算：${grp.name} 的【${snapC.name}】${cfx.gm.join('；')}`, 'gm');
+      if (snapC.name !== '哈皮！' && cfx.onUse && cfx.onUse.length) { const d = runFx(g, grp, u, ab, cfx.onUse, {}); if (d.length) log(g, `${snapC.name}：${d.join('，')}`, [grp.id]); }
+      if (!tiro && !seal && snapC.name !== '哈皮！' && cfx.gm && cfx.gm.length) log(g, `GM请结算：${grp.name} 的【${snapC.name}】${cfx.gm.join('；')}`, 'gm');
     }
     fx(g, { type: 'attack', from: u.ref, targets: b.pending.queue.slice(), card: snapC || { name: src, color, kind: a.source }, color, src }, b.groups);
     log(g, `${unitLabel(g, u)} 用 ${src} 发起${inBattle ? '' : '（战斗外）'}${colorLabel(color)}攻击 → ${b.pending.queue.map(t => unitLabel(g, U(g, t))).join('，')}${b.pending.difficulty > 1 ? `（响应难度${b.pending.difficulty}）` : ''}${b.pending.note ? '：' + b.pending.note : ''}`, b.groups);
     if (!inBattle) log(g, `${grp.name} 发起战斗外攻击（${src}），等待目标响应`, 'gm');
     // 攻击触发的被动
-    if (snapC && snapC.kind === 'base') emit(g, u, 'normalAttack');
+    if (ordinary) emit(g, u, 'normalAttack');
     if (cardId) cardUsed(g, grp, u, cardId);
     emit(g, u, 'attack');
-    if (b.pending && b.pending.unrespondable) { while (b.pending && b.pending.type === 'respond') hitCurrent(g, b, '无法响应'); }
+    if (!awaitingGM(g)) autoRespondTarget(g, b);
   }
   // 按组的敏捷排；同组的幻身、篡者排在一起（幻身在前）——范围攻击时同组只响应一次
   function orderTargets(g, refs) { return refs.slice().sort((x, y) => (agiOf(groupOfRef(g, y)) - agiOf(groupOfRef(g, x))) || (x.split(':')[0] < y.split(':')[0] ? -1 : x.split(':')[0] > y.split(':')[0] ? 1 : 0) || (x.endsWith(':s') ? -1 : 1)); }
@@ -3613,28 +3762,54 @@ body[data-tab=game] main{max-width:1800px}
       const id = cards[i];
       if (!resp.hand.includes(id)) throw new Error('手里没有这张牌');
       const c = g.cards[id];
-      if (noUse(c)) throw new Error(c.name + '不能使用或消耗');
+      if (cardUseBlocked(g, resp, c)) throw new Error(c.name + '不能使用或消耗');
       const r = canRespond(p, c.color, (a.declared || [])[i]);
       if (!r.ok && !a.override) throw new Error(`${c.name}（${colorLabel(c.color)}）不能响应${colorLabel(p.color)}攻击`);
     }
     fx(g, { type: 'respond', unit: resp.ref, target: tref, cards: cards.map(id => cardSnap(g, id)) }, b.groups);
     cards.forEach(id => discardCard(resp, id));
-    missCurrent(g, b, `${unitLabel(g, resp)} 用 ${cards.map(id => g.cards[id].name).join('、')} 响应成功${a.override ? '（GM判定/特殊响应）' : ''}`);
     // 牌面上“响应成功后…”的效果
     for (const id of cards) {
       const c = g.cards[id]; const cfx = c && c.cfx; if (!cfx) continue;
-      const list = (cfx.onRespond || []).concat(cfx.onUse || []);
+      const list = (cfx.onRespond || []).concat(c.name === '哈皮！' ? [] : (cfx.onUse || []));
       if (list.length) { const d = runFx(g, grp, resp, abilityOfCard(g, c), list, {}); if (d.length) log(g, `${c.name}：${d.join('，')}`, [grp.id]); }
       const gmx = (cfx.gm || []).filter(x => /响应/.test(x));
       if (gmx.length) log(g, `GM请结算：${grp.name} 的【${c.name}】${gmx.join('；')}`, 'gm');
     }
     emit(g, resp, 'respond');
     cards.forEach(id => cardUsed(g, grp, resp, id));
+    missCurrent(g, b, `${unitLabel(g, resp)} 用 ${cards.map(id => g.cards[id].name).join('、')} 响应成功${a.override ? '（GM判定/特殊响应）' : ''}`);
+  }
+  function discardRandomBase(g, b, u, reason) {
+    const choices = u.hand.filter(id => g.cards[id]?.kind === 'base');
+    if (!choices.length) return;
+    discardCard(u, pickR(g, choices));
+    log(g, `【${reason}】${unitLabel(g, u)}随机弃置一张普通牌`, b.groups);
+  }
+  function prepareAttackTarget(g, b) {
+    const p = b.pending;
+    const target = U(g, p.queue[p.idx]);
+    if (!target) return;
+    if (p.baseDifficulty != null) {
+      p.difficulty = p.baseDifficulty + (p.seal && target.hp < target.hpMax / 2 ? 2 : 0)
+        + (hasAb(target, '必须开辟的……生路') ? 1 : 0);
+    }
+    if (p.fist === 'before') discardRandomBase(g, b, target, '勇者之拳');
+  }
+  function autoRespondTarget(g, b) {
+    const p = b.pending;
+    if (!p || p.type !== 'respond') return;
+    const target = U(g, p.queue[p.idx]);
+    if (p.unrespondable) hitCurrent(g, b, '无法响应');
+    else if (target?.electronic && p.ordinary && p.color === 'r') missCurrent(g, b, '【电子体】自动响应红色普通攻击');
   }
   function missCurrent(g, b, text) {
     const p = b.pending; const tref = p.queue[p.idx];
     if (!p.share) sharePartner(p, tref, false);
     p.results.push({ t: tref, hit: false });
+    const target = U(g, tref);
+    if (p.difficulty >= 3 && hasAb(target, '必须开辟的……生路')) draw(g, target, 2);
+    if (p.fist === 'responded') discardRandomBase(g, b, U(g, tref), '勇者之拳');
     fx(g, { type: 'miss', unit: tref }, b.groups);
     log(g, text, b.groups);
     advancePending(g, b);
@@ -3666,31 +3841,69 @@ body[data-tab=game] main{max-width:1800px}
     // 累计组间伤害（阿克夏之钥降落时的秘钥补给条件）
     const sgp = G(g, p.from.split(':')[0]), tgp = groupOfRef(g, tref);
     if (r.hp > 0 && sgp && tgp && sgp.id !== tgp.id) { sgp.dealt = (sgp.dealt || 0) + r.hp; tgp.taken = (tgp.taken || 0) + r.hp; }
-    emit(g, U(g, p.from), 'hit', { target: tref });
+    const attacker = U(g, p.from);
+    if (hasAb(attacker, '封印之仪') && r.before >= tu.hpMax / 2 && tu.hp < tu.hpMax / 2 && r.hp > 0) {
+      const marked = attacker.sealTargets ||= [];
+      if (!marked.includes(tref) && !attacker.hand.some(id => g.cards[id]?.name === '封印之仪')) {
+        const zone = [attacker.deck, attacker.discard].find(z => z.some(id => g.cards[id]?.name === '封印之仪'));
+        if (zone) {
+          const i = zone.findIndex(id => g.cards[id]?.name === '封印之仪');
+          attacker.hand.push(zone.splice(i, 1)[0]);
+          marked.push(tref);
+          log(g, '【封印之仪】检索该牌加入手牌', [p.srcGroup]);
+        }
+      }
+    }
+    if (hasAb(attacker, '夺取圆环之理') && tu.hand.length) {
+      const count = attacker.circleHits?.round === g.round ? attacker.circleHits.count : 0;
+      if (count < 2) {
+        g.cards[pickR(g, tu.hand)].temp = true;
+        attacker.circleHits = { round: g.round, count: count + 1 };
+      }
+    }
+    emit(g, attacker, 'hit', { target: tref });
     if (r.hp > 0 && tu.hp > 0) emit(g, tu, 'hpLoss');
+    if (tu.hp > 0 && p.difficulty >= 3 && hasAb(tu, '必须开辟的……生路')) draw(g, tu, 2);
+    if (tu.hp <= 0 && hasAb(tu, '电子之躯') && !tu.electronic) {
+      tu.electronic = true;
+      tu.hp = Math.min(8, tu.hpMax);
+      tu.dmg -= 2;
+      log(g, `【电子之躯】${unitLabel(g, tu)}防止死亡，HP回复至${tu.hp}`, b.groups);
+    }
     if (tu.hp <= 0) { b.pending = { type: 'death', unit: tref, prevHp: r.before, resume: p }; log(g, `${unitLabel(g, tu)} 濒死！`, b.groups); return; }
     advancePending(g, b);
   }
   function advancePending(g, b) {
+    if (awaitingGM(g)) { b.gmAdvance = true; return; }
+    delete b.gmAdvance;
     const p = b.pending;
     p.idx++;
     while (p.idx < p.queue.length && U(g, p.queue[p.idx]).dead) p.idx++; // 中途退场的目标跳过
     if (p.idx >= p.queue.length) {
       b.pending = null;
+      if (p.claw && p.results.every(x => !x.dmg)) { const u = U(g, p.from); if (u && !u.dead) u.mp = Math.min(u.mpMax, u.mp + 2); }
       if (b.field) { g.strikes = (g.strikes || []).filter(s => s !== b); log(g, `战斗外攻击结算完毕：${p.results.map(r => `${unitLabel(g, U(g, r.t))}${r.hit ? `受到${r.dmg}` : '响应成功'}`).join('，')}`, b.groups); return; }
+      if (b.abilitySeries) {
+        const series = b.abilitySeries;
+        if (series.kind === 'nightmare') series.missBonus = p.results.some(x => !x.hit) ? 2 : 0;
+        if (nextSeriesAttack(g, b)) return;
+      }
       checkBattleEndAfterKill(g, b); return;
     }
     // 范围攻击：同组只响应一次，队友跟着同一个结果
     if (p.share && p.share.ref === p.queue[p.idx]) { const s = p.share; delete p.share; if (s.hit) hitCurrent(g, b, '随队友一起承受（范围攻击同组只响应一次）'); else missCurrent(g, b, `范围攻击：${unitLabel(g, U(g, s.ref))}随队友一起响应成功`); return; }
     delete p.share;
-    if (p.unrespondable) hitCurrent(g, b, '无法响应');
+    prepareAttackTarget(g, b);
+    autoRespondTarget(g, b);
   }
   function applyDamage(g, u, base, bonus, type) {
     const T = DMG_TYPES[type] || DMG_TYPES.normal;
     let amt = Math.max(0, base + (T.bonus ? bonus : 0));
     const before = u.hp; let absorbed = 0, reduced = 0;
     if (T.ac && u.ac > 0) { absorbed = Math.min(u.ac, amt); u.ac -= absorbed; amt -= absorbed; }
-    if (T.dr && u.dr > 0 && amt > 0) { reduced = Math.min(u.dr, amt); amt -= reduced; }
+    if (T.dr && u.dr > 0 && amt > 0) { reduced = Math.min(amt, Math.max(0, u.dr - (hasAb(u, '必须开辟的……生路') ? 3 : 0))); amt -= reduced; }
+    if (type !== 'loss' && hasAb(u, '精灵加护')) amt = Math.min(amt, Math.ceil(u.hpMax / 4));
+    if (type !== 'loss' && hasAb(u, '护身鎏金')) amt -= Math.min(3, Math.floor(amt / 2));
     u.hp -= amt;
     return { hp: amt, absorbed, reduced, before };
   }
@@ -3898,6 +4111,37 @@ body[data-tab=game] main{max-width:1800px}
     const ab = u.abilities.find(x => x.id === abilityId);
     if (!ab) throw new Error('没有这项能力');
     if (ab.cdLeft > 0) throw new Error(`【${ab.name}】还在CD（剩${ab.cdLeft}回合）`);
+    const seg = ab.fx && ab.fx.segs[+o.seg || 0];
+    const load = ammoLoad(ab, seg);
+    const interference = ab.name === '恶性弹窗·耳机演绎者';
+    const weaving = ab.name === '因果编织';
+    const potion = ab.name === '可疑的药';
+    const intrusion = ab.name === '跨屏入侵';
+    let intrusionTarget;
+    const recolor = (card, color) => {
+      card.colorBeforeSkill ??= card.color;
+      card.color = color;
+    };
+    if (weaving && (g.phase !== 'preparation' || !u.hand.includes(o.effectCard))) throw new Error('因果编织只能在备战环节选择自己的一张手牌');
+    if (potion) {
+      const dual = hasAb(u, '魔法☆红宝石') && hasAb(u, '魔法☆蓝宝石');
+      if (+o.mp !== 2 || !['r','g','b','black','white','none', ...(dual ? ['rb'] : [])].includes(o.effectColor)) throw new Error('可疑的药需要2MP并宣言颜色');
+    }
+    if (intrusion) {
+      intrusionTarget = typeof o.target === 'string' && U(g, o.target);
+      const other = intrusionTarget && grpOfUnit(g, intrusionTarget);
+      if (g.phase !== 'battle' || +o.mp !== 1 || !other?.alive || other.id === grp.id || other.loc !== grp.loc || intrusionTarget.dead || !intrusionTarget.hand.length) throw new Error('跨屏入侵需要1MP，并选择同地点有手牌的其他组角色');
+    }
+    if (interference && (g.phase !== 'preparation' || +o.mp !== 1)) throw new Error('恶性弹窗只能在备战环节消耗1MP使用');
+    if (seg?.parts.some(p => p.fx.some(e => e.sameLoc))) {
+      const target = typeof o.target === 'string' && U(g, o.target);
+      const other = target && groupOfRef(g, target.ref);
+      if (!target || target.dead || !other?.alive || other.id === grp.id || other.loc !== grp.loc) throw new Error('请选择当前地点一名存活的其他组角色');
+      if (!['preparation', 'battle'].includes(g.phase)) throw new Error('此技能只能在备战或战斗阶段使用');
+      if (+o.mp !== 1) throw new Error('此技能需要消耗1MP');
+    }
+    if (load && load.name !== '帷幕弹' && g.phase !== 'preparation') throw new Error('这种弹药只能在备战阶段装填');
+    if (load?.name === '帷幕弹' && (g.phase !== 'action' || o.kind !== 'ability' || +o.mp !== 3)) throw new Error('装填帷幕弹需要在行动阶段花费1行动点和3MP');
     // 篡者战术风格：替幻身支付一次至多两张与风格同色的色卡（万色可以不同颜色组合）
     let styleTxt = '';
     if (o.stylePay && +o.stylePay.n > 0) {
@@ -3916,12 +4160,11 @@ body[data-tab=game] main{max-width:1800px}
     const payer = o.payer === 'u' ? grp.units.u : u;
     if (o.mp) spendMp(payer, +o.mp);
     if (o.hp) { if (u.hp <= +o.hp) throw new Error('HP不足以支付'); u.hp -= +o.hp; emit(g, u, 'hpLoss'); }
-    for (const c of (o.cards || [])) { const owner = [grp.units.s, grp.units.u].find(x => x.hand.includes(c)); if (!owner) throw new Error('手里没有要消耗的牌'); if (noUse(g.cards[c])) throw new Error(g.cards[c].name + '不能使用或消耗'); }
-    (o.cards || []).forEach(c => { const owner = [grp.units.s, grp.units.u].find(x => x.hand.includes(c)); discardCard(owner, c); });
+    for (const c of (o.cards || [])) { const owner = [grp.units.s, grp.units.u].find(x => x.hand.includes(c)); if (!owner) throw new Error('手里没有要消耗的牌'); if (cardUseBlocked(g, owner, g.cards[c])) throw new Error(g.cards[c].name + '不能使用或消耗'); }
+    (o.cards || []).forEach(c => { const owner = [grp.units.s, grp.units.u].find(x => x.hand.includes(c)); discardCard(owner, c); if (g.cards[c].name === '哈皮！') applyHappyCard(g, grp, owner); });
     if (o.keys) { if (grp.units.u.keys < o.keys) throw new Error('秘钥不足'); grp.units.u.keys -= o.keys; }
     if (o.extraMp) { if (payer.extraMp < +o.extraMp) throw new Error('额外MP不足'); payer.extraMp -= +o.extraMp; }
     if (styleTxt) useStyle(grp.units.u);
-    const seg = ab.fx && ab.fx.segs[+o.seg || 0];
     if (seg && seg.charge) { ab.charge = Math.max(0, (ab.charge || 0) - seg.charge.need); }
     const cd = seg && seg.cd ? seg.cd : ab.cd;
     if (cd) ab.cdLeft = cd;
@@ -3932,13 +4175,55 @@ body[data-tab=game] main{max-width:1800px}
     log(g, `${unitLabel(g, u)} 使用【${ab.name}】${seg && seg.form ? '·' + seg.form : ''}${cost ? '（消耗 ' + cost + '）' : ''}${o.note ? '：' + o.note : ''}`, vis || [grp.id]);
     // 自动结算：玩家勾选的效果（o.pick = ['part.effect', …]）；没传就跑没有附带条件的句子
     const gmLeft = [];
-    if (seg) {
+    if (weaving) {
+      recolor(g.cards[o.effectCard], 'none');
+      if (draw(g, u, 1)) recolor(g.cards[u.hand.at(-1)], 'r');
+      log(g, '【因果编织】原手牌变无色，新抽牌变红色，回合结束恢复', [grp.id]);
+    }
+    if (potion) {
+      const drawn = draw(g, u, 2);
+      const keep = colorSet(o.effectColor);
+      for (const id of (drawn ? u.hand.slice(-drawn) : [])) {
+        const color = g.cards[id].color;
+        if (color !== 'rainbow' && !colorSet(color).some(c => keep.includes(c))) discardCard(u, id);
+      }
+      log(g, `【可疑的药】宣言${colorLabel(o.effectColor)}，已按颜色保留本次摸到的牌`, [grp.id]);
+    }
+    if (intrusion) {
+      const card = g.cards[pickR(g, intrusionTarget.hand)];
+      card.lockedRound = g.round;
+      log(g, `【跨屏入侵】查看并锁定「${card.name}」（${colorLabel(card.color)}）至本轮结束`, [grp.id]);
+      log(g, `【跨屏入侵】你的「${card.name}」本轮不能使用或消耗`, [intrusionTarget.ref.split(':')[0]]);
+    }
+    if (interference) {
+      for (const enemy of aliveGroups(g)) {
+        if (enemy.id === grp.id || enemy.loc !== grp.loc) continue;
+        for (const target of Object.values(enemy.units)) {
+          if (target.dead || hasAb(target, '目醒')) continue;
+          if (target.interference?.round !== g.round) target.interference = { round: g.round, count: 0 };
+          target.interference.count++;
+        }
+      }
+      log(g, '【恶性弹窗·耳机演绎者】同地点其他组首轮动作−1', vis || [grp.id]);
+    }
+    if (load) {
+      const count = Math.min(load.cap, (u.ammo?.[load.name] || 0) + 2);
+      setAmmo(u, load.name, count);
+      log(g, `【${ab.name}】装填后 ${load.name} ${count}/${load.cap}`, vis || [grp.id]);
+    }
+    if (seg && !weaving && !potion && !intrusion) {
       const done = [];
       seg.parts.forEach((p, pi) => {
         if (p.evt) return; // 事件触发的句子由引擎在事件发生时结算
-        const list = p.fx.filter((e, ei) => e.k !== 'attack' && (o.pick ? o.pick.includes(pi + '.' + ei) : !p.gm.length));
+        const list = p.fx.filter((e, ei) => e.k !== 'attack' && (e.sameLoc || (o.pick ? o.pick.includes(pi + '.' + ei) : !p.gm.length)));
         if (list.length) done.push(...runFx(g, grp, u, ab, list, o));
-        if (p.gm.length) gmLeft.push(...p.gm);
+        if (p.gm.length) gmLeft.push(...p.gm.filter(line => {
+          if (load && /装填|同步消耗|此次攻击消耗MP|本次攻击转变/.test(line)) return false;
+          if (interference && /首轮动作-1/.test(line)) return false;
+          if (ab.name === '深渊之爪' && /未造成超过0点的伤害/.test(line)) return false;
+          if (ab.name === '勇者之拳' && /随机弃置一张普通牌/.test(line)) return false;
+          return true;
+        }));
       });
       if (done.length) log(g, `【${ab.name}】效果：${done.join('，')}`, vis || [grp.id]);
     }
@@ -4065,7 +4350,7 @@ body[data-tab=game] main{max-width:1800px}
   }
   /** 让一个AI做一个决定。做了返回描述 {gid, role, type, mine}，没有要做的返回 null */
   function botAct(g) {
-    if (!g.groups.some(x => x.bot)) return null;
+    if (awaitingGM(g) || !g.groups.some(x => x.bot)) return null;
     const ph = g.phase;
     // 残灵吸收完成：把最低的三项属性各升一级
     for (const grp of aliveGroups(g)) {
@@ -4189,8 +4474,10 @@ body[data-tab=game] main{max-width:1800px}
   function snapshot(g) { const s = clone(Object.assign({}, g, { history: [] })); g.history.push(s); if (g.history.length > 30) g.history.shift(); }
 
   function act(g, who, a) {
+    refreshScaledStatusSkills(g);
     ERASED = g.cards; CUR_G = g;
     if (who.gm) return gmAct(g, a);
+    if (awaitingGM(g) && a.type !== 'note') throw new Error('等待 GM 完成当前结算');
     const grp = G(g, who.group);
     if (!grp) throw new Error('没有这个组');
     if (!grp.alive && !['note'].includes(a.type)) throw new Error('你们已经退场了');
@@ -4279,7 +4566,7 @@ body[data-tab=game] main{max-width:1800px}
         us.keys--;
         fx(g, { type: 'keyUse', unit: us.ref, keys: us.keys, note }, [grp.id]);
         log(g, `${unitLabel(g, us)} 使用了一枚秘钥：${note}（剩余 ${us.keys} 枚）`, [grp.id]);
-        log(g, `${grp.name} 用秘钥：${note}${gmNote}`, 'gm');
+        log(g, gmNote ? `GM请结算：${grp.name}【令咒】${note}` : `${grp.name} 用秘钥：${note}`, 'gm');
         return;
       }
       case 'killReward': claimKillReward(g, grp, a); return;
@@ -4303,7 +4590,38 @@ body[data-tab=game] main{max-width:1800px}
         // 能力自带的攻击：先检查能不能打，再付消耗
         const ab0 = u.abilities.find(x => x.id === a.abilityId);
         const seg0 = ab0 && ab0.fx && ab0.fx.segs[+a.seg || 0];
-        const atkE = a.attack && seg0 && seg0.parts.flatMap(p => p.fx).find(e => e.k === 'attack');
+        const attackEffect = seg0?.parts.flatMap(p => p.fx).find(e => e.k === 'attack');
+        const seriesKind = attackEffect?.series;
+        if (seriesKind) {
+          if (!inBattle || b.pending || curGroup(g, b)?.id !== grp.id) throw new Error('连续攻击只能在自己的战斗行动中发动');
+          if (cost !== 1) throw new Error('发动连续攻击需要1个动作');
+          if (!a.attack) throw new Error('请选择连续攻击的目标');
+          const targets = b.groups.filter(id => id !== grp.id).flatMap(id => {
+            const enemy = G(g, id);
+            return enemy?.alive && enemy.loc === grp.loc ? Object.values(enemy.units).filter(t => !t.dead).map(t => t.ref) : [];
+          });
+          const chosen = seriesKind === 'curtain' ? targets : [...new Set(a.attack.targets || [])];
+          if (!chosen.length || !chosen.every(ref => targets.includes(ref)) || (seriesKind === 'nightmare' && chosen.length !== 1)) throw new Error('请选择合法的同地点攻击目标');
+          const shots = seriesKind === 'curtain' ? a.attack.shots : 3;
+          if (seriesKind === 'curtain' && (!Number.isInteger(shots) || shots < 1 || shots > 3 || shots > (u.ammo?.['帷幕弹'] || 0))) throw new Error('请选择1至3枚已有的帷幕弹');
+          if (seriesKind === 'nightmare') {
+            const cards = [...new Set(a.cards || [])];
+            const style = a.stylePay;
+            const mate = grp.units.u;
+            const styleCount = style ? +style.n : 0;
+            const validStyle = !style || (u.role === 'servant' && !mate.dead && !mate.styleUsed && Number.isInteger(styleCount) && styleCount >= 1 && styleCount <= (mate.styleOne ? 1 : 2)
+              && (mate.style === 'b' || (mate.style === 'rainbow' && style.colors?.length === styleCount && style.colors.every(c => c === 'b'))));
+            if (+a.mp !== 3 || !validStyle || cards.length !== (a.cards || []).length || cards.length + styleCount !== 3 || cards.some(id => !g.cards[id] || noUse(g.cards[id]) || !grp.units.s.hand.includes(id) && !grp.units.u.hand.includes(id) || !colorSet(g.cards[id].color).includes('b'))) throw new Error('神圣梦魇需要3MP和3张蓝色牌');
+          }
+          if (seriesKind === 'curtain' && (a.mp || a.extraMp || a.hp || a.keys || a.cards?.length || a.stylePay)) throw new Error('连射只消耗动作和帷幕弹');
+          useAbilityCore(g, grp, u, a.abilityId, a);
+          b[pool] -= cost;
+          if (seriesKind === 'curtain') for (let i = 0; i < shots; i++) spendAmmo(g, u, '帷幕弹');
+          b.abilitySeries = { kind: seriesKind, unit: u.ref, ability: ab0.id, targets: chosen, total: shots, done: 0, missBonus: 0 };
+          nextSeriesAttack(g, b);
+          return;
+        }
+        const atkE = a.attack && attackEffect;
         if (atkE) {
           if (inBattle) {
             if (b.pending) throw new Error('上一次攻击还没结算完');
@@ -4411,6 +4729,7 @@ body[data-tab=game] main{max-width:1800px}
 
   function gmAct(g, a) {
     ERASED = g.cards; CUR_G = g;
+    if (awaitingGM(g) && (['start','advance','strikeHit','strikeCancel','endBattle','cancelPending','forceHit','forceMiss'].includes(a.type))) throw new Error('请先确认当前 GM 待办已结算');
     if (a.type === 'undo') {
       const prev = g.history.pop(); if (!prev) throw new Error('没有可以撤销的操作');
       const hist = g.history;
@@ -4425,6 +4744,7 @@ body[data-tab=game] main{max-width:1800px}
   }
   function gmCore(g, a) {
     switch (a.type) {
+      case 'settleGM': settleGM(g, a.id); return;
       case 'start': start(g); return;
       case 'setUsurper': { if (g.phase !== 'lobby') throw new Error('开局后不能再换篡者卡'); setUsurper(g, G(g, a.group), a.usurper); return; }
       case 'setStart': {
@@ -4486,6 +4806,30 @@ body[data-tab=game] main{max-width:1800px}
         return;
       }
       case 'draw': { const u = U(g, a.unit); const n = draw(g, u, +a.n || 1); log(g, `GM让 ${unitLabel(g, u)} 摸了${n}张`, 'gm'); log(g, `摸了${n}张`, [u.ref.split(':')[0]]); return; }
+      case 'gmCombatEdit': {
+        if (a.kind === 'attack') {
+          const b = [...g.battles, ...fieldStrikes(g)].find(x => x.id === a.battle && !x.over);
+          const p = b?.pending;
+          if (!p || p.type !== 'respond' || p.from !== a.from || p.queue[p.idx] !== a.target) throw new Error('当前攻击已经变化，请重新打开');
+          if (!['r','g','b','none','black','white','yellow','unknown','rb','rg','gb'].includes(a.color)) throw new Error('攻击颜色无效');
+          p.color = a.color;
+          p.fromRainbow = false;
+          log(g, `GM将当前攻击改为${colorLabel(a.color)}`, b.groups);
+        } else {
+          const u = U(g, a.unit);
+          if (!u) throw new Error('没有这个角色');
+          if (a.kind === 'ammo') {
+            setAmmo(u, a.ammo, a.count);
+            log(g, `GM设置${unitLabel(g, u)}的${a.ammo}为${a.count}`, [u.ref.split(':')[0]]);
+          } else if (a.kind === 'card') {
+            if (!u.hand.includes(a.card)) throw new Error('这张牌已不在手牌');
+            if (!Object.hasOwn(COLOR_NAME, a.color) && !['rb','rg','gb'].includes(a.color)) throw new Error('卡牌颜色无效');
+            g.cards[a.card].color = a.color;
+            log(g, `GM将${g.cards[a.card].name}染为${colorLabel(a.color)}`, [u.ref.split(':')[0]]);
+          } else throw new Error('未知的战斗调整');
+        }
+        return;
+      }
       case 'gmDiscard': { const u = U(g, a.unit); discardCard(u, a.card); log(g, `GM弃置了 ${unitLabel(g, u)} 的 ${g.cards[a.card].name}`, 'gm'); return; }
       case 'damage': {
         const u = U(g, a.unit); const r = applyDamage(g, u, +a.amount || 0, +a.bonus || 0, a.dmgType || 'normal');
@@ -4498,7 +4842,7 @@ body[data-tab=game] main{max-width:1800px}
       case 'kill': { const u = U(g, a.unit); const vg = groupOfRef(g, u.ref); killUnit(g, u, g.battles.find(x => x.id === vg.battle && !x.over) || null); return; }
       case 'actions': { const b = g.battles.find(x => x.id === a.battle); b.actionsLeft = +a.value; return; }
       case 'endBattle': { const b = g.battles.find(x => x.id === a.battle); if (b.pending) b.pending = null; finishBattle(g, b, 'GM结束'); return; }
-      case 'cancelPending': { const b = g.battles.find(x => x.id === a.battle); b.pending = null; log(g, 'GM取消了当前攻击', b.groups); return; }
+      case 'cancelPending': { const b = g.battles.find(x => x.id === a.battle); b.pending = null; delete b.abilitySeries; log(g, 'GM取消了当前攻击', b.groups); return; }
       case 'forceHit': { const b = g.battles.find(x => x.id === a.battle); if (!b.pending || b.pending.type !== 'respond') throw new Error('没有待响应的攻击'); hitCurrent(g, b, 'GM判定命中'); return; }
       case 'forceMiss': { const b = g.battles.find(x => x.id === a.battle); if (!b.pending || b.pending.type !== 'respond') throw new Error('没有待响应的攻击'); missCurrent(g, b, 'GM判定未命中'); return; }
       case 'akasha': {
@@ -4527,12 +4871,24 @@ body[data-tab=game] main{max-width:1800px}
     }
     return { trueName: s.name, cls: s.cls, attrs: A.attrs.map(x => ({ k: x.k, n: x.n, d: x.d, lv: A.levels[a[x.k] || 0] || 'E', v: x.v[a[x.k] || 0] })), tactic: { r: t.r || 0, g: t.g || 0, b: t.b || 0 } };
   }
+  function refreshScaledStatusSkills(g) {
+    if (!AN || g.scaledStatusVersion === 2) return;
+    for (const grp of g.groups) for (const u of Object.values(grp.units)) {
+      for (const ab of u.abilities) {
+        if (!/[XＸ]\s*为你的伤害基准/.test(ab.body || '') && !['魔弹的帷幕', '神圣梦魇'].includes(ab.name)) continue;
+        ab.fx = AN.analyze(ab.name, ab.body, ab.fxExtra || '');
+      }
+    }
+    g.scaledStatusVersion = 2;
+  }
   function viewFor(g, gid, role) {
+    refreshScaledStatusSkills(g);
     if (gid == null) { const v = clone(Object.assign({}, g, { history: [] })); v.canUndo = g.history.length; v.gm = true; v.openChain = openChain(g); return v; }
     const me = G(g, gid);
     const v = { v: g.v, id: g.id, name: g.name, mapId: g.mapId, phase: g.phase, round: g.round, step: g.step, maxSteps: g.maxSteps, me: gid, updatedAt: g.updatedAt, winner: g.winner || null,
       // 阿克夏之钥：所在地点公开；自己的输魔进度只给自己
       akasha: { loc: g.akasha.loc, carried: !!g.akasha.carrier, mine: g.akasha.carrier === gid, need: g.akasha.loc ? akashaNeed(g) : 0, progress: (g.akasha.progress || {})[gid] || 0 } };
+    v.gmPendingCount = g.gmPending?.length || 0;
     v.keyDests = keyMoveDests(g, me);
     v.pursuit = clone((g.pursuits || []).find(p => p.from === gid && p.status !== 'done') || null);
     if (v.pursuit && v.pursuit.status === 'await') v.pursueWays = pursueWays(g, me);
@@ -4748,7 +5104,7 @@ body[data-tab=game] main{max-width:1800px}
     if (prev && prev.pickNo !== v.pickNo) S.sel = null;
     if (prev && prev.phase !== v.phase) onPhaseChange(v.phase);
     // 同一个房间开了对局：入座的玩家自动进入自己那一组
-    if (v.game && v.gameSeat && window.SGGameUI && !SGGameUI.inGame(v.game) && S.online && !S.online.solo && S.autoGame !== v.game) {
+    if (v.gameStarted && v.game && v.gameSeat && window.SGGameUI && !SGGameUI.inGame(v.game) && S.online && !S.online.solo && S.autoGame !== v.game) {
       S.autoGame = v.game;
       SGGameUI.enterGame({ game: v.game, token: v.gameSeat.token, group: v.gameSeat.group, role: 's' });
       S.tab = 'game'; LS.set('tab', 'game'); toast('对局开始了！已进入你们组');
@@ -5121,7 +5477,7 @@ body[data-tab=game] main{max-width:1800px}
     return `
       <div class="row" style="margin-bottom:6px"><h2>${forOnline ? '创建联机轮抓房间' : '单人模拟轮抓'}</h2><span class="sp"></span>
         ${forOnline ? `<button class="btn pri" data-a="createRoom" ${okSize ? '' : 'disabled'}>创建房间</button>` : `<button class="btn pri" data-a="soloStart" ${okSize ? '' : 'disabled'}>开始轮抓</button>`}</div>
-      <div class="sub">${forOnline ? '选好卡池和座位后创建房间，把链接发给大家，各自在「联机」页入座；人到齐后在这里点开始。没人坐的真人座位可以随时改成AI。' : '你坐1号位，其余座位由AI代抓。规则：每次从手里的包抓1项，然后把包传给下一位；上一抓拿了高稀有度，下一抓不能主动拿高稀有度。'}</div>
+      <div class="sub">${forOnline ? '选好卡包和规则后先创建房间，把邀请发给大家，各自在「联机」页点「进入房间」；人到齐后在房间里点开始，空着的座位由AI补上。' : '你坐1号位，其余座位由AI代抓。规则：每次从手里的包抓1项，然后把包传给下一位；上一抓拿了高稀有度，下一抓不能主动拿高稀有度。'}</div>
       <div class="split">
         <div class="panel">
           <div class="row" style="margin-bottom:10px"><h3 style="margin:0">轮抓池</h3>
@@ -5157,13 +5513,13 @@ body[data-tab=game] main{max-width:1800px}
             <label class="chk"><input type="checkbox" data-on="cfgB" data-k="hrRule" ${cfg.hrRule ? 'checked' : ''}> 高稀有度限制（连续两抓不能主动拿★）</label>
             <label class="chk"><input type="checkbox" data-on="cfgB" data-k="balance" ${cfg.balance ? 'checked' : ''}> 各包平均分配★、同角色尽量拆开</label>
           </div>
-          <div class="panel">
+          ${forOnline ? `<div class="panel"><h3>座位</h3><div class="small">创建房间后先等人：把邀请发给大家，大家在「联机」页点 <b>进入房间</b> 就自动入座（人多了会自动加座位）。人到齐后在房间里点「开始轮抓」，<b>没坐满的座位由AI补上</b>。人数在房间里也还能改。</div></div>` : `<div class="panel">
             <h3>座位</h3>
             <div class="list">${st.seats.slice(0, seats).map((s, i) => `<div class="li"><span class="no">${i + 1}</span>
               <input type="text" value="${esc(s.name)}" data-on="seatName" data-i="${i}" style="width:96px;padding:3px 7px">
               ${!forOnline && i === 0 ? '<span class="pill dark">你</span>' : `<select data-on="seatBot" data-i="${i}" style="padding:3px 6px"><option value="0" ${!s.bot ? 'selected' : ''}>真人</option><option value="1" ${s.bot ? 'selected' : ''}>AI</option></select>`}
               ${s.bot ? `<select data-on="seatStyle" data-i="${i}" style="padding:3px 6px">${Object.entries(E.BOT_STYLES).map(([k, n]) => `<option value="${k}" ${s.style === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}</div>`).join('')}</div>
-          </div>
+          </div>`}
         </div>
       </div>`;
   }
@@ -5291,12 +5647,18 @@ body[data-tab=game] main{max-width:1800px}
   function renderLobby(d) {
     const gm = S.online.gm;
     const link = location.origin + location.pathname;
-    return `<div class="banner"><div><div class="big">${esc(d.name || '房间 ' + d.id)}</div><div class="muted small">房间号 <b>${esc(d.id)}</b> · ${d.seats.length}人 · 卡池 ${d.poolSize || Object.keys(d.cards).length} 条 · 抓${d.config.picks}留${d.config.keep}</div></div><span class="sp"></span>
-      ${gm ? `<button class="btn" data-a="copyLink">复制邀请</button><button class="btn pri" data-a="gmStart">开始轮抓</button>` : '<span class="muted">等待GM开始…</span>'}</div>
-      <div class="panel"><h3>座位</h3><div class="list">${d.seats.map((s, i) => `<div class="li"><span class="no">${i + 1}</span><span class="t">${esc(s.name)} ${i === mySeat() ? '<span class="pill dark">你</span>' : ''}</span>
-        ${s.bot ? '<span class="pill">AI</span>' : '<span class="pill open">真人</span>'}
-        ${gm ? `<button class="btn sm" data-a="gmBot" data-i="${i}" data-v="${s.bot ? 0 : 1}">${s.bot ? '改为真人' : '改为AI'}</button><button class="btn sm ghost" data-a="gmKick" data-i="${i}">清空入座</button>` : ''}</div>`).join('')}</div>
-      <div class="small muted" style="margin-top:10px">邀请：让大家打开 <b>${esc(link)}</b> → 「联机」→ 选房间 ${esc(d.id)} → 选一个真人座位。</div></div>`;
+    const people = d.seats.filter(s => !s.bot && s.taken).length;
+    if (d.room) d = Object.assign({}, d, { id: d.room.id, name: d.room.name }); // 显示房间号，不是内部的轮抓编号
+    const empty = d.seats.filter(s => !s.bot && !s.taken).length;
+    return `<div class="banner"><div><div class="big">${esc(d.name || '房间 ' + d.id)}</div><div class="muted small">房间号 <b>${esc(d.id)}</b> · 已进入 ${people} 人 · ${d.seats.length} 个座位 · 卡池 ${d.poolSize || Object.keys(d.cards).length} 条 · 抓${d.config.picks}留${d.config.keep}</div></div><span class="sp"></span>
+      ${gm ? `<button class="btn" data-a="copyLink">复制邀请</button><button class="btn pri" data-a="gmStart">开始轮抓</button>` : '<span class="muted">等人到齐，GM开始轮抓…</span>'}</div>
+      <div class="panel"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">等待进入</h3><span class="sp"></span>
+        ${gm ? `<span class="small muted">座位数</span><button class="btn sm" data-a="gmSeats" data-v="-1" ${d.seats.length <= 2 ? 'disabled' : ''}>−</button><b>${d.seats.length}</b><button class="btn sm" data-a="gmSeats" data-v="1" ${d.seats.length >= 12 ? 'disabled' : ''}>＋</button>` : ''}</div>
+        <div class="list">${d.seats.map((s, i) => `<div class="li"><span class="no">${i + 1}</span><span class="t">${!s.bot && !s.taken ? '<span class="muted">空位</span>' : esc(s.name)} ${i === mySeat() ? '<span class="pill dark">你</span>' : ''}</span>
+        ${s.bot ? '<span class="pill">AI</span>' : s.taken ? '<span class="pill open">已进入</span>' : '<span class="pill">等人</span>'}
+        ${gm ? `<button class="btn sm" data-a="gmBot" data-i="${i}" data-v="${s.bot ? 0 : 1}">${s.bot ? '改为空位' : '改为AI'}</button>${s.taken ? `<button class="btn sm ghost" data-a="gmKick" data-i="${i}">请出</button>` : ''}` : ''}</div>`).join('')}</div>
+      ${gm && empty ? `<div class="notice" style="margin-top:10px">现在开始的话，还空着的 <b>${empty}</b> 个座位由AI补上。</div>` : ''}
+      <div class="small muted" style="margin-top:10px">邀请：让大家打开 <b>${esc(link)}</b> → 「联机」→ 在房间 ${esc(d.id)} 点「进入房间」。</div></div>`;
   }
   function renderGMBoard(d) {
     return `<div class="banner"><div><div class="big">GM 视角 · ${d.phase === 'drafting' ? `第 ${d.pickNo}/${d.config.picks} 抓` : '保留阶段'}</div><div class="muted small">你能看到所有人的包和抓取；玩家只看得到自己的。</div></div>${timerHTML(d)}</div>
@@ -5316,8 +5678,8 @@ body[data-tab=game] main{max-width:1800px}
     return `<div class="banner"><div><div class="big">轮抓已完成</div><div class="muted small">${fieldIds.length || d.field} 项丢入场内。下一步去「幻身建卡」。</div></div><span class="sp"></span>
       <button class="btn pri" data-a="tab" data-k="build">去建卡</button>
       ${!isOnline() || S.online.solo ? '<button class="btn danger" data-a="soloReset">重新开一局</button>' : ''}</div>
-      ${isOnline() && !S.online.solo ? `<div class="banner roomgame"><div><div class="big" style="font-size:18px">同房间对局</div><div class="muted small">${d.game ? `对局 ${esc(d.game)} 已开始。` : '大家建完卡后由GM开局，房间里入座的人会自动进入自己那一组（幻身和篡者都能操作，队友可以在「对局」页加入同一组接手其中一个角色）。'}</div></div><span class="sp"></span>
-        ${S.online.gm ? (d.game ? `<button class="btn pri" data-a="roomGameGo">GM进入对局</button>` : `<button class="btn pri" data-a="roomGame">用这个房间开对局</button>`) : (d.game && d.gameSeat ? `<button class="btn pri" data-a="roomGameGo">进入对局</button>` : '<span class="muted">等待GM开局…</span>')}</div>` : ''}
+      ${isOnline() && !S.online.solo ? `<div class="banner roomgame"><div><div class="big" style="font-size:18px">同房间对局</div><div class="muted small">${d.game ? `对局 ${esc(d.game)} ${d.gameStarted ? '已开始' : '等待 GM 开始'}。` : '大家建完卡后由GM开局，房间里入座的人会自动进入自己那一组（幻身和篡者都能操作，队友可以在「对局」页加入同一组接手其中一个角色）。'}</div></div><span class="sp"></span>
+        ${S.online.gm ? (d.game ? `<button class="btn pri" data-a="roomGameGo">GM进入对局</button>` : `<button class="btn pri" data-a="roomGame">用这个房间开对局</button>`) : (d.gameStarted && d.gameSeat ? `<button class="btn pri" data-a="roomGameGo">进入对局</button>` : d.game && !d.gameStarted ? '<button class="btn" data-a="roomSubmitUsurper">提交篡者卡</button><span class="muted">等待 GM 开始…</span>' : '<span class="muted">等待 GM 开始…</span>')}</div>` : ''}
       ${fieldIds.length ? `<div class="row" style="margin-bottom:10px"><h3 style="margin:0">丢入场内（${fieldIds.length}）</h3><span class="sp"></span><button class="btn sm" data-a="exportField">复制场内池文本</button></div>
       <div class="hand">${fieldIds.map(id => cardHTML(d.cards[id], { act: 'peekCard' })).join('')}</div>` : ''}`;
   }
@@ -5549,11 +5911,12 @@ body[data-tab=game] main{max-width:1800px}
     }
     const rooms = S.rooms || [];
     return `<div class="row" style="margin-bottom:6px"><h2>联机</h2><span class="sp"></span><button class="btn" data-a="refreshRooms">刷新</button>${isOnline() ? '<button class="btn danger" data-a="leave">退出房间</button>' : ''}</div>
-      <div class="sub">服务器已连接。玩家选房间→选真人座位→填名字入座；GM 用密码登录后可以管理素材库和创建房间。</div>
+      <div class="sub">服务器已连接。玩家在房间上点「进入房间」就自动入座，等GM开始轮抓；GM 用密码登录后可以管理素材库和创建房间。</div>
       <div class="split"><div class="col">
         ${rooms.length ? rooms.map(r => `<div class="panel"><div class="row"><b>${esc(r.name)}</b><span class="pill">${esc(r.id)}</span><span class="pill">${{ lobby: '等待开始', drafting: '轮抓中', keeping: '保留中', building: '建卡中', done: '已完成' }[r.phase] || r.phase}</span><span class="sp"></span>
+          ${r.phase === 'lobby' && !(S.online && S.online.room === r.id && !S.online.gm) ? `<button class="btn sm pri" data-a="enterRoom" data-k="${esc(r.id)}">进入房间</button>` : ''}
           ${S.gmKey ? `<button class="btn sm" data-a="gmWatch" data-k="${esc(r.id)}">GM进入</button><button class="btn sm danger" data-a="gmDelete" data-k="${esc(r.id)}">删除</button>` : ''}</div>
-          <div class="list" style="margin-top:8px">${r.seats.map((s, i) => `<div class="li"><span class="no">${i + 1}</span><span class="t">${esc(s.name)}</span>${s.bot ? '<span class="pill">AI</span>' : s.taken ? '<span class="pill open">已入座</span>' : `<button class="btn sm pri" data-a="join" data-k="${esc(r.id)}" data-i="${i}">坐这里</button>`}
+          <div class="list" style="margin-top:8px">${r.seats.map((s, i) => `<div class="li"><span class="no">${i + 1}</span><span class="t">${!s.bot && !s.taken && r.phase === 'lobby' ? '<span class="muted">空位</span>' : esc(s.name)}</span>${s.bot ? '<span class="pill">AI</span>' : s.taken ? '<span class="pill open">已进入</span>' : r.phase === 'lobby' ? '<span class="pill">等人</span>' : `<button class="btn sm pri" data-a="join" data-k="${esc(r.id)}" data-i="${i}">坐这里</button>`}
             ${!s.bot && s.taken && S.online && S.online.room === r.id && S.online.seat === i ? '<span class="pill dark">你</span>' : ''}
             ${!s.bot && s.taken ? `<button class="btn sm ghost" data-a="reclaim" data-k="${esc(r.id)}" data-i="${i}" title="掉线/换设备后用">重新入座</button>` : ''}</div>`).join('')}</div></div>`).join('') : '<div class="panel empty">还没有房间。GM登录后在「轮抓」页创建。</div>'}
       </div><div class="col">
@@ -5710,17 +6073,24 @@ body[data-tab=game] main{max-width:1800px}
     async createRoom() {
       const st = S.setup;
       try {
-        const j = await api('/api/room/create', { key: S.gmKey, name: st.name, config: st.config, cardIds: setupPool().map(c => c.id), seats: st.seats.slice(0, st.config.seats).map(s => ({ name: s.name, bot: s.bot, style: s.style })) });
+        // 座位先全部空着等人进房间；开始轮抓时没坐满的由AI补上
+        const j = await api('/api/room/create', { key: S.gmKey, name: st.name, config: st.config, cardIds: setupPool().map(c => c.id), seats: Array.from({ length: st.config.seats }, (_, i) => ({ name: '空位' + (i + 1), bot: false })) });
         S.online = { room: j.id, gm: true }; LS.set('online', S.online); S.view = null; connect(); toast('房间已创建：' + j.id); render();
       } catch (e) { toast(e.message, 1); }
     },
     gmWatch(t) { S.online = { room: t.dataset.k, gm: true }; LS.set('online', S.online); S.view = null; connect(); S.tab = 'draft'; render(); },
     async gmDelete(t) { if (!(await ask('删除这个房间？房间里的进度会全部丢失。', { danger: true, yes: '删除' }))) return; try { await api('/api/room/act', { room: t.dataset.k, key: S.gmKey, action: { type: 'delete' } }); if (S.online && S.online.room === t.dataset.k) A.leave(); refreshRooms(); } catch (e) { toast(e.message, 1); } },
-    gmStart() { dispatch({ type: 'start' }); },
+    async gmStart() {
+      const d = S.view; const empty = d ? d.seats.filter(s => !s.bot && !s.taken).length : 0;
+      if (empty && !(await ask(`还有 ${empty} 个座位没人，开始后由AI补上。现在开始轮抓？`, { yes: '开始' }))) return;
+      dispatch({ type: 'start' });
+    },
+    gmSeats(t) { const d = S.view; if (d) dispatch({ type: 'seatCount', n: d.seats.length + +t.dataset.v }); },
+    enterRoom(t) { joinSeat(t.dataset.k, null, false); },
     gmBot(t) { dispatch({ type: 'setSeat', seat: +t.dataset.i, bot: t.dataset.v === '1' }); },
     gmKick(t) { dispatch({ type: 'kick', seat: +t.dataset.i }); },
     gmAuto(t) { dispatch({ type: 'auto', seat: +t.dataset.i }); },
-    copyLink() { copy(`来轮抓！打开 ${location.origin}${location.pathname} → 「联机」→ 房间 ${S.online.room} → 选一个真人座位。`); },
+    copyLink() { copy(`来轮抓！打开 ${location.origin}${location.pathname} → 「联机」→ 房间 ${S.online.room} → 点「进入房间」。`); },
     join(t) { joinSeat(t.dataset.k, +t.dataset.i, false); },
     async reclaim(t) { if (await ask('这个座位已有人。只有掉线或换设备时才重新入座，确定？')) joinSeat(t.dataset.k, +t.dataset.i, true); },
     async roomGame() {
@@ -5730,8 +6100,9 @@ body[data-tab=game] main{max-width:1800px}
         SGGameUI.enterGame({ game: j.id, gm: true }); S.tab = 'game'; LS.set('tab', 'game'); toast('对局已开始，房间里的人会自动进入'); render();
       } catch (e) { toast(e.message, 1); }
     },
+    roomSubmitUsurper() { dispatch({ type: 'setUsurper', usurper: SGGameUI.usurperFromTab() }).then(ok => { if (ok) toast('篡者卡已提交'); }); },
     roomGameGo() {
-      const v = S.view; if (!v || !v.game) return;
+      const v = S.view; if (!v || !v.game || (!S.online.gm && (!v.gameStarted || !v.gameSeat))) return;
       SGGameUI.enterGame(S.online.gm ? { game: v.game, gm: true } : { game: v.game, token: v.gameSeat.token, group: v.gameSeat.group, role: 's' });
       S.tab = 'game'; LS.set('tab', 'game'); render();
     },
@@ -6403,7 +6774,7 @@ body[data-tab=game] main{max-width:1800px}
   }
   function face(c) {
     if (c.kind === 'base') return `<b class="g">${GLYPH[c.color] || '击'}</b><span class="t">${esc(c.name.split('·')[1] || c.name)}</span>`;
-    if (c.kind === 'loc') return c.loc === '*' ? `<span class="nm">伽蓝的丝线</span><i>万色·任意地点</i>` : `<span class="nm">${esc(c.loc)}</span><i>地点牌</i>`;
+    if (c.kind === 'loc') return c.loc === '*' ? `<span class="nm">伽蓝的丝线</span><i>万色·任意地点</i>` : `<span class="nm">${esc(c.loc)}</span><i>${esc(Gm.colorLabel(c.color))} · 地点牌</i>`;
     if (c.kind === 'burden') return `<span class="nm">人理的重压</span><i>不可使用</i>`;
     if (c.kind === 'style') return `<span class="nm">战术风格</span><i>${esc(CN[c.color] || '')}</i>`;
     return `<span class="nm">${esc(c.name)}</span><i>${esc(Gm.colorLabel(c.color))}</i>`;
@@ -6429,7 +6800,9 @@ body[data-tab=game] main{max-width:1800px}
     const chips = Object.entries(st).map(([k, s]) => { const d = defs[k] || {}; const tip = `[${k}] ${s.n}层${d.max ? '/' + d.max : ''}\n${AN && d.name ? AN.statusText(d) + '\n' : ''}${d.text || ''}`;
       return `<span class="stc" title="${esc(tip)}">${esc(k)}<b>${s.n}</b>${editable ? `<button class="tiny" data-a="gst" data-k="${ref}|${esc(k)}|-1">−</button><button class="tiny" data-a="gst" data-k="${ref}|${esc(k)}|1">＋</button>` : ''}</span>`; }).join('');
     const add = editable && Object.keys(defs).length ? `<select class="stadd" data-on="gstAdd" data-k="${ref}"><option value="">＋状态</option>${Object.keys(defs).filter(k => !st[k]).map(k => `<option>${esc(k)}</option>`).join('')}</select>` : '';
-    return chips || add ? `<div class="stl">${chips}${add}</div>` : '';
+    const ammo = Object.entries(u.ammo || {}).map(([name, count]) =>
+      `<span class="stc" title="剩余弹药">${esc(name)}<b>${esc(count)}</b></span>`).join('');
+    return chips || ammo || add ? `<div class="stl">${chips}${ammo}${add}</div>` : '';
   }
   // 扇形手牌
   function handFan(v, u, o = {}) {
@@ -6538,7 +6911,8 @@ body[data-tab=game] main{max-width:1800px}
       <span class="sp"></span>${!isOnlineGame() ? '<button class="btn sm danger" data-a="gquit">结束本地对局</button>' : '<button class="btn sm" data-a="gleave">离开对局</button>'}</div>` : `<div class="gsw"><span class="muted">${esc((v.groups.find(g => g.id === v.me) || {}).name || '')} · 你是${GS.online && GS.online.role === 'u' ? '篡者' : '幻身'}</span><span class="muted small" style="margin-left:14px">操作</span>${['s', 'u'].map(r => `<button class="tab2 ${(v.role || 's') === r ? 'on' : ''}" data-a="gctl" data-k="${r}">${r === 's' ? '幻身' : '篡者'}${GS.online && GS.online.role === r ? '（自己）' : '（队友）'}</button>`).join('')}<span class="sp"></span><button class="btn sm" data-a="gleave">离开对局</button></div>`;
     scheduleBots();
     if (v.phase === 'lobby') return switcher + lobbyHTML(v, isGMView);
-    return switcher + (isGMView ? gmHTML(v) : playerHTML(v) + (incomingStrike(v, v.groups.find(g => g.id === v.me) || {}) ? '' : warPopup(v)) + strikePopup(v) + scoutPopup(v));
+    const waitingGM = (v.gmPendingCount || v.gmPending?.length) ? '<div class="notice red" role="status">等待 GM 确认当前效果已结算</div>' : '';
+    return switcher + waitingGM + (isGMView ? gmHTML(v) : playerHTML(v) + (incomingStrike(v, v.groups.find(g => g.id === v.me) || {}) ? '' : warPopup(v)) + strikePopup(v) + scoutPopup(v));
   }
   // 宣战 / 被宣战：弹窗（可以先收起看地图）
   function warPopup(v) {
@@ -6648,8 +7022,8 @@ body[data-tab=game] main{max-width:1800px}
         <div class="sub">选你们组，填名字加入。同一组的幻身和篡者玩家都选同一个组。</div>
         ${(list || []).map(gm => `<div style="margin-bottom:24px"><div class="row"><h3 style="margin:0">${esc(gm.name)}</h3><span class="muted small">${esc(gm.id)}　${esc(Gm.PHASE_NAME[gm.phase] || gm.phase)}${gm.round ? `　第${gm.round}回合` : ''}</span><span class="sp"></span>${S.gmKey ? `<button class="btn sm" data-a="gwatch" data-k="${esc(gm.id)}">GM进入</button><button class="btn sm danger" data-a="gdel" data-k="${esc(gm.id)}">删除</button>` : ''}</div>
           <div class="list">${gm.groups.map(g => { const ps = gm.players[g.id] || []; const who = r => ps.filter(x => x.role === r).map(x => x.name).join('，'); return `<div class="li"><span class="t">${esc(g.name)}${g.alive ? '' : '　<span class="err small">已退场</span>'}</span>
-            <span class="small muted">幻身：${esc(who('s') || '空')}</span><button class="btn sm pri" data-a="gjoin" data-k="${esc(gm.id)}|${esc(g.id)}|s">当幻身</button>
-            <span class="small muted">篡者：${esc(who('u') || '空')}</span><button class="btn sm pri" data-a="gjoin" data-k="${esc(gm.id)}|${esc(g.id)}|u">当篡者</button></div>`; }).join('')}</div></div>`).join('') || '<div class="muted">还没有对局。</div>'}
+            <span class="small muted">幻身：${esc(who('s') || '空')}</span><button class="btn sm pri" ${gm.phase === 'lobby' ? 'disabled title="等待 GM 开始"' : ''} data-a="gjoin" data-k="${esc(gm.id)}|${esc(g.id)}|s">当幻身</button>
+            <span class="small muted">篡者：${esc(who('u') || '空')}</span><button class="btn sm pri" ${gm.phase === 'lobby' ? 'disabled title="等待 GM 开始"' : ''} data-a="gjoin" data-k="${esc(gm.id)}|${esc(g.id)}|u">当篡者</button></div>`; }).join('')}</div></div>`).join('') || '<div class="muted">还没有对局。</div>'}
         ${S.gmKey ? `<h3 style="margin-top:20px">GM：从轮抓房间开新对局</h3><div class="row">${(S.rooms || []).filter(r => ['building', 'done'].includes(r.phase)).map(r => `<button class="btn" data-a="gcreateOnline" data-k="${esc(r.id)}">${esc(r.name)}</button>`).join('') || '<span class="muted small">没有已完成建卡的轮抓房间</span>'}</div>` : ''}`;
     }
     return `<div class="row"><h2>对局</h2></div>
@@ -6744,6 +7118,7 @@ body[data-tab=game] main{max-width:1800px}
     return `<div class="mt-act">${headerHTML(v)}</div>
       <div class="sblock mt-act">${v.phase === 'action' ? actionComposer(v, me) : sideStatus(v, me, b)}</div>
       <div class="sblock mt-ab"><div class="sh">${role === 's' ? '幻身' : '篡者'}的能力</div>${abilityList(v, me, role)}
+        ${Object.entries(u.ammo || {}).map(([name, count]) => `<span class="pill">${esc(name)} ${count}</span>`).join('')}
         <input type="text" placeholder="状态备注（如 增伤+2 至回合结束）" value="${esc(u.status)}" data-on="gstatus" data-k="${u.ref}" style="width:100%;font-size:12px;margin-top:8px"></div>
       <div class="sblock mt-tn"><div class="sh">真名看破</div>${tnHTML(v, me)}</div>
       <div class="sblock small muted mt-act">行动点 ${me.ap}/${me.apMax}${me.adjMoved ? '，已相邻移动' : ''}　替换 ${me.replacements}　击杀 ${me.kills}</div>
@@ -7095,14 +7470,16 @@ body[data-tab=game] main{max-width:1800px}
       } else controls = `<div class="tctl"><div class="tq muted">等待对方处理濒死…</div></div>`;
     } else if (myTurn && !myU.dead) {
       const src = f.aSrc || 'card';
-      const selCard = GS.sel.find(id => myU.hand.includes(id) && v.cards[id].kind !== 'loc');
+      const selCard = GS.sel.find(id => myU.hand.includes(id) && v.cards[id]?.kind !== 'burden');
       const ready = (src !== 'card' || selCard) && tsel.length;
       center = selCard ? bigCard(v.cards[selCard]) : src === 'style' ? bigCard({ name: '战术风格', color: myU.style, kind: 'style' }) : `<div class="tinfo big" data-fxturn>轮到你们<br><span class="muted">剩余动作 ${b.actionsLeft}（和队友共用）${b.uLeft ? `<br>篡者独立动作 ${b.uLeft}` : ''}</span></div>`;
       const steps = [];
       if (!tsel.length) steps.push('点上方的对手选目标');
       if (src === 'card' && !selCard) steps.push('把一张手牌往上拖到桌面出牌');
       const ready2 = src === 'card' ? `把这张牌往上拖出去　剩余动作 ${b.actionsLeft}` : `准备好了　剩余动作 ${b.actionsLeft}`;
+      const ammoChoices = ['燧发枪子弹', '缎带弹'].filter(n => myU.ammo?.[n] && (n !== '燧发枪子弹' || (src === 'card' && ['base','loc'].includes(v.cards[selCard]?.kind))));
       controls = `<div class="tctl hot"><div class="tq">${steps.length ? steps.join('，然后') : ready2}</div>
+        ${ammoChoices.map(n => `<label class="chk"><input type="checkbox" data-on="gAmmoChoice" data-k="${n}" ${(f.ammo || []).includes(n) ? 'checked' : ''}>消耗${n}（剩 ${myU.ammo[n]}）</label>`).join('')}
         <div class="row"><button class="btn pri" data-a="gattack" ${ready ? '' : 'disabled'}>出牌攻击</button><span class="sp"></span><button class="btn" data-a="gendTurn">结束行动</button></div>
         <details class="more" ${f.moreOpen ? 'open' : ''}><summary data-a="gmore"><span class="mlong">更多攻击设置：能力攻击、增伤、伤害类型、响应难度</span><span class="mshort">更多设置（能力攻击、增伤…）</span></summary>${attackMore(v, me, myU, role, src)}</details></div>`;
     } else if (curId === me.id) {
@@ -7115,6 +7492,10 @@ body[data-tab=game] main{max-width:1800px}
     const targetedMe = p && p.type === 'respond' && p.queue[p.idx] === myU.ref;
     const mateK = role === 's' ? 'u' : 's';
     const top = `<div class="gtable"><div class="thead"><span><b>${esc(b.loc)}</b>　第${b.round}战斗轮</span><span class="muted small">${b.damaged ? '本轮已有有效伤害' : '本轮还没有造成伤害的有色攻击'}</span></div>
+      <div class="row" style="gap:8px;margin:8px 0">
+        ${role === 'u' ? `${sealPanel(v, me, myU)}<button class="btn sm" data-a="gkeyUse">令咒 · ${myU.keys}</button><button class="btn sm" data-a="gstyleAtk" ${myTurn && !myU.dead && !myU.styleUsed && ['r','g','b','rainbow'].includes(myU.style) ? '' : 'disabled'}>战术风格${myU.styleUsed ? '（已用）' : ''}</button>` : ''}
+        ${amGM() ? `<button class="btn sm" data-a="ggmCombat" data-k="${b.id}|${myU.ref}">GM 战斗调整</button>` : ''}
+      </div>
       <div class="tfoes">${foesHTML}</div><div class="tfelt"><div class="tplay" data-fxtable>${center}</div>${controls}</div></div>`;
     const bottom = `<div class="playrow"><div class="myplay ${myU.dead ? 'deadu' : ''} ${targetedMe ? 'targeted' : ''} ${myTurn ? 'active' : ''}" data-unit="${myU.ref}">
         <div class="mph"><b>${role === 's' ? esc(myU.cls || '幻身') : '篡者'}</b>${myU.name && myU.name !== '篡者' && myU.name !== '幻身' ? `<span class="muted">${esc(myU.name)}</span>` : ''}
@@ -7229,10 +7610,11 @@ body[data-tab=game] main{max-width:1800px}
   function gmWaitIds(v) { return v.groups.filter(g => gmGroupState(v, g).hot).map(g => g.id); }
   // 需要GM手动处理的事：从记录里挑出来，处理完一条勾掉一条
   const TODO_RE = /^GM请结算：|等待GM处理|GM处理/;
-  const todoKey = l => l.t + ':' + l.text.length + ':' + l.text.slice(0, 24);
+  const todoKey = l => l.settlementId || l.t + ':' + l.text.length + ':' + l.text.slice(0, 24);
   function gmTodo(v) {
     const done = GS.gmDone || (GS.gmDone = LS.get('gmDone', {}));
-    const items = (v.log || []).filter(l => l.vis === 'gm' && TODO_RE.test(l.text) && !done[todoKey(l)]);
+    const queued = v.gmPending || [];
+    const items = (v.log || []).filter(l => !l.settlementId && l.vis === 'gm' && TODO_RE.test(l.text) && !done[todoKey(l)]).concat(queued);
     if (!items.length) return '';
     const show = GS.gmTodoAll ? items : items.slice(-4);
     GS.todoCards = {};
@@ -7243,7 +7625,7 @@ body[data-tab=game] main{max-width:1800px}
       const head = m ? `<span class="tdw">${esc(m[1])}</span>` : '';
       const body = (m ? m[3] : l.text).replace(/^[：:]/, '').split(/[；;]|　/).map(x => x.trim()).filter(Boolean);
       const key = todoKey(l);
-      const inner = `<div class="tdh"><span class="no">${l.r}${l.s ? '.' + l.s : ''}</span>${head || '<b>提醒</b>'}<span class="sp"></span><button class="btn sm ghost" data-a="gtodo" data-k="${esc(key)}">已处理</button></div>
+      const inner = `<div class="tdh"><span class="no">${l.r}${l.s ? '.' + l.s : ''}</span>${head || '<b>提醒</b>'}<span class="sp"></span><button class="btn sm ghost" data-a="${l.settlementId ? 'gsettleGM' : 'gtodo'}" data-k="${esc(key)}">${l.settlementId ? '确认结算' : '已处理'}</button></div>
         ${m ? `<div class="tdt"><span class="abh" ${tip ? `data-tip="${esc(tip)}"` : ''}>${esc(m[2])}</span></div>` : ''}<ul>${body.map(x => `<li>${tipify(v, x)}</li>`).join('')}</ul>`;
       GS.todoCards[key] = inner;
       const bt = grp && (v.battles || []).find(b => !b.over && b.groups.includes(grp.id));
@@ -7300,7 +7682,7 @@ body[data-tab=game] main{max-width:1800px}
     if (!b.started) return `<div class="gpanel" style="margin-bottom:22px"><h3>${esc(b.loc)} 即将战斗</h3><div class="small muted">${b.groups.map(gname).map(esc).join(' vs ')}${b.forced ? '（强迫战斗）' : ''}，行动阶段结束后进入备战。</div></div>`;
     return `<div class="gpanel" style="margin-bottom:22px"><h3>${esc(b.loc)} 战斗　第${b.round}轮　轮到 ${esc(gname(b.order[b.cur]))}　动作 ${b.actionsLeft}</h3>
       <div class="small muted" style="margin-bottom:10px">${p ? (p.type === 'respond' ? `待响应：${tipify(v, p.src)}（${esc(Gm.colorLabel(p.color))}）→ ${esc(gname(p.queue[p.idx].split(':')[0]))}` : '待处理濒死') : '没有待处理的攻击'}</div>
-      <div class="row">${p && p.type === 'respond' ? `<button class="btn sm" data-a="gbat" data-k="${b.id}|forceHit">判定命中</button><button class="btn sm" data-a="gbat" data-k="${b.id}|forceMiss">判定未命中</button>` : ''}
+      <div class="row">${p && p.type === 'respond' ? `<button class="btn sm" data-a="ggmCombat" data-k="${b.id}|${p.from}">GM 战斗调整</button><button class="btn sm" data-a="gbat" data-k="${b.id}|forceHit">判定命中</button><button class="btn sm" data-a="gbat" data-k="${b.id}|forceMiss">判定未命中</button>` : ''}
         ${p ? `<button class="btn sm" data-a="gbat" data-k="${b.id}|cancelPending">取消这次攻击</button>` : ''}
         <button class="btn sm" data-a="gbatAct" data-k="${b.id}">改剩余动作</button><button class="btn sm danger" data-a="gbat" data-k="${b.id}|endBattle">结束这场战斗</button></div></div>`;
   }
@@ -7361,6 +7743,8 @@ body[data-tab=game] main{max-width:1800px}
     const dyn = atkE.diffDyn === 'used' ? Math.max(1, Math.min(atkE.diffMax || 99, (u.usedRound || 0) + 1)) : '';
     const diff = `<label class="f uinl" ${atkE.diffDyn ? 'title="按本回合已用技能/宝具数（含这次）自动算，可改"' : ''}>响应难度<input type="number" min="1" id="uADiff" value="${dyn || atkE.diff || 1}"></label>`;
     let where = '', ts;
+    if (atkE.series === 'curtain') return `<div class="usec"><div class="ush">帷幕弹连射</div><input type="checkbox" id="uAtk" checked hidden><label class="f uinl">消耗帷幕弹<input id="uShots" type="number" min="1" max="${Math.min(3, u.ammo?.['帷幕弹'] || 0)}" value="1"></label><span class="small muted">剩余 ${u.ammo?.['帷幕弹'] || 0} 枚。每击都等同地点的敌方组响应。</span></div>`;
+    if (b && atkE.series === 'nightmare') return `<div class="usec"><div class="ush">神圣梦魇 · 连续三击</div><input type="checkbox" id="uAtk" checked hidden><label class="f">目标<select id="uSeriesTarget">${enemies.map(t => `<option value="${esc(t.ref)}">${esc(t.label)}</option>`).join('')}</select></label><span class="small muted">第1、2、3击的响应难度依次为1、2、3。</span></div>`;
     if (b) ts = `<div class="uline">${enemies.map(t => `<label class="chk"><input type="checkbox" data-atkt="${t.ref}" ${atkE.aoe ? 'checked' : ''}> ${esc(t.label)}</label>`).join('')}</div>`;
     else {
       const seen = v.groups.filter(o => o.id !== g.id && o.alive && (o.here || o.units)).flatMap(o => ['s', 'u'].map(kk => ({ ref: o.id + ':' + kk, label: o.name + (kk === 's' ? '·幻身' : '·篡者'), dead: o.units && o.units[kk] && o.units[kk].dead })).filter(x => !x.dead));
@@ -7385,16 +7769,24 @@ body[data-tab=game] main{max-width:1800px}
     const S0 = fx && fx.segs[seg0];
     const c = (S0 && S0.cost) || {};
     const val = x => (typeof x === 'number' ? x : 0);
-    const needTarget = S0 && S0.parts.some(p => p.fx.some(e => e.k === 'status' && e.who !== 'self'));
+    const needTarget = a.name === '跨屏入侵' || (S0 && S0.parts.some(p => p.fx.some(e => e.k === 'status' && e.who !== 'self')));
     const atkE = S0 && S0.parts.flatMap(p => p.fx).find(e => e.k === 'attack');
     const b = inBattle && v.battles.find(x => x.id === g.battle && !x.over);
     const enemies = b ? b.groups.filter(x => x !== gid).flatMap(oid => { const o = v.groups.find(z => z.id === oid); return o && o.units ? ['s', 'u'].map(kk => ({ ref: oid + ':' + kk, label: o.name + (kk === 's' ? '幻身' : '篡者'), dead: o.units[kk].dead })).filter(x => !x.dead) : []; }) : [];
     const here = v.groups.filter(o => o.id !== gid && o.units).flatMap(o => ['s', 'u'].map(kk => ({ ref: o.id + ':' + kk, label: o.name + (kk === 's' ? '幻身' : '篡者') })));
-    const tgtOpts = (enemies.length ? enemies : here);
+    const needsLocalTarget = a.name === '跨屏入侵' || S0?.parts.some(p => p.fx.some(e => e.sameLoc));
+    const tgtOpts = needsLocalTarget
+      ? v.groups.filter(o => o.id !== gid && o.alive && (o.loc || o.here) === g.loc)
+        .flatMap(o => ['s', 'u'].filter(unit => !o.units?.[unit]?.dead)
+          .map(unit => ({ ref: o.id + ':' + unit, label: o.name + (unit === 's' ? '幻身' : '篡者') })))
+      : (enemies.length ? enemies : here);
     const hasTrig = fx && fx.segs.some(s => s.passive && s.parts.some(p => p.fx.some(e => e.k !== 'attack')));
     const chargeLine = fx && fx.segs.some(s => s.charge) ? `<div class="small">充能 <b>${a.charge || 0}</b>${fx.segs.filter(s => s.charge).map(s => ' / ' + s.charge.need).join('')}<button class="tiny" data-a="gself" data-k="${ref}|charge:${a.id}|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|charge:${a.id}|1">＋</button></div>` : '';
     const head = `<h2>${a.hr ? '★ ' : ''}${esc(a.name)}</h2><div class="small muted">${a.cd ? `CD ${a.cd}，${a.cdLeft ? '还剩 ' + a.cdLeft + ' 回合' : '现在可用'}` : '没有CD'}${a.character ? '　' + esc(a.character) : ''}</div>${chargeLine}`;
     const tgtSel = (use || hasTrig) && (needTarget || hasTrig) && tgtOpts.length ? `<label class="f uinl">效果的目标<select id="uTgt"><option value="">（不选）</option>${tgtOpts.map(t => `<option value="${t.ref}">${esc(t.label)}</option>`).join('')}</select></label>` : '';
+    const extraChoice = a.name === '因果编织'
+      ? `<label class="f">暂时变为无色的手牌<select id="uEffectCard"><option value="">选择手牌</option>${u.hand.map(id => `<option value="${esc(id)}">${esc(v.cards[id].name)}</option>`).join('')}</select></label>`
+      : a.name === '可疑的药' ? `<label class="f">宣言颜色<select id="uEffectColor">${['r','g','b','black','white','none', ...(u.abilities.some(x => x.name === '魔法☆红宝石') && u.abilities.some(x => x.name === '魔法☆蓝宝石') ? ['rb'] : [])].map(c => `<option value="${c}">${esc(Gm.colorLabel(c))}</option>`).join('')}</select></label>` : '';
     let html;
     if (!use) html = `${head}<div class="card full" style="margin:14px 0"><div class="body" style="border:0;margin:0;padding:0">${fmtBody(a.body)}</div></div>
       ${hasTrig ? '<div class="small muted">被动技能：条件满足时按下面对应句子的「触发」结算；完全自动的部分不用管。</div>' : ''}
@@ -7442,7 +7834,7 @@ body[data-tab=game] main{max-width:1800px}
           <label class="f" style="margin-top:8px">给GM的说明（选择、X的值等）<input type="text" id="uNote"></label>
         </details></div>`;
       html = `${head}<div class="card full" style="margin:12px 0"><div class="body" style="border:0;margin:0;padding:0">${fmtBody(a.body)}</div></div>
-        ${segChips}${effSec}${atkE ? atkPanel(v, g, u, atkE, b, enemies) : ''}${costSec}
+        ${segChips}${extraChoice}${effSec}${atkE ? atkPanel(v, g, u, atkE, b, enemies) : ''}${costSec}
         <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>取消</button><button class="btn pri" id="uGo">使用</button></div>`;
     }
     modal(html, bg => {
@@ -7467,11 +7859,15 @@ body[data-tab=game] main{max-width:1800px}
       go.onclick = async () => {
         const pick = [...bg.querySelectorAll('[data-pick]')].filter(x => x.checked && +x.dataset.pick.split('|')[0] === seg0).map(x => x.dataset.pick.split('|')[1]);
         const body = { type: 'useAbility', unit: k, abilityId: id, seg: seg0, pick: fx ? pick : undefined, mp: +q('#uMp').value || 0, extraMp: +q('#uXMp').value || 0, payer: q('#uPayer').value, hp: +q('#uHp').value || 0, keys: +q('#uKeys').value || 0, actions: q('#uAct') ? +q('#uAct').value || 0 : 0, free: q('#uFree') ? q('#uFree').checked : false, note: q('#uNote').value, cards: GS.sel.slice(), target: q('#uTgt') ? q('#uTgt').value : '' };
+        if (q('#uEffectCard')) body.effectCard = q('#uEffectCard').value;
+        if (q('#uEffectColor')) body.effectColor = q('#uEffectColor').value;
         if (q('#uSty') && q('#uSty').checked) { const n = +q('#uStyN').value || 1; body.stylePay = { n, colors: q('#uStyC1') ? [q('#uStyC1').value, q('#uStyC2') ? q('#uStyC2').value : 'r'].slice(0, n) : undefined }; }
         if (atkE && q('#uAtk') && q('#uAtk').checked) {
           const mode = q('#uAtkLoc') ? q('#uAtkLoc').value : '';
           body.attack = { targets: mode ? [] : [...bg.querySelectorAll('[data-atkt]')].filter(x => x.checked).map(x => x.dataset.atkt), loc: mode || undefined, declared: q('#uDecl') ? q('#uDecl').value : undefined, diff: q('#uADiff') ? q('#uADiff').value : '' };
-          if (!body.attack.loc && !body.attack.targets.length) return toast('要选择攻击目标（或选一个地点）', 1);
+          if (q('#uSeriesTarget')?.value) body.attack.targets = [q('#uSeriesTarget').value];
+          if (q('#uShots')) body.attack.shots = +q('#uShots').value;
+          else if (!body.attack.loc && !body.attack.targets.length) return toast('要选择攻击目标（或选一个地点）', 1);
         }
         let ok;
         if (use === 'ap') { const x = Object.assign({}, body, { kind: 'ability' }); delete x.type; delete x.free; delete x.actions; ok = await send({ type: 'submit', action: x }); }
@@ -7811,6 +8207,33 @@ body[data-tab=game] main{max-width:1800px}
     gmore(t, e) { e.preventDefault(); GS.f.moreOpen = !GS.f.moreOpen; rerender(); },
     gaU(t) { GS.f.aUnit = t.dataset.k; if (t.dataset.k === 's' && GS.f.aSrc === 'style') GS.f.aSrc = 'card'; GS.sel = []; rerender(); },
     gaS(t) { GS.f.aSrc = t.dataset.k; rerender(); },
+    ggmCombat(t) {
+      if (!amGM()) return;
+      const [id, ref] = t.dataset.k.split('|');
+      const v = full();
+      const b = (v.battles || []).concat(v.strikes || []).find(x => x.id === id);
+      const p = b?.pending;
+      const [gid, role] = ref.split(':');
+      const u = v.groups.find(g => g.id === gid)?.units[role];
+      const options = (keys, value) => keys.map(c => `<option value="${c}" ${c === value ? 'selected' : ''}>${esc(Gm.colorLabel(c))}</option>`).join('');
+      const colors = ['r','g','b','none','black','white','yellow','unknown','rb','rg','gb'];
+      modal(`<h2>GM 战斗调整</h2>
+        ${p?.type === 'respond' ? `<div class="row"><label>当前攻击 <select id="gmAtkColor">${options(colors, p.color)}</select></label><button class="btn" data-edit="attack">改色</button></div>` : ''}
+        ${u?.hand.length ? `<div class="row"><label>手牌 <select id="gmHand">${u.hand.map(cid => `<option value="${esc(cid)}" ${GS.sel.includes(cid) ? 'selected' : ''}>${esc(v.cards[cid].name)}（${esc(Gm.colorLabel(v.cards[cid].color))}）</option>`).join('')}</select></label><select id="gmHandColor" aria-label="手牌颜色">${options([...colors,'rainbow'], 'none')}</select><button class="btn" data-edit="card">染色</button></div>` : ''}
+        ${u ? `<div class="row"><label>弹药 <select id="gmAmmo"><option>燧发枪子弹</option><option>缎带弹</option><option>帷幕弹</option></select></label><input id="gmCount" aria-label="弹药数量" type="number" min="0" max="8" value="${u.ammo?.['燧发枪子弹'] || 0}"><button class="btn" data-edit="ammo">设置数量</button></div>` : ''}
+        <button class="btn" data-close>关闭</button>`, bg => {
+        const q = s => bg.querySelector(s);
+        if (u) q('#gmAmmo').onchange = () => { q('#gmCount').value = u.ammo?.[q('#gmAmmo').value] || 0; };
+        bg.querySelectorAll('[data-edit]').forEach(el => el.onclick = async () => {
+          const kind = el.dataset.edit;
+          const a = { type: 'gmCombatEdit', kind, unit: ref };
+          if (kind === 'attack') Object.assign(a, { battle: id, from: p.from, target: p.queue[p.idx], color: q('#gmAtkColor').value });
+          if (kind === 'card') Object.assign(a, { card: q('#gmHand').value, color: q('#gmHandColor').value });
+          if (kind === 'ammo') Object.assign(a, { ammo: q('#gmAmmo').value, count: +q('#gmCount').value });
+          if (await send(a, true)) bg.remove();
+        });
+      });
+    },
     async gattack() {
       const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const f = GS.f;
       const unit = v.role || 's'; const src = f.aSrc || 'card';
@@ -7825,6 +8248,7 @@ body[data-tab=game] main{max-width:1800px}
       if (src === 'card') { a.card = GS.sel.find(id => me.units[unit].hand.includes(id)); if (!a.card) return toast('先选一张牌', 1); a.declared = f.aDecl || 'r'; }
       if (src === 'ability') { a.abilityId = f.aAb || me.units[unit].abilities[0].id; a.color = f.aColor || 'r'; }
       if (src === 'style') a.declared = f.aDecl || 'r';
+      a.ammo = (f.ammo || []).filter(n => n !== '燧发枪子弹' || (src === 'card' && ['base','loc'].includes(v.cards[a.card]?.kind)));
       if (await send(a)) { GS.f = { aUnit: unit, aSrc: 'card', aT: f.aT, moreOpen: f.moreOpen }; }
     },
     gendTurn() { send({ type: 'endTurn' }); },
@@ -7861,6 +8285,7 @@ body[data-tab=game] main{max-width:1800px}
     glogmore() { GS.showAllLog = !GS.showAllLog; rerender(); },
     glogg(t) { const [r, ph, st, on] = t.dataset.k.split('|'); (GS.logOpen = GS.logOpen || {})[`${r}|${ph}|${st}`] = on === '1'; rerender(); },
     ggopen(t) { const k = t.dataset.k; GS.gmOpen = GS.gmOpen || []; GS.gmOpen = GS.gmOpen.includes(k) ? GS.gmOpen.filter(x => x !== k) : GS.gmOpen.concat(k); rerender(); },
+    async gsettleGM(t) { if (await send({ type: 'settleGM', id: t.dataset.k }, true) && GS.gmFocus) A.gas({ dataset: { k: 'gm' } }); },
     gtodo(t) {
       const v = viewAs(); const done = GS.gmDone || (GS.gmDone = LS.get('gmDone', {}));
       if (t.dataset.k === '*') (v.log || []).filter(l => l.vis === 'gm' && TODO_RE.test(l.text)).forEach(l => { done[todoKey(l)] = 1; });
@@ -7888,6 +8313,7 @@ body[data-tab=game] main{max-width:1800px}
     gdecl2(el) { GS.f.decl2 = Object.assign({}, GS.f.decl2, { [el.dataset.k]: el.value }); rerender(); },
     gstatus(el) { clearTimeout(ON._t); ON._t = setTimeout(() => send({ type: 'self', unit: el.dataset.k.split(':')[1], field: 'status', value: el.value }), 800); },
     gmapSel(el) { send({ type: 'setMap', mapId: el.value }, true); },
+    gAmmoChoice(el) { const selected = new Set(GS.f.ammo || []); if (el.checked) selected.add(el.dataset.k); else selected.delete(el.dataset.k); GS.f.ammo = [...selected]; },
     gstartLoc(el) { send({ type: 'setStart', group: el.dataset.k, loc: el.value }, true); },
     gmove(el) { if (el.value) send({ type: 'group', group: el.dataset.k, field: 'loc', value: el.value }, true); },
     gakasha(el) { send({ type: 'akasha', loc: el.value }, true); },
@@ -8044,7 +8470,7 @@ body[data-tab=game] main{max-width:1800px}
     connect(); rerender();
   }
   const inGame = id => !!(GS.online && GS.online.game === id);
-  window.SGGameUI = { render, A, ON, fxInfo, fxSummary, enterGame, inGame, hasGame: () => !!(GS.local || (GS.online && GS.online.game)) };
+  window.SGGameUI = { render, A, ON, fxInfo, fxSummary, enterGame, inGame, usurperFromTab, hasGame: () => !!(GS.local || (GS.online && GS.online.game)) };
   // 联机：页面打开时恢复连接
   setTimeout(() => { if (isOnlineGame() && !S.server && location.protocol === 'file:') { GS.online = null; LS.del('gameOnline'); } }, 1500);
 })();
