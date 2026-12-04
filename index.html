@@ -6591,8 +6591,8 @@ body[data-tab=game] main{max-width:1800px}
       const sel = ru ? GS.sel.filter(id => ru.hand.includes(id)) : [];
       const hand = ru && !ru.dead ? `<div class="matehand" style="justify-content:center;margin:10px 0">${ru.hand.map(id => { const c = v.cards[id]; if (!c || c.kind === 'loc') return ''; const ok = legal(c); return `<button class="${pcClass(c)} mini ${GS.sel.includes(id) ? 'on' : ''} ${ok ? 'glow' : 'dim'}" data-a="gpick" data-id="${id}" title="${esc(cardTip(c))}">${face(c)}</button>`; }).join('') || '<span class="dim small">没有手牌</span>'}</div>` : '';
       const who = tk === role ? '你被攻击了' : tk === 's' ? '队友幻身被攻击了（由幻身响应）' : '队友篡者被攻击了，你可以替他响应';
-      body = `<div class="wkick red">遇　袭</div><h2>${esc(uname(p.from))} 用 ${esc(p.src)} 攻击 ${esc(uname(tref))}</h2>
-        <div class="sub"><b>${esc(Gm.colorLabel(p.color))}</b>攻击　${esc(Gm.DMG_TYPES[p.dmgType].n)} <b>${p.base}${p.bonus ? '+' + p.bonus : ''}</b>　响应难度 <b>${p.difficulty}</b>${p.note ? '<br>' + esc(p.note) : ''}${p.aoe ? '<br>范围攻击：同组幻身和篡者只需响应一次' : ''}${p.queue.length > 1 ? `<br><span class="muted">这次攻击的目标：${esc(p.queue.map(uname).join('、'))}</span>` : ''}</div>
+      body = `<div class="wkick red">遇　袭</div><h2>${esc(uname(p.from))} 用 ${tipify(v, p.src)} 攻击 ${esc(uname(tref))}</h2>
+        <div class="sub"><b>${esc(Gm.colorLabel(p.color))}</b>攻击　${esc(Gm.DMG_TYPES[p.dmgType].n)} <b>${p.base}${p.bonus ? '+' + p.bonus : ''}</b>　响应难度 <b>${p.difficulty}</b>${p.note ? '<br>' + tipify(v, p.note) : ''}${p.aoe ? '<br>范围攻击：同组幻身和篡者只需响应一次' : ''}${p.queue.length > 1 ? `<br><span class="muted">这次攻击的目标：${esc(p.queue.map(uname).join('、'))}</span>` : ''}</div>
         <div class="small">${who}${ru ? `：选 ${p.difficulty} 张能响应的牌（亮的可以）` : ''}</div>${hand}
         ${sel.filter(id => v.cards[id].color === 'rainbow').map(id => `<label class="f">万色「${esc(v.cards[id].name)}」宣言<select data-on="gdecl2" data-k="${id}">${['r', 'g', 'b'].map(c => `<option value="${c}" ${((f.decl2 || {})[id] || BEAT(p.color)) === c ? 'selected' : ''}>${CN[c]}</option>`).join('')}</select></label>`).join('')}
         ${ru ? `<label class="chk small"><input type="checkbox" data-on="gf" data-k="override" ${f.override ? 'checked' : ''}> 特殊响应（能力允许的方式，不检查颜色）</label>` : ''}
@@ -7052,7 +7052,8 @@ body[data-tab=game] main{max-width:1800px}
     if (p && p.type === 'respond') {
       const tref = p.queue[p.idx]; const [tg, tk] = tref.split(':');
       const atkCard = { name: p.src, color: p.color, kind: /·(猛击|迅击|技击)$/.test(p.src) ? 'base' : 'ability' };
-      center = `${bigCard(atkCard)}<div class="tinfo"><b>${esc(uname(p.from))}</b> 发起 <b>${esc(Gm.colorLabel(p.color))}</b> 攻击<br>→ ${esc(uname(tref))}<br><span class="muted">${esc(Gm.DMG_TYPES[p.dmgType].n)} ${p.base}${p.bonus ? '+' + p.bonus : ''}${p.difficulty > 1 ? `　响应难度 ${p.difficulty}` : ''}${p.note ? '<br>' + esc(p.note) : ''}${p.aoe ? '<br>范围攻击：同组幻身和篡者只需响应一次' : ''}</span></div>`;
+      const atkTip = tipIndex(v).get(String(p.src).replace(/^【|】$/g, ''));
+      center = `${atkTip ? `<div data-tip="${esc(atkTip)}" style="cursor:help">${bigCard(atkCard)}</div>` : bigCard(atkCard)}<div class="tinfo"><b>${esc(uname(p.from))}</b> 发起 <b>${esc(Gm.colorLabel(p.color))}</b> 攻击<br>→ ${esc(uname(tref))}<br><span class="muted">${esc(Gm.DMG_TYPES[p.dmgType].n)} ${p.base}${p.bonus ? '+' + p.bonus : ''}${p.difficulty > 1 ? `　响应难度 ${p.difficulty}` : ''}${p.note ? '<br>' + tipify(v, p.note) : ''}${p.aoe ? '<br>范围攻击：同组幻身和篡者只需响应一次' : ''}</span></div>`;
       if (tg === me.id) {
         const canCards = !myU.dead && (tk === role || (role === 's' && tk === 'u'));
         const us = me.units.u;
@@ -7109,7 +7110,7 @@ body[data-tab=game] main{max-width:1800px}
       const act = kind === 'active' ? `<button class="btn sm" data-a="gabUse" data-k="${ref}|${a.id}" ${a.cdLeft ? 'disabled' : ''}>使用</button>`
         : kind === 'trig' ? `<span class="abtag">被动</span><button class="btn sm ghost" data-a="gabInfo" data-k="${ref}|${a.id}" title="条件满足时点开，按「触发」结算">触发…</button>`
         : `<span class="abtag" title="${kind === 'card' ? '这是卡牌，从手牌打出' : '满足条件时自动生效，不用手动使用'}">${kind === 'card' ? '卡牌' : '被动'}</span>`;
-      return `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}"><button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}">${a.hr ? '★' : ''}${esc(a.name)}</button>${a.cd ? `<span class="small ${a.cdLeft ? 'warn' : 'ok'}">${a.cdLeft ? 'CD ' + a.cdLeft : '可用'}</span>` : ''}<span class="sp"></span>${act}</div>`;
+      return `<div class="ab2 ${a.cdLeft ? 'oncd' : ''}"><button class="abn" data-a="gabInfo" data-k="${ref}|${a.id}"${abTip(a)}>${a.hr ? '★' : ''}${esc(a.name)}</button>${a.cd ? `<span class="small ${a.cdLeft ? 'warn' : 'ok'}">${a.cdLeft ? 'CD ' + a.cdLeft : '可用'}</span>` : ''}<span class="sp"></span>${act}</div>`;
     }).join('')}</div>`;
   }
   // 能力的类型：active 有可主动使用的段落；trig 只有被动但能手动触发；card 卡牌；passive 纯被动
@@ -7189,7 +7190,7 @@ body[data-tab=game] main{max-width:1800px}
           <div class="row" style="margin-top:10px"><button class="btn sm" data-a="gundo" ${v.canUndo ? '' : 'disabled'}>撤销上一步</button></div></div>
         ${todo}
         ${(v.strikes || []).filter(s => s.pending).map(s => { const p = s.pending; const gn = r => { const [gid, k] = r.split(':'); return ((v.groups.find(x => x.id === gid) || {}).name || gid) + (k === 's' ? '·幻身' : '·篡者'); };
-          return `<div class="sblock"><div class="small"><b>战斗外攻击</b>　${esc(gn(p.type === 'respond' ? p.from : p.resume.from))} 用 ${esc(p.type === 'respond' ? p.src : p.resume.src)}<br>${p.type === 'respond' ? `等待 ${esc(gn(p.queue[p.idx]))} 响应（${p.idx + 1}/${p.queue.length}）` : `${esc(gn(p.unit))} 濒死，等待处理`}</div>
+          return `<div class="sblock"><div class="small"><b>战斗外攻击</b>　${esc(gn(p.type === 'respond' ? p.from : p.resume.from))} 用 ${tipify(v, p.type === 'respond' ? p.src : p.resume.src)}<br>${p.type === 'respond' ? `等待 ${esc(gn(p.queue[p.idx]))} 响应（${p.idx + 1}/${p.queue.length}）` : `${esc(gn(p.unit))} 濒死，等待处理`}</div>
             <div class="row" style="margin-top:6px">${p.type === 'respond' ? `<button class="btn sm" data-a="gstrike" data-k="strikeHit|${s.id}">判定命中当前目标</button>` : ''}<button class="btn sm ghost" data-a="gstrike" data-k="strikeCancel|${s.id}">取消这次攻击</button></div></div>`; }).join('')}
         <details class="sblock gtools" ${GS.gmTools ? 'open' : ''}><summary data-a="gmtools">工具：阿克夏之钥、公告</summary><div style="margin-top:10px"><select data-on="gakasha" style="width:100%"><option value="">阿克夏之钥：未降落</option>${m.nodes.map(n => `<option ${v.akasha.loc === n.id ? 'selected' : ''}>${esc(n.id)}</option>`).join('')}</select>
           <div class="row" style="margin-top:10px"><input type="text" id="gann" placeholder="公告（所有人可见）" style="flex:1;font-size:12px"><button class="btn sm" data-a="gannounce">发布</button></div></div></details>
@@ -7223,7 +7224,7 @@ body[data-tab=game] main{max-width:1800px}
       const body = (m ? m[3] : l.text).replace(/^[：:]/, '').split(/[；;]|　/).map(x => x.trim()).filter(Boolean);
       const key = todoKey(l);
       const inner = `<div class="tdh"><span class="no">${l.r}${l.s ? '.' + l.s : ''}</span>${head || '<b>提醒</b>'}<span class="sp"></span><button class="btn sm ghost" data-a="gtodo" data-k="${esc(key)}">已处理</button></div>
-        ${m ? `<div class="tdt"><span class="abh" ${tip ? `data-tip="${esc(tip)}"` : ''}>${esc(m[2])}</span></div>` : ''}<ul>${body.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+        ${m ? `<div class="tdt"><span class="abh" ${tip ? `data-tip="${esc(tip)}"` : ''}>${esc(m[2])}</span></div>` : ''}<ul>${body.map(x => `<li>${tipify(v, x)}</li>`).join('')}</ul>`;
       GS.todoCards[key] = inner;
       const bt = grp && (v.battles || []).find(b => !b.over && b.groups.includes(grp.id));
       return `<div class="todo ${grp ? 'go' : ''}" ${grp ? `data-a="gtodoGo" data-k="${grp.id}|${esc(key)}" title="点击进入${bt ? ' ' + esc(bt.loc) + ' 的战斗' : ' ' + esc(grp.name) + ' 的视角'}处理"` : ''}>${inner}</div>`;
@@ -7231,6 +7232,26 @@ body[data-tab=game] main{max-width:1800px}
     return `<div class="sblock gtodo"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">待你处理</h3><em class="tdn">${items.length}</em><span class="sp"></span><button class="btn sm ghost" data-a="gtodo" data-k="*">全部已处理</button></div>
       ${show.slice().reverse().map(card).join('')}${items.length > show.length ? `<button class="btn sm ghost" data-a="gtodoAll">还有 ${items.length - show.length} 条更早的</button>` : GS.gmTodoAll && items.length > 4 ? '<button class="btn sm ghost" data-a="gtodoAll">只看最近的</button>' : ''}</div>`;
   }
+  // 一段文字里的【能力名】→ 带悬停效果的 HTML（只认得这个视角看得到的能力）
+  const tipIdx = new WeakMap();
+  function tipIndex(v) {
+    let m = tipIdx.get(v); if (m) return m;
+    m = new Map();
+    (v.groups || []).forEach(g => ['s', 'u'].forEach(k => (((g.units || {})[k] || {}).abilities || []).forEach(a => { const b = a.body || a.text; if (b && !m.has(a.name)) m.set(a.name, b); })));
+    Object.values(v.cards || {}).forEach(c => { const b = c && (c.body || c.text); if (b && c.name && !m.has(c.name)) m.set(c.name, b); });
+    (v.prizes || []).forEach(z => { if (z.body && !m.has(z.name)) m.set(z.name, z.body); });
+    Object.values(v.offers || {}).forEach(o => { if (o && o.body && !m.has(o.name)) m.set(o.name, o.body); });
+    tipIdx.set(v, m); return m;
+  }
+  function tipify(v, text) {
+    const m = tipIndex(v); const s = String(text == null ? '' : text); let out = '', i = 0;
+    s.replace(/【([^】\n]{1,24})】/g, (all, n, at) => {
+      out += esc(s.slice(i, at)); i = at + all.length;
+      const b = m.get(n); out += b ? `<span class="abh" data-tip="${esc(b)}">${esc(all)}</span>` : esc(all); return all;
+    });
+    return out + esc(s.slice(i));
+  }
+  const abTip = a => { const b = a && (a.body || a.text); return b ? ` data-tip="${esc(b)}"` : ''; };
   // 能力名 → 效果文本（悬停提示用）：先找这一组的，找不到再找全场
   function abilityTip(v, grp, name) {
     const find = gs => { for (const g of gs) for (const k of ['s', 'u']) { const a = (((g.units || {})[k] || {}).abilities || []).find(x => x.name === name); if (a) return a.body || a.text || ''; } return ''; };
@@ -7258,7 +7279,7 @@ body[data-tab=game] main{max-width:1800px}
     const p = b.pending;
     if (!b.started) return `<div class="gpanel" style="margin-bottom:22px"><h3>${esc(b.loc)} 即将战斗</h3><div class="small muted">${b.groups.map(gname).map(esc).join(' vs ')}${b.forced ? '（强迫战斗）' : ''}，行动阶段结束后进入备战。</div></div>`;
     return `<div class="gpanel" style="margin-bottom:22px"><h3>${esc(b.loc)} 战斗　第${b.round}轮　轮到 ${esc(gname(b.order[b.cur]))}　动作 ${b.actionsLeft}</h3>
-      <div class="small muted" style="margin-bottom:10px">${p ? (p.type === 'respond' ? `待响应：${esc(p.src)}（${esc(Gm.colorLabel(p.color))}）→ ${esc(gname(p.queue[p.idx].split(':')[0]))}` : '待处理濒死') : '没有待处理的攻击'}</div>
+      <div class="small muted" style="margin-bottom:10px">${p ? (p.type === 'respond' ? `待响应：${tipify(v, p.src)}（${esc(Gm.colorLabel(p.color))}）→ ${esc(gname(p.queue[p.idx].split(':')[0]))}` : '待处理濒死') : '没有待处理的攻击'}</div>
       <div class="row">${p && p.type === 'respond' ? `<button class="btn sm" data-a="gbat" data-k="${b.id}|forceHit">判定命中</button><button class="btn sm" data-a="gbat" data-k="${b.id}|forceMiss">判定未命中</button>` : ''}
         ${p ? `<button class="btn sm" data-a="gbat" data-k="${b.id}|cancelPending">取消这次攻击</button>` : ''}
         <button class="btn sm" data-a="gbatAct" data-k="${b.id}">改剩余动作</button><button class="btn sm danger" data-a="gbat" data-k="${b.id}|endBattle">结束这场战斗</button></div></div>`;
@@ -7278,7 +7299,7 @@ body[data-tab=game] main{max-width:1800px}
     const label = l => l.r ? `第${X.cn(l.r)}回合 · ${l.ph === 'action' && l.s ? `第${X.cn(l.s)}行动点` : (Gm.PHASE_NAME[l.ph] || l.ph || '')}` : '开局';
     const shown = groups.slice(0, GS.showAllLog ? 200 : 8);
     const open = GS.logOpen || (GS.logOpen = {});
-    const line = l => `<div class="${l.vis === 'all' ? '' : l.vis === 'gm' ? 'lgm' : 'lpriv'}">${esc(l.text)}</div>`;
+    const line = l => `<div class="${l.vis === 'all' ? '' : l.vis === 'gm' ? 'lgm' : 'lpriv'}">${tipify(v, l.text)}</div>`;
     return `<div class="row" style="margin-bottom:6px"><h3 style="margin:0">记录</h3><span class="sp"></span>${groups.length > 8 ? `<button class="btn sm ghost" data-a="glogmore">${GS.showAllLog ? '收起' : '更早'}</button>` : ''}</div>
       <div class="glog">${shown.map((gp, i) => { const isOpen = open[gp.key] != null ? open[gp.key] : i === 0;
         return `<div class="lgrp ${isOpen ? 'open' : ''}"><button class="lgh" data-a="glogg" data-k="${esc(gp.key)}|${isOpen ? 0 : 1}"><span>${esc(label(gp.l))}</span><em>${gp.items.length}条</em></button>${isOpen ? `<div class="lgb">${gp.items.map(line).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
@@ -7445,7 +7466,7 @@ body[data-tab=game] main{max-width:1800px}
     const F = [['hp', 'HP'], ['hpMax', 'HP上限'], ['mp', 'MP'], ['mpMax', 'MP上限'], ['extraMp', '额外MP'], ['ac', 'AC'], ['dr', '减伤'], ['dmg', '伤害基准'], ['actions', '动作'], ['handLimit', '手牌上限']].concat(k === 'u' ? [['keys', '秘钥']] : []);
     modal(`<h2>修改 ${esc(u.name)}</h2>
       <div class="grid2" style="margin:12px 0">${F.map(([f, n]) => `<label class="f">${n}<input type="number" data-f="${f}" value="${u[f]}"></label>`).join('')}</div>
-      <h3>能力CD</h3><div class="grid2">${u.abilities.map(a => `<label class="f">${esc(a.name)}<input type="number" min="0" data-f="cd:${a.id}" value="${a.cdLeft}"></label>`).join('')}</div>
+      <h3>能力CD</h3><div class="grid2">${u.abilities.map(a => `<label class="f"><span class="abh"${abTip(a)}>${esc(a.name)}</span><input type="number" min="0" data-f="cd:${a.id}" value="${a.cdLeft}"></label>`).join('')}</div>
       ${u.abilities.some(a => a.fx && a.fx.segs.some(s => s.charge)) ? `<h3>充能</h3><div class="grid2">${u.abilities.filter(a => a.fx && a.fx.segs.some(s => s.charge)).map(a => `<label class="f">${esc(a.name)}<input type="number" min="0" data-f="charge:${a.id}" value="${a.charge || 0}"></label>`).join('')}</div>` : ''}
       <h3>层数状态</h3><div class="grid2">${Array.from(new Set(Object.keys(v.statusDefs || {}).concat(Object.keys(u.statuses || {})))).map(n => `<label class="f">[${esc(n)}]<input type="number" min="0" data-f="st:${esc(n)}" value="${(u.statuses && u.statuses[n]) ? u.statuses[n].n : 0}"></label>`).join('') || '<span class="small dim">这局没有层数状态</span>'}</div>
       <hr class="sep" style="margin:18px 0">
@@ -7672,7 +7693,7 @@ body[data-tab=game] main{max-width:1800px}
       modal(`<h2>击杀奖励</h2><div class="sub">击杀了 ${esc(r.victim)}。</div>
         <div class="usec"><div class="ush">基础奖励</div><div class="uline">${uSel('krU')}<span>回复所有MP，抽牌直到手牌上限</span></div></div>
         <div class="usec"><div class="ush">额外奖励（选一项）</div><div class="kopts">
-          ${bonus('cd', '① 清除CD', `<span class="krcds">${cdAbs.map(x => `<label class="chk"><input type="checkbox" data-krcd="${x.a.id}"> ${x.k === 's' ? '幻身' : '篡者'}【${esc(x.a.name)}】CD ${x.a.cdLeft}</label>`).join('')}</span><em class="small muted">至多三项，各清除3点CD</em>`, cdAbs.length, '没有剩余CD不低于3的能力')}
+          ${bonus('cd', '① 清除CD', `<span class="krcds">${cdAbs.map(x => `<label class="chk"><input type="checkbox" data-krcd="${x.a.id}"> ${x.k === 's' ? '幻身' : '篡者'}<span class="abh"${abTip(x.a)}>【${esc(x.a.name)}】</span>CD ${x.a.cdLeft}</label>`).join('')}</span><em class="small muted">至多三项，各清除3点CD</em>`, cdAbs.length, '没有剩余CD不低于3的能力')}
           ${bonus('reshuffle', '② 重洗牌堆', `${uSel('krRs')}<em class="small muted">弃牌堆洗回牌堆（在抽牌前）</em>`, true)}
           ${bonus('heal', '③ 回复HP至上限', uSel('krHl'), true)}
           ${bonus('attrs', '④ 幻身属性提升2点', `<span class="krat">${ATTRS.map(([k, n]) => `<label>${n}<input type="number" min="0" max="2" value="0" data-krat="${k}"></label>`).join('')}</span>`, illegal, '篡者是非法参战者时才能选')}
