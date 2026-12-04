@@ -483,14 +483,14 @@ const routes = {
     const mode = ['su', 's', 'u'].includes(b.mode) ? b.mode : 'su';
     const kept = d.seats.map((x, i) => i).filter(i => d.seats[i].kept);
     const me = b.seat != null && kept.includes(+b.seat) ? +b.seat : seat;
-    const { groups, pool } = Gm.groupsFromDraft(d, null, crypto.randomInt(1e6));
+    const { groups, pool, prizes } = Gm.groupsFromDraft(d, null, crypto.randomInt(1e6));
     const mine = kept.indexOf(me); if (mine < 0) fail(400, '这个座位没有幻身卡');
     const order = [groups[mine]].concat(groups.filter((_, i) => i !== mine));
     const n = Math.max(2, Math.min(order.length, +b.count || 4));
     const used = order.slice(0, n);
     const us = cleanUsurper(b.usurper); if (us) used[0].usurper = us;
     const mapId = Gm.MAPS[b.mapId] ? b.mapId : 'chains';
-    const g = Gm.newGame({ id: shortId('G'), name: '单人对战', mapId, groups: used, pool: pool.concat(order.slice(n).flatMap(x => x.servant.abilities.filter(a => a.type !== 'class'))) });
+    const g = Gm.newGame({ id: shortId('G'), name: '单人对战', mapId, groups: used, prizes, pool: pool.concat(order.slice(n).flatMap(x => x.servant.abilities.filter(a => a.type !== 'class'))) });
     g.groups.forEach((x, i) => { x.bot = i === 0 ? { s: !mode.includes('s'), u: !mode.includes('u') } : { s: true, u: true }; });
     g.solo = { group: 'g0', roles: mode.split('') };
     Gm.act(g, { gm: true }, { type: 'start' });
@@ -510,9 +510,9 @@ const routes = {
     const d = room.state;
     if (!['building', 'done'].includes(d.phase)) fail(400, '这个房间还没完成建卡');
     if (room.game && games.has(room.game) && !b.again) fail(409, '这个房间已经开了对局：' + room.game);
-    const { groups, pool } = Gm.groupsFromDraft(d, null, crypto.randomInt(1e6));
+    const { groups, pool, prizes } = Gm.groupsFromDraft(d, null, crypto.randomInt(1e6));
     const botSeats = d.seats.filter(s => s.kept).map(s => s.bot);
-    const g = Gm.newGame({ id: shortId('G'), name: str(b.name, 40) || '时缝之战', groups, pool });
+    const g = Gm.newGame({ id: shortId('G'), name: str(b.name, 40) || '时缝之战', groups, pool, prizes });
     g.groups.forEach((x, i) => { if (botSeats[i]) x.bot = { s: true, u: true }; }); // 轮抓时的AI座位，对局里也由AI操作
     const game = { id: g.id, name: g.name, private: false, owner: null, room: room.id, state: g, tokens: {}, players: {}, solo: null, createdAt: Date.now() };
     // 房间里入座的人自动分到自己抓的那一组（幻身和篡者都能操作；队友可以之后用「加入对局」接手其中一个角色）

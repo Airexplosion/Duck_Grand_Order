@@ -875,6 +875,8 @@ body[data-tab=game] main{max-width:1800px}
 .tnl{display:flex;flex-direction:column;gap:8px}
 .tnrow{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:rgba(236,228,214,.03)}
 .meetinfo{color:var(--gilt);margin:3px 0}
+.nmz{padding:6px 10px;border-bottom:1px solid var(--line);color:var(--gilt);line-height:1.6}.nmz s{opacity:.5}
+.gilt{color:var(--gilt)}
 .tnrow.ok{border-color:rgba(198,160,75,.55);background:rgba(198,160,75,.06)}
 .tnwrong{color:var(--muted);margin-bottom:6px}.tnwrong s{color:var(--err)}
 .tnh{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:6px}
@@ -1257,7 +1259,10 @@ body[data-tab=game] main{max-width:1800px}
 
   function start(state) {
     if (state.phase !== 'lobby') throw new Error('轮抓已经开始');
-    const cards = Object.values(state.cards);
+    // 地点大奖不进卡包：单独留作对局里的大奖奖池
+    const all = Object.values(state.cards);
+    const cards = all.filter(c => !c.location);
+    state.prizes = all.filter(c => c.location).map(c => c.id);
     const cfg = state.config;
     if (cards.length < cfg.seats * cfg.picks) throw new Error(`轮抓池只有${cards.length}条，至少需要 ${cfg.seats}×${cfg.picks}=${cfg.seats * cfg.picks} 条`);
     const { packs, overflow, size } = buildPacks(state, cards, cfg.seats, cfg.packSize, cfg.balance);
@@ -2429,7 +2434,7 @@ body[data-tab=game] main{max-width:1800px}
   function grpOfUnit(g, u) { return G(g, u.ref.split(':')[0]); }
   // 被动里无条件的常驻数值：获得能力时加上，换掉能力时减回去
   function onGain(g, u, a) {
-    if (!a.fx) return;
+    if (!a.fx) { if (a.name === '初萌之芽') sproutApply(g, u, a); return; }
     const grp = grpOfUnit(g, u);
     for (const s of a.fx.segs) {
       const passiveLike = s.passive || (!s.cd && !s.cost && !s.free && !s.charge && !s.counter && !s.card);
@@ -2444,6 +2449,7 @@ body[data-tab=game] main{max-width:1800px}
         }
       });
     }
+    if (a.name === '初萌之芽') sproutApply(g, u, a);
   }
   function onLose(g, u, a) {
     const grp = grpOfUnit(g, u);
@@ -2455,6 +2461,49 @@ body[data-tab=game] main{max-width:1800px}
       for (const k of ['s', 'u']) { const uu = grp.units[k]; for (const pile of ['hand', 'deck', 'discard']) uu[pile] = uu[pile].filter(id => { const c = g.cards[id]; if (c && c.abilityId === a.id && c.kind === 'token') { delete g.cards[id]; n++; return false; } return true; }); }
       if (n) log(g, `【${a.name}】被替换下，移除了${n}张衍生牌`, [grp.id]);
     }
+  }
+  // ---- 带条件的职阶被动（文字解析不出条件，单独结算） ----
+  const hasAb = (u, name) => !!u && !u.dead && (u.abilities || []).some(a => a.name === name);
+  // 【初萌之芽】1点减伤与1点增伤，首名/第二名幻身离场后减伤/增伤各减1
+  function sproutApply(g, u, a) {
+    const grp = grpOfUnit(g, u); const d = g.servantGone || 0;
+    const st = [{ stat: 'dr', n: d >= 1 ? 0 : 1 }, { stat: 'bonus', n: d >= 2 ? 0 : 1 }].filter(e => e.n);
+    a.statApplied = (a.statApplied || []).concat(st);
+    st.forEach(e => applyStat(g, grp, u, e.stat, e.n));
+    if (st.length) log(g, `${unitLabel(g, u)}【初萌之芽】：${st.map(e => STAT_CN[e.stat] + '+1').join('，')}`, [grp.id]);
+  }
+  function sproutDecay(g) {
+    const d = g.servantGone; const stat = d === 1 ? 'dr' : d === 2 ? 'bonus' : null; if (!stat) return;
+    for (const grp of aliveGroups(g)) for (const k of ['s', 'u']) {
+      const u = grp.units[k]; if (u.dead) continue;
+      const a = u.abilities.find(x => x.name === '初萌之芽'); if (!a) continue;
+      const i = (a.statApplied || []).findIndex(e => e.stat === stat); if (i < 0) continue;
+      a.statApplied.splice(i, 1); applyStat(g, grp, u, stat, -1);
+      log(g, `${unitLabel(g, u)}【初萌之芽】第${d}名幻身离场：${STAT_CN[stat]}-1`, [grp.id]);
+    }
+  }
+  // 【混沌量化】本回合进行过至少三次不同颜色的攻击后，本回合内具有2点增伤
+  function chaosTrack(g, u, color) {
+    if (!hasAb(u, '混沌量化') || ['none', 'unknown', '', null, undefined].includes(color)) return;
+    if (!u.atkColors || u.atkColors.r !== g.round) u.atkColors = { r: g.round, c: [], done: false };
+    if (!u.atkColors.c.includes(color)) u.atkColors.c.push(color);
+    if (u.atkColors.c.length >= 3 && !u.atkColors.done) {
+      u.atkColors.done = true;
+      const grp = grpOfUnit(g, u);
+      applyStat(g, grp, u, 'bonus', 2); (u.tmpStats = u.tmpStats || []).push({ stat: 'bonus', n: 2, until: 'roundEnd', src: '混沌量化' });
+      log(g, `${unitLabel(g, u)}【混沌量化】本回合已用三种不同颜色攻击：增伤+2（到回合结束）`, [grp.id]);
+    }
+  }
+  // 【灵格压制】每个战斗阶段内，第二次受到伤害后获得2层[临时][伤害免疫]
+  function soulPress(g, b, u) {
+    if (!b || b.field || !hasAb(u, '灵格压制')) return;
+    if (!u.lgHits || u.lgHits.b !== b.id) u.lgHits = { b: b.id, n: 0 };
+    if (++u.lgHits.n !== 2) return;
+    g.statusDefs = g.statusDefs || {};
+    if (!g.statusDefs['伤害免疫'] || !g.statusDefs['伤害免疫'].prevent) g.statusDefs['伤害免疫'] = Object.assign({ name: '伤害免疫', text: '每1层可防止你受到的一次伤害（包括0点伤害），上限3层。受到伤害时若有层数，则强制触发。' }, g.statusDefs['伤害免疫'] || {}, { prevent: true, max: 3 });
+    const got = addStatus(g, u, '伤害免疫', 2, grpOfUnit(g, u).id);
+    (u.tmpSt = u.tmpSt || []).push({ name: '伤害免疫', n: got });
+    log(g, `${unitLabel(g, u)}【灵格压制】本次战斗第二次受到伤害：获得${got}层[临时][伤害免疫]`, b.groups);
   }
   function applyStat(g, grp, u, stat, n, heal) {
     if (stat === 'apMax') { grp.apMax = (grp.apMax || 4) + n; return; }
@@ -2736,6 +2785,8 @@ body[data-tab=game] main{max-width:1800px}
     };
     (opt.groups || []).forEach((x, i) => addGroup(g, x, i));
     (opt.pool || []).forEach(p => g.pool.push(Object.assign({ pid: 'p' + (g.nextId++) }, p)));
+    // 地点大奖：按地点分的奖池，不进普通替换池；holder = 持有的组
+    g.prizes = (opt.prizes || []).filter(p => p && p.location).map(p => Object.assign({ pid: 'z' + (g.nextId++), holder: null }, p));
     return g;
   }
   function addGroup(g, x, i) {
@@ -2818,6 +2869,7 @@ body[data-tab=game] main{max-width:1800px}
     roundStart(g);
   }
   function roundStart(g) {
+    if (g.round > 0) prizeRoundEnd(g); // 上一回合的结束时点
     g.round++; g.step = 0;
     g.phase = 'prep';
     const oc = openChain(g);
@@ -2834,6 +2886,7 @@ body[data-tab=game] main{max-width:1800px}
         u.ac = 0; // [临时]AC 回合结束清零（如有持续AC由GM修改）
         if (u.tmpExtraMp) { u.extraMp = Math.max(0, u.extraMp - u.tmpExtraMp); u.tmpExtraMp = 0; }
         u.usedRound = 0; // 本回合已使用的技能/宝具数量
+        if (u.tmpSt) { u.tmpSt.forEach(t => addStatus(g, u, t.name, -t.n)); u.tmpSt = null; } // [临时]层数到回合结束消失
         expireStatuses(g, u);
         revertTmp(g, u, 'roundEnd');
         // [临时] 的衍生牌回合结束时消失
@@ -3231,7 +3284,7 @@ body[data-tab=game] main{max-width:1800px}
     let b = g.battles.find(x => x.loc === loc && !x.over);
     if (!b) { b = { id: 'b' + (g.nextId++), loc, groups: [], declarer, forced: !!forced, started: false, over: false, round: 0, order: [], cur: 0, actionsLeft: 0, damaged: false, pending: null, rolls: {}, post: {}, log: [] }; g.battles.push(b); }
     for (const id of gids) {
-      if (!b.groups.includes(id)) b.groups.push(id); const grp = G(g, id); grp.engaged = true; grp.battle = b.id; grp.ap = 0; grp.absorb = 0;
+      if (!b.groups.includes(id)) b.groups.push(id); const grp = G(g, id); grp.engaged = true; grp.battle = b.id; grp.ap = 0; grp.absorb = 0; grp.foughtRound = g.round;
       const pr = g.akasha && g.akasha.progress; if (pr && pr[id]) { delete pr[id]; log(g, '进入战斗，对阿克夏之钥输入魔力中止，进度清零', [id]); }
     }
     markMet(b.groups.map(id => G(g, id)));
@@ -3303,9 +3356,54 @@ body[data-tab=game] main{max-width:1800px}
     for (const id of b.groups) {
       const grp = G(g, id); if (!grp.alive) continue;
       const offer = grp.replacements > 0 ? drawPool(g, 2 + (grp.offerExtra || 0)) : [];
+      // 在大奖地点击杀了幻身：这次替换额外把该地点的大奖作为选项
+      const zl = (b.prizeFor || {})[id];
+      if (zl && grp.replacements > 0) prizesAt(g, zl).forEach(z => offer.push(z.pid));
       b.post[id] = { retreat: null, offer, replaced: offer.length ? null : 'skip' };
     }
     checkBattlePhaseOver(g);
+  }
+  // ---------- 地点大奖 ----------
+  function prizesAt(g, loc) { return (g.prizes || []).filter(z => z.location === loc && !z.holder); }
+  function offerItem(g, pid) { return g.pool.find(x => x.pid === pid) || (g.prizes || []).find(z => z.pid === pid && !z.holder) || null; }
+  // 用 opt（普通池或大奖）替换幻身的能力 old
+  function doReplace(g, grp, opt, oldId, free) {
+    const s = grp.units.s;
+    const old = s.abilities.find(x => x.id === oldId);
+    if (!old) throw new Error('要选一项被替换的能力');
+    if (old.type === 'class') throw new Error('职阶能力不能被替换');
+    onLose(g, s, old);
+    s.abilities = s.abilities.filter(x => x.id !== old.id);
+    for (const zone of ['deck', 'hand', 'discard']) s[zone] = s[zone].filter(id => g.cards[id].abilityId !== old.id);
+    // 换下来的能力：大奖回到对应地点的奖池，其他回普通替换池
+    const oz = old.prizePid && (g.prizes || []).find(z => z.pid === old.prizePid);
+    if (oz) { oz.holder = null; log(g, `地点大奖【${oz.name}】回到了 ${oz.location} 的奖池`, 'all'); }
+    else g.pool.push({ pid: 'p' + (g.nextId++), name: old.name, body: old.body, fx: old.fxExtra || '', type: old.type, hr: old.hr, character: old.character });
+    const isPrize = !!opt.location;
+    if (!isPrize) g.pool = g.pool.filter(x => x.pid !== opt.pid);
+    const na = addAbility(g, s, { name: opt.name, body: opt.body, fx: opt.fx, type: opt.type, hr: opt.hr, character: opt.character });
+    if (isPrize) {
+      opt.holder = grp.id; na.prizePid = opt.pid;
+      fx(g, { type: 'prize', loc: opt.location, name: opt.name });
+      log(g, `有人获得了 ${opt.location} 的地点大奖【${opt.name}】`, 'all');
+    }
+    shuffle(g, s.deck);
+    if (!free) grp.replacements--;
+    log(g, `能力替换：【${old.name}】→【${na.name}】${free ? '（大奖额外替换，不消耗次数）' : `（剩余替换次数 ${grp.replacements}）`}`, [grp.id]);
+    log(g, `${grp.name} 进行了能力替换`, 'gm');
+    return na;
+  }
+  // 回合结束：战斗外在大奖地点完成击杀、且本回合没进战斗的组，获得一次只能选大奖的替换
+  function prizeRoundEnd(g) {
+    for (const grp of aliveGroups(g)) {
+      const z = grp.prizeLate; if (!z) continue;
+      grp.prizeLate = null;
+      if (z.r !== g.round || grp.foughtRound === g.round) continue;
+      const offer = prizesAt(g, z.loc).map(x => x.pid);
+      if (!offer.length) continue;
+      grp.prizeOffer = { loc: z.loc, offer };
+      log(g, `战斗外在 ${z.loc} 完成了击杀：获得一次额外的能力替换机会（只能选 ${z.loc} 的地点大奖）`, [grp.id]);
+    }
   }
   function drawPool(g, n) {
     const idx = g.pool.map((_, i) => i).filter(i => !g.pool[i].offered);
@@ -3419,6 +3517,7 @@ body[data-tab=game] main{max-width:1800px}
     const rawBonus = (+a.bonus || 0) + (atk.bonus || 0) + (u.bonus || 0);
     const bonus = Math.min(rawBonus, dmgBase * 2 > 0 ? dmgBase * 2 : rawBonus); // 增伤上限 = 伤害基准×2
     const dmgType = a.dmgType && a.dmgType !== 'normal' ? a.dmgType : (atk.type || a.dmgType || 'normal');
+    chaosTrack(g, u, color); // 这次攻击之后才算“进行过”
     b.pending = { type: 'respond', from: u.ref, color, fromRainbow, src, base, bonus, dmgType, difficulty: Math.max(1, +a.difficulty || 1) + (atk.diff || 0), note: [a.note, auto.length ? '牌面：' + auto.join('，') : ''].filter(Boolean).join('；'), queue: orderTargets(g, targets), idx: 0, results: [], unrespondable: !!a.unrespondable, aoe: !!(a.aoe || a.loc), onHit: (cfx && cfx.onHit) || [], srcGroup: grp.id };
     if (cfx) {
       const ab = abilityOfCard(g, g.cards[cardId]);
@@ -3539,6 +3638,7 @@ body[data-tab=game] main{max-width:1800px}
     }
     const r = prevented ? { hp: 0, absorbed: 0, reduced: 0, before: tu.hp } : applyDamage(g, tu, p.base + extra, p.bonus, p.dmgType);
     p.results.push({ t: tref, hit: true, dmg: r.hp });
+    if (!prevented) soulPress(g, b, tu);
     fx(g, { type: 'hit', unit: tref, dmg: r.hp, absorbed: r.absorbed, reduced: r.reduced, hp: tu.hp, hpMax: tu.hpMax, dmgType: p.dmgType }, b.groups);
     log(g, `${unitLabel(g, tu)} ${why}，受到${DMG_TYPES[p.dmgType].n} ${r.hp}${stNote.length ? `（${stNote.join('，')}）` : ''}${r.absorbed ? `（AC吸收${r.absorbed}）` : ''}${r.reduced ? `（减伤${r.reduced}）` : ''}，HP ${tu.hp}/${tu.hpMax}`, b.groups);
     // 命中后的效果（牌面上的“命中后令目标获得N层…”）
@@ -3610,7 +3710,16 @@ body[data-tab=game] main{max-width:1800px}
     // 一方死亡，所在组另一方立即退场（特殊能力由GM处理）
     const other = grp.units[u.role === 'servant' ? 'u' : 's'];
     if (!other.dead) { other.dead = true; log(g, `${unitLabel(g, other)} 随之退场`, 'all'); }
+    g.servantGone = (g.servantGone || 0) + 1; sproutDecay(g); // 幻身离场计数（初萌之芽）
     grp.alive = false; grp.engaged = false;
+    // 地点大奖：持有者死亡后回到对应地点的奖池
+    (g.prizes || []).filter(z => z.holder === grp.id).forEach(z => { z.holder = null; log(g, `地点大奖【${z.name}】回到了 ${z.location} 的奖池`, 'all'); });
+    // 在大奖所在地点击杀：战斗中的击杀 → 这场战斗后的替换多出大奖选项；战斗外的击杀 → 回合结束时（本回合没进战斗的话）多一次只能选大奖的替换
+    const killLoc = b && !b.field ? b.loc : grp.loc;
+    if (killer && killer.id !== grp.id && killer.loc === killLoc && prizesAt(g, killLoc).length) {
+      if (b && !b.field) (b.prizeFor = b.prizeFor || {})[killer.id] = killLoc;
+      else killer.prizeLate = { loc: killLoc, r: g.round };
+    }
     if (killer && killer.id !== grp.id) { ['s', 'u'].forEach(k => emit(g, killer.units[k], 'kill'));
       killer.kills++; killer.replacements++;
       (killer.reward = killer.reward || []).push({ victim: grp.name, r: g.round });
@@ -3891,6 +4000,13 @@ body[data-tab=game] main{max-width:1800px}
   function botAct(g) {
     if (!g.groups.some(x => x.bot)) return null;
     const ph = g.phase;
+    // 大奖额外替换：拿第一项大奖，换掉一项非高稀有的能力
+    for (const grp of aliveGroups(g)) {
+      if (!grp.prizeOffer || !groupBot(grp)) continue;
+      const old = grp.units.s.abilities.filter(a => a.type !== 'class').sort((x, y) => (x.hr ? 1 : 0) - (y.hr ? 1 : 0))[0];
+      tryAct(g, grp, 's', old ? { type: 'prizeReplace', pick: grp.prizeOffer.offer[0], replace: old.id } : { type: 'prizeReplace' }, { type: 'prizeReplace' });
+      return { gid: grp.id, type: 'prize' };
+    }
     // 战斗外的攻击：AI目标先响应/处理濒死
     for (const s of (g.strikes || [])) {
       const p = s.pending; if (!p) continue;
@@ -3935,7 +4051,7 @@ body[data-tab=game] main{max-width:1800px}
             if (p.retreat === null) { tryAct(g, grp, 's', { type: 'retreat', to: '' }); return { gid: id, type: 'post', battle: b.id }; }
             if (p.replaced === null) {
               const s = grp.units.s; const old = s.abilities.filter(a => a.type !== 'class').sort((x, y) => (x.hr ? 1 : 0) - (y.hr ? 1 : 0))[0];
-              const pick = p.offer.find(pid => { const o = g.pool.find(x => x.pid === pid); return o && o.hr; });
+              const pick = p.offer.find(pid => { const o = offerItem(g, pid); return o && o.location; }) || p.offer.find(pid => { const o = g.pool.find(x => x.pid === pid); return o && o.hr; });
               tryAct(g, grp, 's', pick && old && !old.hr ? { type: 'replace', pick, replace: old.id } : { type: 'replace', pick: null }, { type: 'replace', pick: null });
               return { gid: id, type: 'post', battle: b.id };
             }
@@ -4147,28 +4263,24 @@ body[data-tab=game] main{max-width:1800px}
           p.retreat = a.to || '';
         } else {
           if (a.pick != null) {
-            const opt = g.pool.find(x => x.pid === a.pick && p.offer.includes(x.pid));
-            if (!opt) throw new Error('只能从抽到的两项里选');
-            const s = grp.units.s;
-            const old = s.abilities.find(x => x.id === a.replace);
-            if (!old) throw new Error('要选一项被替换的能力');
-            onLose(g, s, old);
-            s.abilities = s.abilities.filter(x => x.id !== old.id);
-            // 卡牌类能力的旧牌移出牌堆
-            for (const zone of ['deck', 'hand', 'discard']) s[zone] = s[zone].filter(id => g.cards[id].abilityId !== old.id);
-            g.pool.push({ pid: 'p' + (g.nextId++), name: old.name, body: old.body, fx: old.fxExtra || '', type: old.type, hr: old.hr, character: old.character });
-            g.pool = g.pool.filter(x => x.pid !== opt.pid);
-            const na = addAbility(g, s, opt);
-            // 新的卡牌类能力加入牌堆
-            shuffle(g, s.deck);
-            grp.replacements--;
-            log(g, `能力替换：【${old.name}】→【${na.name}】（剩余替换次数 ${grp.replacements}）`, [grp.id]);
-            log(g, `${grp.name} 进行了能力替换`, 'gm');
+            const opt = p.offer.includes(a.pick) ? offerItem(g, a.pick) : null;
+            if (!opt) throw new Error('只能从抽到的选项里选');
+            doReplace(g, grp, opt, a.replace, false);
           }
           p.offer.forEach(pid => { const x = g.pool.find(y => y.pid === pid); if (x) x.offered = false; });
           p.replaced = a.pick != null ? a.pick : 'skip';
         }
         checkBattlePhaseOver(g);
+        return;
+      }
+      case 'prizeReplace': { // 战斗外击杀后的大奖额外替换（不消耗替换次数）
+        const z = grp.prizeOffer; if (!z) throw new Error('现在没有大奖替换机会');
+        if (a.pick != null) {
+          const opt = z.offer.includes(a.pick) ? offerItem(g, a.pick) : null;
+          if (!opt || !opt.location) throw new Error('这项大奖已经不在了');
+          doReplace(g, grp, opt, a.replace, true);
+        } else log(g, '放弃了大奖替换', [grp.id]);
+        grp.prizeOffer = null;
         return;
       }
       case 'self': { // 玩家自己调整资源（会记日志，GM可见）
@@ -4298,11 +4410,11 @@ body[data-tab=game] main{max-width:1800px}
         const u = U(g, a.unit); const r = applyDamage(g, u, +a.amount || 0, +a.bonus || 0, a.dmgType || 'normal');
         log(g, `${unitLabel(g, u)} 受到${DMG_TYPES[a.dmgType || 'normal'].n} ${r.hp}，HP ${u.hp}/${u.hpMax}${a.note ? '（' + a.note + '）' : ''}`, [u.ref.split(':')[0]]);
         log(g, `GM对 ${unitLabel(g, u)} 造成 ${r.hp}`, 'gm');
-        if (u.hp <= 0 && a.kill) killUnit(g, u, null);
+        if (u.hp <= 0 && a.kill) { const vg = groupOfRef(g, u.ref); killUnit(g, u, g.battles.find(x => x.id === vg.battle && !x.over) || null); }
         return;
       }
       case 'heal': { const u = U(g, a.unit); u.hp = Math.min(u.hpMax, u.hp + (+a.amount || 0)); log(g, `${unitLabel(g, u)} 回复 ${a.amount} HP → ${u.hp}`, [u.ref.split(':')[0]]); return; }
-      case 'kill': { const u = U(g, a.unit); killUnit(g, u, null); return; }
+      case 'kill': { const u = U(g, a.unit); const vg = groupOfRef(g, u.ref); killUnit(g, u, g.battles.find(x => x.id === vg.battle && !x.over) || null); return; }
       case 'actions': { const b = g.battles.find(x => x.id === a.battle); b.actionsLeft = +a.value; return; }
       case 'endBattle': { const b = g.battles.find(x => x.id === a.battle); if (b.pending) b.pending = null; finishBattle(g, b, 'GM结束'); return; }
       case 'cancelPending': { const b = g.battles.find(x => x.id === a.battle); b.pending = null; log(g, 'GM取消了当前攻击', b.groups); return; }
@@ -4386,7 +4498,11 @@ body[data-tab=game] main{max-width:1800px}
     v.fxSeq = g.fxSeq || 0;
     // 能力替换的两个候选
     v.offers = {};
-    g.battles.forEach(b => { const p = b.post[gid]; if (p && p.replaced === null) p.offer.forEach(pid => { const x = g.pool.find(y => y.pid === pid); if (x) v.offers[pid] = x; }); });
+    g.battles.forEach(b => { const p = b.post[gid]; if (p && p.replaced === null) p.offer.forEach(pid => { const x = offerItem(g, pid); if (x) v.offers[pid] = clone(x); }); });
+    if (me.prizeOffer) me.prizeOffer.offer.forEach(pid => { const x = offerItem(g, pid); if (x) v.offers[pid] = clone(x); });
+    Object.values(v.offers).forEach(x => { delete x.holder; });
+    // 地点大奖奖池公开（不显示被谁拿走）
+    v.prizes = (g.prizes || []).map(z => ({ pid: z.pid, name: z.name, location: z.location, type: z.type, body: z.body, taken: !!z.holder }));
     v.openChain = openChain(g);
     v.statusDefs = g.statusDefs || {};
     return v;
@@ -4408,7 +4524,10 @@ body[data-tab=game] main{max-width:1800px}
       groups.push({ name: (b.cls || ('第' + (i + 1))) + '组', start: locs[i % locs.length], servant: { trueName: b.trueName, cls: b.cls, attrs: b.attrs, tactic: b.tactic, player: s.name, abilities }, usurper: Object.assign({ player: s.name }, us) });
     });
     const pool = (draft.field || []).map(id => draft.cards[id]).filter(c => c && !c.location).map(c => ({ name: c.name, body: c.body, fx: c.fx || '', type: c.type, hr: c.hr, character: c.character }));
-    return { groups, pool };
+    // 地点大奖：轮抓开始时单独留下的（老轮抓没有 prizes，就从卡池里找带地点的条目）
+    const prizeIds = draft.prizes || Object.keys(draft.cards).filter(id => draft.cards[id].location);
+    const prizes = prizeIds.map(id => draft.cards[id]).filter(c => c && c.location).map(c => ({ name: c.name, body: c.body, fx: c.fx || '', type: c.type, hr: c.hr, character: c.character, location: c.location }));
+    return { groups, pool, prizes };
   }
 
   const api = { newGame, groupsFromDraft, botAct, botTouches, addGroup, act, viewFor, canRespond, parseColor, colorLabel, adjMoves, chainMoves, freeMoves, scoutTargets, openChain, canFlee, mapOf, layerOf, COLOR_NAME, PHASE_NAME, DMG_TYPES, BEATEN_BY, handSize, MAPS };
@@ -5926,6 +6045,7 @@ body[data-tab=game] main{max-width:1800px}
       }
       case 'keyGain': await sealUse(ev.keys, '获得1枚秘钥', true); break;
       case 'killReward': await banner('击　杀', `${ev.victim} 退场 · 领取击杀奖励`, 'gold'); break;
+      case 'prize': await banner('地点大奖', `有人获得了 ${ev.loc} 的【${ev.name}】`, 'gold'); break;
       case 'ability': { const el = unitEl(ev.unit); if (el) await pop(`【${ev.name}】`, center(rectOf(el)), 'abil', 1100); break; }
     }
   }
@@ -6272,6 +6392,10 @@ body[data-tab=game] main{max-width:1800px}
     const r = (me.reward || [])[0]; if (!r || !me.alive || v.phase === 'over') return '';
     return `<div class="krbar"><span class="krk">击杀</span><span>击杀了 <b>${esc(r.victim)}</b>，可以领取击杀奖励${me.reward.length > 1 ? `（共 ${me.reward.length} 份）` : ''}</span><span class="sp"></span><button class="btn pri sm" data-a="gkillReward">领取奖励</button></div>`;
   }
+  function prizeBar(v, me) {
+    const z = me.prizeOffer; if (!z || !me.alive || v.phase === 'over') return '';
+    return `<div class="krbar"><span class="krk">大奖</span><span>战斗外在 <b>${esc(z.loc)}</b> 完成了击杀，可以额外替换一次（只能选这里的地点大奖）</span><span class="sp"></span><button class="btn pri sm" data-a="gprizeOpen">选择大奖</button></div>`;
+  }
   // 阿克夏之钥：所在地点、携带、自己的输魔进度
   function akashaLine(v, me) {
     const A = v.akasha || {}; if (!A.loc) return '';
@@ -6491,7 +6615,7 @@ body[data-tab=game] main{max-width:1800px}
       bottom = `${promptHTML(v, me, role)}<div class="playrow">${unitBlock(v, me, role, true)}${mateBlock(v, me, mateK)}</div>`;
     }
     const sheet = GS.msheet || '';
-    return `<div class="glay pl"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${rewardBar(v, me)}${bottom}</section></div>
+    return `<div class="glay pl"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${rewardBar(v, me)}${prizeBar(v, me)}${bottom}</section></div>
       ${sheet ? '<div class="mscrim" data-a="gsheet" data-k=""></div>' : ''}<aside class="gside ${sheet ? 'open' : ''}" data-mt="${sheet}"><div class="mgrab"><b>${({ act: '行动', ab: '能力', tn: '真名看破', log: '记录' })[sheet] || ''}</b><button class="btn sm ghost" data-a="gsheet" data-k="">收起</button></div>${sideHTML(v, me, role, activeB)}</aside>
       ${mobileDock(v, me, role, activeB)}</div>`;
   }
@@ -6672,7 +6796,9 @@ body[data-tab=game] main{max-width:1800px}
     }
     if (!btns.length) return '';
     const side = left > 62 ? 'r' : 'l';
-    return `<div class="nmenu ${side} ${top > 60 ? 'up' : ''}" style="left:${left}%;top:${top}%"><div class="nmh"><b>${esc(loc)}</b><button class="x" data-a="gmenuX" aria-label="关闭">×</button></div>${btns.join('')}</div>`;
+    const zs = (v.prizes || []).filter(z => z.location === loc);
+    const zl = zs.length ? `<div class="nmz small">地点大奖：${zs.map(z => z.taken ? `<s title="已被拿走">${esc(z.name)}</s>` : `<b title="${esc(z.body || '')}">${esc(z.name)}</b>`).join('、')}<br><span class="muted">在这里击杀幻身后，替换时可以选</span></div>` : '';
+    return `<div class="nmenu ${side} ${top > 60 ? 'up' : ''}" style="left:${left}%;top:${top}%"><div class="nmh"><b>${esc(loc)}</b><button class="x" data-a="gmenuX" aria-label="关闭">×</button></div>${zl}${btns.join('')}</div>`;
   }
   function candidates(v, me) {
     if (v.phase !== 'action' || me.submitted || me.ap <= 0 || me.engaged) return [];
@@ -6940,8 +7066,8 @@ body[data-tab=game] main{max-width:1800px}
     }
     if (p.replaced === null) {
       const offers = p.offer.map(pid => v.offers[pid]).filter(Boolean);
-      h += `<div class="small muted" style="margin-bottom:10px">能力替换（剩 ${me.replacements} 次）：从下面两项里选一项替换掉幻身的一项能力，或者不换。</div>
-        <div class="cards" style="margin-bottom:12px">${offers.map(o => `<div class="card lib ${GS.f.rPick === o.pid ? 'sel' : ''}" data-a="grpick" data-id="${o.pid}"><div class="ct"><span>${o.type === 'noble' ? '宝具' : '技能'}</span>${o.hr ? '<span class="star">★</span>' : ''}</div><div class="nm">${esc(o.name)}</div><div class="who">${esc(o.character || '')}</div><div class="body">${fmtBody(o.body)}</div></div>`).join('')}</div>
+      h += `<div class="small muted" style="margin-bottom:10px">能力替换（剩 ${me.replacements} 次）：从下面的选项里选一项替换掉幻身的一项能力，或者不换。${offers.some(o => o.location) ? '<b class="gilt">你在这里击杀了幻身，这里的地点大奖也可以选。</b>' : ''}</div>
+        <div class="cards" style="margin-bottom:12px">${offers.map(o => `<div class="card lib ${GS.f.rPick === o.pid ? 'sel' : ''}" data-a="grpick" data-id="${o.pid}"><div class="ct"><span>${o.type === 'noble' ? '宝具' : '技能'}</span>${o.hr ? '<span class="star">★</span>' : ''}${o.location ? `<span class="star">地点大奖·${esc(o.location)}</span>` : ''}</div><div class="nm">${esc(o.name)}</div><div class="who">${esc(o.character || '')}</div><div class="body">${fmtBody(o.body)}</div></div>`).join('')}</div>
         <div class="row"><label class="f">替换掉<select data-on="gf" data-k="rOld">${me.units.s.abilities.filter(a => a.type !== 'class').map(a => `<option value="${a.id}" ${GS.f.rOld === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
         <button class="btn pri" data-a="greplace" ${GS.f.rPick ? '' : 'disabled'}>替换</button><button class="btn" data-a="gnoreplace">不换</button></div>`;
     }
@@ -7277,13 +7403,13 @@ body[data-tab=game] main{max-width:1800px}
       }
       try {
         const me = +q('#sgroup'); const mode = q('#srole'); const n = +q('#scount');
-        const { groups, pool } = Gm.groupsFromDraft(d, null, Math.floor(Math.random() * 1e6));
+        const { groups, pool, prizes } = Gm.groupsFromDraft(d, null, Math.floor(Math.random() * 1e6));
         const mine = d.seats.map((x, i) => i).filter(i => d.seats[i].kept).indexOf(me);
         const order = [groups[mine]].concat(groups.filter((_, i) => i !== mine));
         const used = order.slice(0, n);
         const u = S.usurper || {};
         if (u.name || u.title || Object.values(u.abil || {}).some(Boolean)) used[0].usurper = usurperFromTab();
-        const g = Gm.newGame({ name: '单人对战', mapId: q('#smap'), groups: used, pool: pool.concat(order.slice(n).flatMap(x => x.servant.abilities.filter(a => a.type !== 'class'))) });
+        const g = Gm.newGame({ name: '单人对战', mapId: q('#smap'), groups: used, prizes, pool: pool.concat(order.slice(n).flatMap(x => x.servant.abilities.filter(a => a.type !== 'class'))) });
         g.groups.forEach((x, i) => { x.bot = i === 0 ? { s: !mode.includes('s'), u: !mode.includes('u') } : { s: true, u: true }; });
         g.solo = { group: 'g0', roles: mode.split('') };
         Gm.act(g, { gm: true }, { type: 'start' });
@@ -7294,8 +7420,8 @@ body[data-tab=game] main{max-width:1800px}
       const d = localDraft();
       try {
         const n = +document.querySelector('#gcount').value;
-        const { groups, pool } = Gm.groupsFromDraft(d, null);
-        const g = Gm.newGame({ name: '本地测试', mapId: document.querySelector('#gmap').value, groups: groups.slice(0, n), pool: pool.concat(groups.slice(n).flatMap(x => x.servant.abilities.filter(a => a.type !== 'class'))) });
+        const { groups, pool, prizes } = Gm.groupsFromDraft(d, null);
+        const g = Gm.newGame({ name: '本地测试', mapId: document.querySelector('#gmap').value, groups: groups.slice(0, n), prizes, pool: pool.concat(groups.slice(n).flatMap(x => x.servant.abilities.filter(a => a.type !== 'class'))) });
         GS.local = g; GS.as = 'gm'; LS.set('gameAs', 'gm'); saveLocal(); rerender();
         toast('本地对局已创建：设置起始地点后点开始');
       } catch (e) { toast(e.message, 1); }
@@ -7386,6 +7512,22 @@ body[data-tab=game] main{max-width:1800px}
       });
     },
     // 击杀奖励：一名角色回满MP、抽到手牌上限；再选一项额外奖励
+    gprizeOpen() {
+      const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const z = me.prizeOffer; if (!z) return;
+      const offers = z.offer.map(pid => v.offers[pid]).filter(Boolean);
+      const olds = me.units.s.abilities.filter(a => a.type !== 'class');
+      modal(`<h2>地点大奖替换</h2><div class="sub">战斗外在 ${esc(z.loc)} 完成了击杀：可以额外进行一次能力替换（只能选这里的地点大奖，不消耗替换次数）。</div>
+        <div class="kopts">${offers.map((o, i) => `<label class="kopt"><input type="radio" name="zPick" value="${o.pid}" ${i ? '' : 'checked'}><span><b>【${esc(o.name)}】</b><em class="small muted">${o.type === 'noble' ? '宝具' : '技能'}</em><div class="small">${fmtBody(o.body)}</div></span></label>`).join('') || '<div class="dim">这里的大奖已经被拿走了</div>'}</div>
+        <label class="f" style="margin-top:10px">替换掉<select id="zOld">${olds.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></label>
+        <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" id="zNo">放弃</button><button class="btn" data-close>稍后</button><button class="btn pri" id="zGo" ${offers.length ? '' : 'disabled'}>替换</button></div>`, bg => {
+        const q = s => bg.querySelector(s);
+        q('#zNo').onclick = async () => { if (await send({ type: 'prizeReplace' })) bg.remove(); };
+        q('#zGo').onclick = async () => {
+          const pick = (bg.querySelector('input[name="zPick"]:checked') || {}).value; if (!pick) return;
+          if (await send({ type: 'prizeReplace', pick, replace: q('#zOld').value })) bg.remove();
+        };
+      });
+    },
     gkillReward() {
       const v = viewAs(); const me = v.groups.find(g => g.id === v.me); const r = (me.reward || [])[0]; if (!r) return;
       const alive = ['s', 'u'].filter(k => !me.units[k].dead);

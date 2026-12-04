@@ -265,4 +265,100 @@ function nextRound(g) {
   assert.ok(!pub(c, a).art, '没见过的组还是看不到');
   console.log('✓ 见面信息：人造物范型组合持续展示、人理的重压明牌');
 }
+{
+  // 地点大奖：战斗中在大奖地点击杀 → 替换时多出大奖；持有者死亡后回到奖池；战斗外击杀 → 回合结束多一次只能选大奖的替换
+  const nodes0 = Gm.mapOf({ mapId: 'chains' }).nodes.map(n => n.id);
+  const L = nodes0[0], L2 = nodes0[5];
+  const g = Gm.newGame({ seed: 7, mapId: 'chains', groups: ['P', 'Q', 'R', 'S'].map(n => ({ name: n, start: '', servant: sv([{ name: '普通' + n, body: '[被动]无', type: 'skill' }]), usurper: { name: 'u' + n } })),
+    prizes: [{ name: '大奖甲', body: '[被动]测试', type: 'skill', location: L }, { name: '大奖乙', body: '[被动]测试', type: 'skill', location: L2 }] });
+  Gm.act(g, GM, { type: 'start' }); while (g.phase === 'prep') Gm.act(g, GM, { type: 'advance' });
+  const [p, q, r, s] = g.groups;
+  assert.strictEqual(g.prizes.length, 2); assert.ok(!g.pool.some(x => x.name === '大奖甲'), '大奖不进普通替换池');
+  const vq = Gm.viewFor(g, q.id, 'u'); assert.ok(vq.prizes.some(z => z.name === '大奖甲' && !z.taken), '大奖奖池公开');
+  [p, q].forEach(x => Gm.act(g, GM, { type: 'group', group: x.id, field: 'loc', value: L }));
+  [r, s].forEach(x => Gm.act(g, GM, { type: 'group', group: x.id, field: 'loc', value: nodes0[9] }));
+  [0, 1, 2, 3].forEach(i => Gm.act(g, P(g, i), { type: 'submit', action: { kind: 'pass' } }));
+  assert.strictEqual(g.phase, 'encounter');
+  Gm.act(g, P(g, 0), { type: 'declare', targets: [q.id] }); Gm.act(g, P(g, 1), { type: 'declare', targets: [] });
+  if (g.phase === 'encounter') { Gm.act(g, P(g, 2), { type: 'declare', targets: [] }); Gm.act(g, P(g, 3), { type: 'declare', targets: [] }); }
+  Gm.act(g, P(g, 1), { type: 'answer', choice: 'fight' });
+  assert.ok(p.engaged && q.engaged, '进入交战');
+  q.units.s.lastHitBy = p.id;
+  Gm.act(g, GM, { type: 'kill', unit: q.units.s.ref });
+  const b = g.battles.find(x => x.groups.includes(p.id));
+  assert.strictEqual((b.prizeFor || {})[p.id], L, '记下了在大奖地点的击杀');
+  Gm.act(g, GM, { type: 'endBattle', battle: b.id });
+  const post = b.post[p.id];
+  const zp = g.prizes.find(z => z.name === '大奖甲');
+  assert.ok(post.offer.includes(zp.pid), '替换选项里有这个地点的大奖');
+  assert.ok(Gm.viewFor(g, p.id, 'u').offers[zp.pid], '自己能看到大奖选项');
+  const old = p.units.s.abilities.find(x => x.type !== 'class');
+  const rep0 = p.replacements;
+  Gm.act(g, P(g, 0), { type: 'replace', pick: zp.pid, replace: old.id });
+  assert.strictEqual(zp.holder, p.id); assert.strictEqual(p.replacements, rep0 - 1);
+  assert.ok(p.units.s.abilities.some(x => x.name === '大奖甲'), '获得大奖');
+  assert.ok(g.log.some(l => l.vis === 'all' && /有人获得了.*大奖甲/.test(l.text)), '全屏公示（不写是谁）');
+  assert.ok(Gm.viewFor(g, r.id, 'u').prizes.find(z => z.pid === zp.pid).taken, '其他人看到已被拿走');
+  assert.ok(!g.pool.some(x => x.name === '大奖甲'), '大奖不进普通池');
+  // 战斗外击杀：P 移到 L2，GM 判定 R（也在 L2）死亡，P 本回合进过战斗 → 不给；下回合再来一次
+  nextRound(g);
+  [p, r].forEach(x => Gm.act(g, GM, { type: 'group', group: x.id, field: 'loc', value: L2 }));
+  r.units.s.lastHitBy = p.id;
+  Gm.act(g, GM, { type: 'kill', unit: r.units.s.ref });
+  assert.ok(p.prizeLate && p.prizeLate.loc === L2, '战斗外的大奖地点击杀');
+  nextRound(g);
+  assert.ok(p.prizeOffer && p.prizeOffer.loc === L2, '回合结束时获得大奖替换机会');
+  const zb = g.prizes.find(z => z.name === '大奖乙');
+  const rep1 = p.replacements;
+  const old2 = p.units.s.abilities.find(x => x.name === '大奖甲');
+  Gm.act(g, P(g, 0), { type: 'prizeReplace', pick: zb.pid, replace: old2.id });
+  assert.strictEqual(zb.holder, p.id); assert.strictEqual(p.replacements, rep1, '大奖额外替换不消耗次数'); assert.ok(!p.prizeOffer);
+  assert.ok(!zp.holder && !g.pool.some(x => x.name === '大奖甲'), '换下来的大奖回到地点奖池，不进普通池');
+  // 持有者死亡 → 大奖回到奖池
+  p.units.s.lastHitBy = s.id;
+  Gm.act(g, GM, { type: 'kill', unit: p.units.s.ref });
+  assert.ok(!zp.holder && !zb.holder, '持有者死亡后大奖回到奖池');
+  console.log('✓ 地点大奖：大奖地点击杀可选、公示、持有者死亡回池、战斗外击杀回合结束额外替换');
+}
+{
+  // 轮抓：地点大奖不进卡包，单独留作奖池
+  const { loadEngines: le } = require('../engines.js');
+  const { E } = le(path.join(__dirname, '..', '..', 'index.html'));
+  const cards = [];
+  for (let i = 0; i < 80; i++) cards.push({ id: 'c' + i, name: '技能' + i, body: '[被动]x', type: 'skill', character: '角色' + (i % 20), pool: 'dark' });
+  cards.push({ id: 'z1', name: '大奖一', body: '[被动]x', type: 'skill', location: '时雨台', pool: 'dark' });
+  const d = E.newDraft({ cards, config: { seats: 3, picks: 3, keep: 2, packSize: 8 } });
+  E.start(d);
+  assert.strictEqual(JSON.stringify(d.prizes), '["z1"]', '大奖单独留下');
+  assert.ok(!d.packs.some(pk => pk.includes('z1')), '大奖不在卡包里');
+  console.log('✓ 轮抓：地点大奖不进卡包');
+}
+{
+  // 职阶被动：混沌量化、灵格压制、初萌之芽
+  const abil = id => require('../engines.js').loadEngines(path.join(__dirname, '..', '..', 'index.html')).R.classes.find(c => c.id === id).abilities.map(a => ({ name: a.name, body: a.text, type: 'class' }));
+  const svc = cls => Object.assign(sv(abil(cls)), { cls });
+  const g = Gm.newGame({ seed: 5, mapId: 'chains', groups: ['Chaos', 'Another', 'Missflower', 'Saber'].map(c => ({ name: c, start: '', servant: svc(c), usurper: { name: 'u' } })) });
+  Gm.act(g, GM, { type: 'start' }); while (g.phase === 'prep') Gm.act(g, GM, { type: 'advance' });
+  const [c, an, mf, sa] = g.groups;
+  assert.strictEqual(c.units.s.bonus, 0, '混沌量化开局不加增伤');
+  assert.ok(!(an.units.s.statuses || {})['伤害免疫'], '灵格压制开局没有伤害免疫');
+  assert.strictEqual(mf.units.s.dr, 1); assert.strictEqual(mf.units.s.bonus, 1, '初萌之芽：1减伤1增伤');
+  sa.units.s.lastHitBy = c.id; Gm.act(g, GM, { type: 'kill', unit: sa.units.s.ref });
+  assert.strictEqual(mf.units.s.dr, 0, '首名幻身离场：减伤-1'); assert.strictEqual(mf.units.s.bonus, 1);
+  // 实际打一场：Chaos 用红绿蓝各攻击一次 → 增伤+2；Another 第二次受到伤害 → 2层伤害免疫，第三次被防止
+  g.phase = 'battle';
+  const b = { id: 'bt', loc: c.loc, groups: [c.id, an.id], declarer: c.id, started: true, over: false, round: 1, order: [c.id, an.id], cur: 0, actionsLeft: 9, damaged: false, pending: null, rolls: {}, post: {}, log: [] };
+  g.battles.push(b); c.engaged = an.engaged = true; c.battle = an.battle = 'bt'; an.loc = c.loc;
+  const cs = c.units.s, as = an.units.s; cs.mp = cs.mpMax = 20; as.hp = as.hpMax = 99; as.ac = 0; as.dr = 0;
+  const mkc = (id, color) => { g.cards[id] = { id, kind: 'base', color, name: color }; cs.hand.push(id); return id; };
+  const hit = (id) => { Gm.act(g, { group: c.id, role: 's' }, { type: 'attack', unit: 's', card: id, targets: [as.ref] }); Gm.act(g, { group: an.id, role: 's' }, { type: 'respond', take: true }); };
+  hit(mkc('t1', 'r')); assert.ok(!(as.statuses || {})['伤害免疫']); assert.strictEqual(cs.bonus, 0);
+  hit(mkc('t2', 'r')); assert.strictEqual(as.statuses['伤害免疫'].n, 2, '第二次受到伤害后获得2层伤害免疫'); assert.strictEqual(cs.bonus, 0, '同色不算');
+  const hp = as.hp; hit(mkc('t3', 'g')); assert.strictEqual(as.hp, hp, '伤害免疫防止了伤害'); assert.strictEqual(as.statuses['伤害免疫'].n, 1);
+  assert.strictEqual(cs.bonus, 0, '两种颜色还不够');
+  hit(mkc('t4', 'b')); assert.strictEqual(cs.bonus, 2, '三种不同颜色攻击后增伤+2');
+  assert.ok(cs.tmpStats.some(t => t.src === '混沌量化' && t.until === 'roundEnd'), '到回合结束');
+  console.log('✓ 职阶被动：混沌量化/灵格压制按条件生效，初萌之芽随幻身离场递减');
+}
+
 console.log('全部通过');
