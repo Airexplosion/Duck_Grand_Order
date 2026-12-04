@@ -580,6 +580,26 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .gmap .akglow{animation:akglow 2.4s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,220,130,.9))}
 @keyframes akglow{50%{filter:drop-shadow(0 0 16px rgba(255,236,170,1)) drop-shadow(0 0 4px #fff)}}
 @media(prefers-reduced-motion:reduce){.gmap .akglow{animation:none}}
+/* 令咒（秘钥） */
+.sealsvg{display:block}
+.sealsvg .sst.on{filter:drop-shadow(0 0 4px rgba(255,60,70,.75))}
+.sealsvg .sst.off{fill:rgba(150,30,42,.16);stroke:rgba(214,120,120,.4);stroke-width:1.2;stroke-dasharray:3 3}
+.sealsvg .sextra{font:700 14px var(--serif);fill:#ff8a8f}
+.sealp{display:flex;align-items:center;gap:14px;margin:8px 0;padding:8px 12px;border:1px solid rgba(216,33,47,.35);background:linear-gradient(90deg,rgba(125,10,22,.22),transparent 70%);border-radius:4px}
+.sealp .sealsvg{width:74px;height:74px;flex:none;animation:sealpulse 3.2s ease-in-out infinite}
+.sealp.empty .sealsvg{animation:none;opacity:.6}
+.sealp .sealt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sealp .sealt>.row b{font:900 16px var(--serif);letter-spacing:3px;color:#ff7b80}
+.sealp .sealn{color:#ff7b80;font-size:15px}
+.sealbtn{align-self:flex-start;border-color:rgba(216,33,47,.6)!important;color:#ffb3b6!important}
+@keyframes sealpulse{50%{filter:drop-shadow(0 0 10px rgba(255,50,60,.55))}}
+@media(prefers-reduced-motion:reduce){.sealp .sealsvg{animation:none}}
+.sealmini{display:inline-flex;align-items:center;gap:3px}
+.sealmini .sealsvg{width:20px;height:20px}
+.fxseal{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);width:260px;height:260px;filter:drop-shadow(0 0 28px rgba(255,40,55,.55))}
+.fxseal .sealsvg{width:100%;height:100%}
+.fxbanner.seal{border-color:rgba(255,80,90,.5)}
+.fxbanner.seal b{color:#ff6b72;text-shadow:0 0 18px rgba(255,40,55,.8)}
 .fxtoken{position:fixed;min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:grid;place-items:center;background:#3a2e30;color:#fff;font:700 15px var(--sans);box-shadow:0 0 0 2px var(--paper),0 10px 20px rgba(0,0,0,.6)}
 .fxtoken.me{background:var(--seal)}
 .fxdice{position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);display:flex;gap:14px;background:rgba(27,21,23,.96);border:1px solid var(--line2);padding:14px 18px;border-radius:8px}
@@ -2607,7 +2627,7 @@ body[data-tab=game] main{max-width:1800px}
       ref: gid + ':u', role: 'usurper', name: s.name || s.title || '篡者', title: s.title || '', player: s.player || '',
       attrs: Object.assign({ str: 1, end: 1, mag: 1, act: 1 }, a),
       dmg: val('str'), hpMax: val('end'), hp: val('end'), actions: 0, mpMax: val('mag'), mp: val('mag'), extraMp: 0, handLimit: val('act'),
-      ac: 0, dr: 0, bonus: 0, status: '', dead: false, style: s.style || 'r', styleUsed: false, keys: s.keys != null ? s.keys : 2, arch: s.arch || '',
+      ac: 0, dr: 0, bonus: 0, status: '', dead: false, style: s.style || 'r', styleUsed: false, keys: s.keys != null ? s.keys : 3, arch: s.arch || '',
       deck: [], hand: [], discard: [], abilities: [],
     };
     // 篡者牌堆：每个地点牌一张 + 起始地点额外一张 + 道具牌
@@ -3586,6 +3606,21 @@ body[data-tab=game] main{max-width:1800px}
       case 'attack': attack(g, grp, a); return;
       case 'respond': respond(g, grp, a); return;
       case 'death': deathChoice(g, grp, a); return;
+      // 篡者主动使用一划秘钥（令咒）：扣一划，写明用途，效果交给GM结算
+      case 'useKey': {
+        const us = grp.units.u;
+        if (us.dead) throw new Error('篡者已退场');
+        if (us.keys < 1) throw new Error('没有秘钥了');
+        const fb = g.battles.find(x => x.id === grp.battle && !x.over && x.forced);
+        if (fb && us.keys <= 1) throw new Error('强迫战斗中，最后一划秘钥不能使用');
+        const note = String(a.note || '').trim().slice(0, 200);
+        if (!note) throw new Error('写一下这一划用来做什么');
+        us.keys--;
+        fx(g, { type: 'keyUse', unit: us.ref, keys: us.keys, note }, [grp.id]);
+        log(g, `${unitLabel(g, us)} 使用了一划秘钥：${note}（剩余 ${us.keys} 划）`, [grp.id]);
+        log(g, `${grp.name} 用秘钥：${note} —— 请GM结算效果`, 'gm');
+        return;
+      }
       case 'endTurn': {
         const b = g.battles.find(x => x.id === grp.battle && !x.over);
         if (!b || g.phase !== 'battle') throw new Error('现在不在战斗中');
@@ -5221,6 +5256,30 @@ body[data-tab=game] main{max-width:1800px}
     layer().appendChild(el);
     el.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0 }], { duration: 900, easing: 'ease-out', fill: 'forwards' }).finished.then(() => el.remove());
   }
+  // 令咒（秘钥）纹样：三划——中间的剑形、左右两道弯翼。亮着的划数 = 剩余秘钥；
+  // 用掉的顺序：右翼 → 左翼 → 中间（最后一划）。超过三划的部分用 +N 表示
+  function sealSVG(keys, o = {}) {
+    const lit = n => keys >= n;
+    const id = 'sg' + Math.random().toString(36).slice(2, 7);
+    const wing = 'M58 100 C40 92 22 74 16 46 C14 36 18 26 26 20 C24 32 26 44 32 54 C38 66 48 78 62 86 Z M30 28 C36 30 40 36 40 44 C34 42 30 36 30 28 Z';
+    const stroke = (n, d, extra) => `<path data-st="${n}" class="sst ${lit(n) ? 'on' : 'off'}" d="${d}" ${extra || ''} fill="${lit(n) ? `url(#${id})` : 'none'}"/>`;
+    return `<svg class="sealsvg ${o.cls || ''}" viewBox="0 0 120 120" aria-label="令咒 剩余${keys}划"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b6f"/><stop offset=".55" stop-color="#d8212f"/><stop offset="1" stop-color="#7d0a16"/></linearGradient></defs>
+      ${stroke(1, 'M60 8 C66 24 70 40 68 56 C67 64 64 72 60 80 C56 72 53 64 52 56 C50 40 54 24 60 8 Z M60 86 L67 96 L60 112 L53 96 Z')}
+      ${stroke(2, wing)}
+      ${stroke(3, wing, 'transform="translate(120 0) scale(-1 1)"')}
+      ${keys > 3 ? `<text x="104" y="114" class="sextra">+${keys - 3}</text>` : ''}</svg>`;
+  }
+  async function sealUse(left, note) {
+    const L = layer(); const el = document.createElement('div'); el.className = 'fxseal';
+    el.innerHTML = sealSVG(left + 1); L.appendChild(el);
+    const gone = el.querySelector(`[data-st="${left + 1}"]`);
+    if (reduce()) { await sleep(900); el.remove(); await banner('令　咒', note || '', 'seal'); return; }
+    await el.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.5)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'forwards' }).finished;
+    if (gone) await gone.animate([{ filter: 'brightness(1)', opacity: 1 }, { filter: 'brightness(2.6) drop-shadow(0 0 14px #ff3040)', opacity: 1, offset: .35 }, { filter: 'brightness(.4)', opacity: .12 }], { duration: 1100, easing: 'ease-in', fill: 'forwards' }).finished;
+    banner('令　咒', note || '', 'seal');
+    await el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%,-56%) scale(.9)' }], { duration: 700, delay: 500, fill: 'forwards' }).finished;
+    el.remove();
+  }
   // 圣光：全屏金白闪光 + 从天而降的光柱 + 光晕 + 上升的光点
   function holyLight(at) {
     const L = layer(); const add = (cls, css) => { const el = document.createElement('div'); el.className = cls; Object.assign(el.style, css || {}); L.appendChild(el); return el; };
@@ -5335,7 +5394,7 @@ body[data-tab=game] main{max-width:1800px}
         await sleep(700);
         break;
       }
-      case 'key': { const tEl = unitEl(ev.unit); await pop('秘钥 · 免死', tEl ? center(rectOf(tEl)) : tablePoint(), 'guard', 1300); break; }
+      case 'key': await sealUse(ev.keys, '防止致命伤害'); break;
       case 'death': { const tEl = unitEl(ev.unit); if (tEl && !reduce()) tEl.animate([{ filter: 'none' }, { filter: 'grayscale(1) brightness(.6)' }], { duration: 900, fill: 'forwards' }); await banner(`${ev.name} 退场`, '', 'red'); break; }
       case 'battleEnd': await banner('战斗结束', ev.why); break;
       case 'draw': {
@@ -5358,6 +5417,7 @@ body[data-tab=game] main{max-width:1800px}
       }
       case 'scout': { const n = q(`[data-node="${ev.loc}"]`); if (n) { const c = center(rectOf(n)); ring(c, '#9fb0c9'); setTimeout(() => ring(c, '#9fb0c9'), 220); await sleep(380); } break; }
       case 'encounter': await banner('遭　遇', ev.loc, 'gold'); break;
+      case 'keyUse': await sealUse(ev.keys, ev.note); break;
       case 'trueName': await banner(ev.ok ? '真名看破' : '看破失败', (names[ev.target] || '') + (ev.ok ? ' · 真名已揭晓' : ' · 不对，可以再猜'), ev.ok ? 'gold' : 'red'); break;
       case 'akasha': {
         const n = q(`[data-node="${ev.loc}"]`);
@@ -5390,7 +5450,7 @@ body[data-tab=game] main{max-width:1800px}
   }
   function reset(key) { delete ST.seen[key]; }
 
-  window.SGFx = { before, after, reset, banner, pop, avoidPop, holyLight };
+  window.SGFx = { before, after, reset, banner, pop, avoidPop, holyLight, sealSVG, sealUse };
 })();
 </script>
 <script>/* 时缝之战 · 对局界面（玩家视角 / GM视角 / 本地测试） */
@@ -5678,9 +5738,19 @@ body[data-tab=game] main{max-width:1800px}
         <span class="stat">减伤 <b>${u.dr}</b><button class="tiny" data-a="gself" data-k="${ref}|dr|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|dr|1">＋</button></span>
         <span class="stat">伤害 <b>${u.dmg}</b>${u.bonus ? `<i class="ex">增伤${u.bonus}</i>` : ''}</span>${isS ? `<span class="stat">动作 <b>${u.actions}</b></span>` : `<span class="stat">秘钥 <b>${u.keys}</b></span><span class="stat">风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || u.style)}</b>${u.styleUsed ? '<i class="ex">已用</i>' : ''}</span>`}<span class="stat">手牌上限 <b>${u.handLimit}</b></span><button class="btn sm ghost medit" data-a="gmedit">${GS.medit ? '完成' : '调整'}</button>
       </div>${stChips(v, u, ref, true)}
+      ${isS ? '' : sealPanel(v, grp, u)}
       ${handFan(v, u, { act: 'gpick', sel: GS.sel, big: true })}
       <div class="row small mpa">${GS.sel.some(id => u.hand.includes(id)) ? `<button class="btn sm" data-a="gdiscardSel" data-k="${k}">弃置选中的牌</button><button class="btn sm ghost" data-a="gclearSel">取消选择</button>` : '<span class="dim">点手牌可以选中（用于消耗、弃置）</span>'}<span class="sp"></span><button class="btn sm ghost" data-a="gdraw" data-k="${k}">摸一张（能力效果）</button></div>
     </div>`;
+  }
+  // 篡者的令咒（秘钥）：纹样显示剩余划数；可以主动用一划（写明用途交给GM），濒死时在弹窗里用
+  function sealPanel(v, grp, u) {
+    const svg = window.SGFx ? SGFx.sealSVG(u.keys) : '';
+    const fb = (v.battles || []).find(x => x.id === grp.battle && !x.over && x.forced);
+    const locked = fb && u.keys <= 1;
+    return `<div class="sealp ${u.keys ? '' : 'empty'}">${svg}<div class="sealt"><div class="row" style="gap:8px"><b>令咒</b><span class="small muted">秘钥 · 剩余 <b class="sealn">${u.keys}</b> 划</span></div>
+      <div class="small muted">濒死时可用一划防止致命伤害（会自动弹出）。其他用途：写明要做什么，由GM结算。${locked ? '<br><span class="warn">强迫战斗中，最后一划不能使用。</span>' : ''}</div>
+      ${u.dead ? '' : `<button class="btn sm sealbtn" data-a="gkeyUse" ${!u.keys || locked ? 'disabled' : ''}>使用一划…</button>`}</div></div>`;
   }
   // 队友：数值 + 手牌（同组互相看得到；点手牌可以选中用于消耗，点「切换操作」去替队友出牌）
   // fold：战斗中手机上默认只显示一行，点开看队友数值和手牌
@@ -5690,7 +5760,7 @@ body[data-tab=game] main{max-width:1800px}
     const hidden = u.handHidden || !Array.isArray(u.hand);
     const n = hidden ? u.handCount : u.hand.length;
     return `<div class="mate ${u.dead ? 'deadu' : ''} ${fold ? 'fold' : ''} ${fold && GS.mateOpen ? 'open' : ''}" data-unit="${u.ref}"><div class="mth">${fold ? `<button class="mfold" data-a="gmateOpen">${GS.mateOpen ? '▾' : '▸'} 队友 · ${isS ? esc(u.cls || '幻身') : '篡者'}<span class="muted">HP ${u.hp}/${u.hpMax}　手牌 ${n}</span></button>` : ''}<span class="mtt">队友 · ${isS ? esc(u.cls || '幻身') : '篡者'}${u.name && u.name !== '篡者' && u.name !== '幻身' ? `<span class="muted">${esc(u.name)}</span>` : ''}</span><span class="sp"></span>${u.dead ? '' : `<button class="btn sm ghost" data-a="gctl" data-k="${k}">切换操作队友</button>`}</div>
-      <div class="mts"><span>HP <b>${u.hp}</b>/${u.hpMax}</span>${bar(u.hp, u.hpMax, '', u.ref)}<span>MP <b>${u.mp}</b>${u.extraMp ? '+' + u.extraMp : ''}</span><span>AC <b>${u.ac}</b></span>${!isS ? `<span>秘钥 <b>${u.keys}</b></span><span>风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || '')}</b></span>` : `<span>动作 <b>${u.actions}</b></span>`}</div>
+      <div class="mts"><span>HP <b>${u.hp}</b>/${u.hpMax}</span>${bar(u.hp, u.hpMax, '', u.ref)}<span>MP <b>${u.mp}</b>${u.extraMp ? '+' + u.extraMp : ''}</span><span>AC <b>${u.ac}</b></span>${!isS ? `<span class="sealmini" title="令咒（秘钥）剩余 ${u.keys} 划">${window.SGFx ? SGFx.sealSVG(u.keys) : ''}<b>${u.keys}</b></span><span>风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || '')}</b></span>` : `<span>动作 <b>${u.actions}</b></span>`}</div>
       ${hidden ? `<div class="backs">${Array.from({ length: Math.min(n, 8) }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<span>手牌 ${n}</span></div>`
         : `<div class="matehand">${u.hand.map(id => { const c = v.cards[id]; return c ? `<button class="${pcClass(c)} mini ${GS.sel.includes(id) ? 'on' : ''}" data-a="gpick" data-id="${id}" title="${esc(cardTip(c))}">${face(c)}</button>` : ''; }).join('') || '<span class="dim small">没有手牌</span>'}</div>`}
       ${stChips(v, u, u.ref, false)}${u.status ? `<div class="small muted">${esc(u.status)}</div>` : ''}</div>`;
@@ -6699,6 +6769,11 @@ body[data-tab=game] main{max-width:1800px}
       if (await send({ type: 'submit', action: { kind: 'build', card, remove: t.dataset.k || undefined } })) GS.menu = null;
     },
     async gsimple(t) { if (await send({ type: 'submit', action: { kind: t.dataset.k } })) GS.menu = null; },
+    async gkeyUse() {
+      const note = await ask('这一划令咒用来做什么？效果由GM结算。', { title: '使用令咒（秘钥）', input: '例如：命令幻身全力攻击 / 令幻身立刻撤退', yes: '使用一划' });
+      if (note != null && note.trim()) send({ type: 'useKey', note: note.trim() });
+      else if (note != null) toast('要写明用途', 1);
+    },
     async gakashaAct() { const note = await ask('对阿克夏之钥做什么？', { title: '阿克夏之钥', input: '输入魔力', yes: '提交' }); if (note != null) send({ type: 'submit', action: { kind: 'akasha', note } }); },
     gabPick() {
       const v = viewAs(); const me = v.groups.find(g => g.id === v.me);
