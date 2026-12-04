@@ -128,4 +128,54 @@ function nextRound(g) {
   assert.throws(() => Gm.act(g2, P(g2, 0), { type: 'useAbility', unit: 's', abilityId: 'tst', free: true, stylePay: { n: 1 } }), /用过战术风格/);
   console.log('✓ 秘钥①回满MP/弃抽、②立即移动；战术风格万色宣言攻击、替幻身代付色卡');
 }
+// ---------- 篡者范型 ----------
+{
+  const base = (g, i) => g.groups[i].units.u;
+  const g0 = mk(['N', 'X']); const ref = base(g0, 0);
+  const g = mk(['武', '法', '现', '异', '魔', '地', '非', '圣', '人', '伽'], {
+    武: { arch: '武术家' }, 法: { arch: '法师', style: 'rainbow' }, 现: { arch: '现代人' }, 异: { arch: '异化者' }, 魔: { arch: '魔眼使', style: 'none' },
+    地: { arch: '地脉守护者' }, 非: { arch: '非法参战者' }, 圣: { arch: '圣堂代行者' }, 人: { arch: '人理救世者' }, 伽: { arch: '伽蓝人偶师' },
+  });
+  const [W, F, X, Y, M, D, I, S, R, Gl] = g.groups;
+  assert.ok(g.log.some(l => l.vis === 'all' && /本局篡者范型：.*武术家×1/.test(l.text)), '开局公开范型数量');
+  assert.strictEqual(W.units.u.dmg, ref.dmg + 1, '武术家伤害+1'); assert.strictEqual(W.units.u.styleMax, 2);
+  assert.strictEqual(F.units.u.mpMax, ref.mpMax + 1, '法师MP+1');
+  assert.strictEqual(X.units.u.handLimit, ref.handLimit + 1, '现代人手牌+1'); assert.strictEqual(X.adjMax, 2); assert.strictEqual(X.freeMove, 1);
+  assert.strictEqual(Y.apMax, 5, '异化者行动点+1'); assert.strictEqual(Y.ap, 5);
+  assert.strictEqual(M.scoutRange, 2); assert.strictEqual(M.units.u.ownActions, 2);
+  assert.ok(Gm.scoutTargets(g, M.loc, 2).main.length > Gm.scoutTargets(g, M.loc).main.length, '魔眼使侦查范围更大');
+  assert.strictEqual(D.replacements, 3, '地脉守护者替换+1'); assert.ok(D.units.u.extraMp >= 1, '准备阶段+1额外MP');
+  assert.strictEqual(I.units.u.keys, 0, '非法参战者没有秘钥');
+  assert.strictEqual(R.adjMax, 0); assert.ok(R.adjMoved, '人理救世者不能相邻移动');
+  const burden = [...R.units.u.deck, ...R.units.u.hand].filter(id => g.cards[id].kind === 'burden');
+  assert.strictEqual(burden.length, 1, '一张人理的重压');
+  assert.strictEqual(Gl.shMax, 4); assert.strictEqual(Gl.units.u.handLimit, ref.handLimit + 2);
+  const threads = [...Gl.units.u.deck, ...Gl.units.u.hand, ...Gl.units.u.discard].filter(id => g.cards[id].thread);
+  assert.strictEqual(threads.length, 2, '起始地点两张牌变为伽蓝的丝线');
+  // 现代人：两次相邻移动 + 无视路径
+  const who = i => ({ group: g.groups[i].id, role: 'u' });
+  const others = g.groups.filter((_, i) => i !== 2);
+  const passAll = () => others.forEach(o => { if (o.ap > 0 && !o.engaged && !o.submitted && g.phase === 'action') Gm.act(g, { group: o.id, role: 'u' }, { type: 'submit', action: { kind: 'pass' } }); });
+  // 把大家分散开免得遭遇
+  g.groups.forEach((o, i) => Gm.act(g, GM, { type: 'group', group: o.id, field: 'loc', value: Gm.mapOf(g).nodes[i % Gm.mapOf(g).nodes.length].id }));
+  const a1 = Gm.adjMoves(g, X.loc)[0];
+  if (a1) {
+    Gm.act(g, who(2), { type: 'submit', action: { kind: 'move', mode: 'adj', to: a1.to } }); passAll();
+    assert.ok(!X.adjMoved, '现代人第一次相邻移动后还能再走');
+  }
+  // 人理的重压：不能用来响应/消耗，离开手牌流失5HP
+  const us = R.units.u; const bid = burden[0];
+  if (!us.hand.includes(bid)) { us.deck = us.deck.filter(x => x !== bid); us.hand.push(bid); }
+  const hp0 = us.hp;
+  Gm.act(g, { group: R.id, role: 'u' }, { type: 'discard', unit: 'u', card: bid });
+  assert.strictEqual(us.hp, hp0 - 5, '重压离开手牌流失5HP');
+  // 圣堂代行者：反制一次攻击
+  Gm.act(g, GM, { type: 'group', group: W.id, field: 'loc', value: S.loc });
+  Gm.act(g, { group: W.id, role: 'u' }, { type: 'attack', unit: 'u', source: 'style', targets: [S.units.s.ref] });
+  Gm.act(g, { group: S.id, role: 'u' }, { type: 'respond', counter: true });
+  assert.strictEqual(S.units.u.keys, 1); assert.strictEqual(S.counterKey, 0, '反制只有一次');
+  // 武术家：风格每回合两次
+  assert.ok(!W.units.u.styleUsed, '武术家用了一次风格后还能再用');
+  console.log('✓ 篡者范型：数值、移动次数、侦查范围、独立动作、据点上限、秘钥、人理的重压、伽蓝的丝线、圣堂反制');
+}
 console.log('全部通过');
