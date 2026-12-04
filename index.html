@@ -585,12 +585,15 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .sealsvg .sst.on{filter:drop-shadow(0 0 4px rgba(255,60,70,.75))}
 .sealsvg .sst.off{fill:rgba(150,30,42,.16);stroke:rgba(214,120,120,.4);stroke-width:1.2;stroke-dasharray:3 3}
 .sealsvg .sextra{font:700 14px var(--serif);fill:#ff8a8f}
-.sealp{display:flex;align-items:center;gap:14px;margin:8px 0;padding:8px 12px;border:1px solid rgba(216,33,47,.35);background:linear-gradient(90deg,rgba(125,10,22,.22),transparent 70%);border-radius:4px}
+.sealp{display:inline-flex;align-items:center;justify-content:center;margin:8px 0;padding:6px;border:1px solid rgba(216,33,47,.35);background:radial-gradient(circle,rgba(125,10,22,.28),transparent 72%);border-radius:50%;cursor:pointer;color:inherit;font:inherit;transition:border-color .2s,transform .2s}
+.sealp:hover,.sealp:focus-visible{border-color:rgba(255,80,90,.8);transform:scale(1.05);outline:none}
+.sealp.locked{border-style:dashed}
+.sealbig .sealsvg{width:64px;height:64px}
 .sealp .sealsvg{width:74px;height:74px;flex:none;animation:sealpulse 3.2s ease-in-out infinite}
 .sealp.empty .sealsvg{animation:none;opacity:.6}
 .sealp .sealt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sealp .sealt>.row b{font:900 16px var(--serif);letter-spacing:3px;color:#ff7b80}
-.sealp .sealn{color:#ff7b80;font-size:15px}
+.sealn{color:#ff7b80;font-size:15px}
 .sealbtn{align-self:flex-start;border-color:rgba(216,33,47,.6)!important;color:#ffb3b6!important}
 @keyframes sealpulse{50%{filter:drop-shadow(0 0 10px rgba(255,50,60,.55))}}
 @media(prefers-reduced-motion:reduce){.sealp .sealsvg{animation:none}}
@@ -6373,9 +6376,8 @@ body[data-tab=game] main{max-width:1800px}
     const svg = window.SGFx ? SGFx.sealSVG(u.keys) : '';
     const fb = (v.battles || []).find(x => x.id === grp.battle && !x.over && x.forced);
     const locked = fb && u.keys <= 1;
-    return `<div class="sealp ${u.keys ? '' : 'empty'}">${svg}<div class="sealt"><div class="row" style="gap:8px"><b>令咒</b><span class="small muted">秘钥 · 剩余 <b class="sealn">${u.keys}</b> 枚</span></div>
-      <div class="small muted">濒死时可用一枚防止致命伤害（会自动弹出）。也可以：回满MP、弃抽补满手牌、整组立即移动（战斗中为强制撤退），或写明其他用途交给GM。${locked ? '<br><span class="warn">强迫战斗中，最后一枚不能使用。</span>' : ''}</div>
-      ${u.dead ? '' : `<button class="btn sm sealbtn" data-a="gkeyUse" ${!u.keys || locked ? 'disabled' : ''}>使用秘钥…</button>`}</div></div>`;
+    // 平时只显示令咒纹样；点开才有说明和使用
+    return `<button class="sealp ${u.keys ? '' : 'empty'} ${locked ? 'locked' : ''}" data-a="gkeyUse" title="令咒 · 剩余 ${u.keys} 枚（点击查看说明、使用）" aria-label="令咒，剩余 ${u.keys} 枚">${svg}</button>`;
   }
   // 范型在对局里的效果（鼠标悬停看）
   function archTip(grp) {
@@ -7478,16 +7480,23 @@ body[data-tab=game] main{max-width:1800px}
       const why = !dests.length ? '没有能去的地点' : b ? `战斗第二轮之后才能强制撤退${b.started ? `（现在第${b.round}轮）` : '（还没开战）'}` : declared ? '被宣战中不能离开' : '遭遇结算中，稍后再用';
       const unitSel = id => `<select id="${id}">${['u', 's'].filter(k => !me.units[k].dead).map(k => `<option value="${k}">${k === 's' ? '幻身' : '篡者'}</option>`).join('')}</select>`;
       const sel = k => GS.sel.filter(id => me.units[k].hand.includes(id)).length;
-      modal(`<h2>使用秘钥</h2><div class="sub">剩余 ${me.units.u.keys} 枚，用一枚做下面其中一件事。</div>
+      const us = me.units.u;
+      const fb = (v.battles || []).find(x => x.id === me.battle && !x.over && x.forced);
+      const locked = fb && us.keys <= 1;
+      const canUse = !us.dead && us.keys > 0 && !locked;
+      modal(`<div class="row" style="gap:14px;align-items:center">${window.SGFx ? `<span class="sealbig">${SGFx.sealSVG(us.keys)}</span>` : ''}<div><h2 style="margin:0">令咒</h2><div class="sub" style="margin:4px 0 0">秘钥 · 剩余 <b class="sealn">${us.keys}</b> 枚</div></div></div>
+        <div class="small muted" style="margin:10px 0 12px">濒死时可用一枚防止致命伤害（会自动弹出）。也可以：回满MP、弃抽补满手牌、整组立即移动（战斗中为强制撤退），或写明其他用途交给GM。${locked ? '<br><span class="warn">强迫战斗中，最后一枚不能使用。</span>' : ''}${us.dead ? '<br><span class="warn">篡者已退场。</span>' : !us.keys ? '<br><span class="warn">已经没有秘钥了。</span>' : ''}</div>
+        ${canUse ? `<div class="ush">用一枚做下面其中一件事</div>
         <div class="kopts">
           <label class="kopt"><input type="radio" name="kUse" value="mp" checked><span><b>① 回复所有MP</b>${unitSel('kUMp')}</span></label>
           <label class="kopt"><input type="radio" name="kUse" value="redraw"><span><b>① 弃抽</b>${unitSel('kURd')}<em class="small muted">弃置手牌里已选中的牌（篡者 ${sel('u')} 张 / 幻身 ${sel('s')} 张），再补满手牌</em></span></label>
           <label class="kopt ${moveOk ? '' : 'dis'}"><input type="radio" name="kUse" value="move" ${moveOk ? '' : 'disabled'}><span><b>② ${b ? '强制撤退' : '整组立即移动一次'}</b>${dests.length ? `<select id="kTo">${dests.map(l => `<option>${esc(l)}</option>`).join('')}</select>` : ''}${moveOk ? '' : `<em class="small warn">${esc(why)}</em>`}</span></label>
           <label class="kopt"><input type="radio" name="kUse" value="note"><span><b>其他用途</b><input type="text" id="kNote" placeholder="例如：令幻身释放宝具（由GM结算）"></span></label>
         </div>
-        <div class="small muted">防止致命伤害会在濒死时自动弹出。</div>
-        <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>取消</button><button class="btn pri sealbtn" id="kGo">使用一枚秘钥</button></div>`, bg => {
+        ` : ''}
+        <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>${canUse ? '取消' : '关闭'}</button>${canUse ? '<button class="btn pri sealbtn" id="kGo">使用一枚秘钥</button>' : ''}</div>`, bg => {
         const q = s => bg.querySelector(s);
+        if (!canUse) return;
         q('#kNote').onfocus = () => { q('input[value="note"]').checked = true; };
         q('#kGo').onclick = async () => {
           const use = (bg.querySelector('input[name="kUse"]:checked') || {}).value;
