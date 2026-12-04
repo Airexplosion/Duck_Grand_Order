@@ -631,6 +631,8 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .fxbanner.seal b{color:#ff6b72;text-shadow:0 0 18px rgba(255,40,55,.8)}
 .fxtoken{position:fixed;min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:grid;place-items:center;background:#3a2e30;color:#fff;font:700 15px var(--sans);box-shadow:0 0 0 2px var(--paper),0 10px 20px rgba(0,0,0,.6)}
 .fxtoken.me{background:var(--seal)}
+.fxtoken.ic{width:44px;height:44px;min-width:0;padding:0;border-radius:50%;background:radial-gradient(circle,#3a2e30 55%,#241b1d)}
+.fxtoken.ic img{width:38px;height:38px;object-fit:contain;pointer-events:none}
 .fxdice{position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);display:flex;gap:14px;background:rgba(27,21,23,.96);border:1px solid var(--line2);padding:14px 18px;border-radius:8px}
 .fxdice div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:90px}
 .fxdice span{font:700 14px var(--serif)}
@@ -777,6 +779,13 @@ body[data-tab=game] main{max-width:1800px}
 .todo .tdw{color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .todo .no{color:var(--dim);font-size:11px;margin-right:4px}
 .todo ul{margin:6px 0 0;padding-left:16px;font-size:12.5px;line-height:1.6;color:#c9d2df}
+.todo.go{cursor:pointer;transition:background .15s}
+.todo.go:hover{background:rgba(159,176,201,.15)}
+.abh[data-tip]{cursor:help;border-bottom:1px dashed rgba(243,213,138,.6)}
+.gmfocus{margin:0 0 10px;padding:9px 14px;border:1px solid #9fb0c9;border-radius:4px;background:rgba(159,176,201,.1)}
+.gmfocus .krk{font:900 14px var(--serif);letter-spacing:3px;color:#9fb0c9;margin-right:10px}
+.gmfocus .todo{margin:8px 0 0}
+.hovtip{position:fixed;z-index:9999;max-width:340px;padding:10px 12px;border-radius:6px;background:#1d1719;border:1px solid rgba(216,179,90,.55);box-shadow:0 10px 28px rgba(0,0,0,.6);font-size:12.5px;line-height:1.65;color:#e6dccb;white-space:pre-wrap;pointer-events:none}
 .gtools summary{cursor:pointer;color:var(--muted);font-size:13px}
 .glog{max-height:none;border-top:0;padding-top:0}
 .lgrp{border-top:1px solid var(--line)}
@@ -5981,8 +5990,9 @@ body[data-tab=game] main{max-width:1800px}
       s.animate([{ transform: 'translateY(0) scale(.4)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translateY(${-120 - Math.random() * 180}px) scale(1)`, opacity: 0 }], { duration: 1400 + Math.random() * 1200, delay: 300 + Math.random() * 700, easing: 'ease-out', fill: 'both' }).finished.then(() => s.remove());
     }
   }
-  async function token(text, from, to, mine) {
-    const el = document.createElement('div'); el.className = 'fxtoken' + (mine ? ' me' : ''); el.textContent = text;
+  async function token(text, from, to, mine, icon) {
+    const el = document.createElement('div'); el.className = 'fxtoken' + (mine ? ' me' : '') + (icon ? ' ic' : '');
+    if (icon) { const im = document.createElement('img'); im.src = icon; im.alt = text; im.draggable = false; el.appendChild(im); } else el.textContent = text;
     el.style.left = from.x + 'px'; el.style.top = from.y + 'px';
     layer().appendChild(el);
     const dx = to.x - from.x, dy = to.y - from.y;
@@ -6094,7 +6104,7 @@ body[data-tab=game] main{max-width:1800px}
       }
       case 'move': {
         const a = q(`[data-node="${ev.from}"]`), b = q(`[data-node="${ev.to}"]`);
-        if (a && b) await token(ev.flee ? '逃' : (ev.group === me ? '我' : (names[ev.group] || '?').slice(0, 2)), center(rectOf(a)), center(rectOf(b)), ev.group === me);
+        if (a && b) await token(ev.flee ? '逃' : (ev.group === me ? '我' : (names[ev.group] || '?').slice(0, 2)), center(rectOf(a)), center(rectOf(b)), ev.group === me, (ctx.icons || {})[ev.group]);
         break;
       }
       case 'scout': { const n = q(`[data-node="${ev.loc}"]`); if (n) { const c = center(rectOf(n)); ring(c, '#9fb0c9'); setTimeout(() => ring(c, '#9fb0c9'), 220); await sleep(380); } break; }
@@ -6693,7 +6703,7 @@ body[data-tab=game] main{max-width:1800px}
       bottom = `${promptHTML(v, me, role)}<div class="playrow">${unitBlock(v, me, role, true)}${mateBlock(v, me, mateK)}</div>`;
     }
     const sheet = GS.msheet || '';
-    return `<div class="glay pl"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${rewardBar(v, me)}${prizeBar(v, me)}${absorbBar(v, me)}${bottom}</section></div>
+    return `<div class="glay pl"><div class="gmain"><section class="gtop">${top}</section><section class="gbot">${gmFocusBar(v)}${rewardBar(v, me)}${prizeBar(v, me)}${absorbBar(v, me)}${bottom}</section></div>
       ${sheet ? '<div class="mscrim" data-a="gsheet" data-k=""></div>' : ''}<aside class="gside ${sheet ? 'open' : ''}" data-mt="${sheet}"><div class="mgrab"><b>${({ act: '行动', ab: '能力', tn: '真名看破', log: '记录' })[sheet] || ''}</b><button class="btn sm ghost" data-a="gsheet" data-k="">收起</button></div>${sideHTML(v, me, role, activeB)}</aside>
       ${mobileDock(v, me, role, activeB)}</div>`;
   }
@@ -7204,15 +7214,35 @@ body[data-tab=game] main{max-width:1800px}
     const items = (v.log || []).filter(l => l.vis === 'gm' && TODO_RE.test(l.text) && !done[todoKey(l)]);
     if (!items.length) return '';
     const show = GS.gmTodoAll ? items : items.slice(-4);
+    GS.todoCards = {};
     const card = l => {
       const m = l.text.match(/^GM请结算：(.+?)(【[^】]+】)(.*)$/);
+      const grp = m && v.groups.find(g => g.name === m[1].replace(/\s*的\s*$/, '').trim());
+      const tip = m ? abilityTip(v, grp, m[2].slice(1, -1)) : '';
       const head = m ? `<span class="tdw">${esc(m[1])}</span>` : '';
       const body = (m ? m[3] : l.text).replace(/^[：:]/, '').split(/[；;]|　/).map(x => x.trim()).filter(Boolean);
-      return `<div class="todo"><div class="tdh"><span class="no">${l.r}${l.s ? '.' + l.s : ''}</span>${head || '<b>提醒</b>'}<span class="sp"></span><button class="btn sm ghost" data-a="gtodo" data-k="${esc(todoKey(l))}">已处理</button></div>
-        ${m ? `<div class="tdt">${esc(m[2])}</div>` : ''}<ul>${body.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+      const key = todoKey(l);
+      const inner = `<div class="tdh"><span class="no">${l.r}${l.s ? '.' + l.s : ''}</span>${head || '<b>提醒</b>'}<span class="sp"></span><button class="btn sm ghost" data-a="gtodo" data-k="${esc(key)}">已处理</button></div>
+        ${m ? `<div class="tdt"><span class="abh" ${tip ? `data-tip="${esc(tip)}"` : ''}>${esc(m[2])}</span></div>` : ''}<ul>${body.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      GS.todoCards[key] = inner;
+      const bt = grp && (v.battles || []).find(b => !b.over && b.groups.includes(grp.id));
+      return `<div class="todo ${grp ? 'go' : ''}" ${grp ? `data-a="gtodoGo" data-k="${grp.id}|${esc(key)}" title="点击进入${bt ? ' ' + esc(bt.loc) + ' 的战斗' : ' ' + esc(grp.name) + ' 的视角'}处理"` : ''}>${inner}</div>`;
     };
     return `<div class="sblock gtodo"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">待你处理</h3><em class="tdn">${items.length}</em><span class="sp"></span><button class="btn sm ghost" data-a="gtodo" data-k="*">全部已处理</button></div>
       ${show.slice().reverse().map(card).join('')}${items.length > show.length ? `<button class="btn sm ghost" data-a="gtodoAll">还有 ${items.length - show.length} 条更早的</button>` : GS.gmTodoAll && items.length > 4 ? '<button class="btn sm ghost" data-a="gtodoAll">只看最近的</button>' : ''}</div>`;
+  }
+  // 能力名 → 效果文本（悬停提示用）：先找这一组的，找不到再找全场
+  function abilityTip(v, grp, name) {
+    const find = gs => { for (const g of gs) for (const k of ['s', 'u']) { const a = (((g.units || {})[k] || {}).abilities || []).find(x => x.name === name); if (a) return a.body || a.text || ''; } return ''; };
+    return (grp && find([grp])) || find(v.groups || []) || Object.values(v.cards || {}).map(c => c && c.name === name && (c.body || c.text)).find(Boolean) || '';
+  }
+  // GM 从待办进入某组视角时，顶上一条提示：要处理什么、处理完、回到GM
+  function gmFocusBar(v) {
+    const f = GS.gmFocus; if (!f || !amGM() || GS.as === 'gm') return '';
+    const grp = v.groups.find(g => g.id === f.gid) || {};
+    const bt = (v.battles || []).find(b => !b.over && b.groups.includes(f.gid));
+    return `<div class="gmfocus"><div class="row"><span class="krk">GM</span><span>以 <b>${esc(grp.name || '')}</b> 的视角查看${bt ? ` · ${esc(bt.loc)} 的战斗` : ''}</span><span class="sp"></span><button class="btn sm" data-a="gas" data-k="gm">返回GM</button></div>
+      ${GS.todoCards && GS.todoCards[f.key] ? `<div class="todo">${GS.todoCards[f.key]}</div>` : ''}</div>`;
   }
   function gmWaiting(v) {
     const alive = v.groups.filter(g => g.alive);
@@ -7451,6 +7481,7 @@ body[data-tab=game] main{max-width:1800px}
   const A = {
     gas(t) {
       GS.as = t.dataset.k; LS.set('gameAs', GS.as); GS.sel = []; GS.f = {};
+      if (GS.as === 'gm' || (GS.gmFocus && !GS.as.startsWith(GS.gmFocus.gid + ':'))) GS.gmFocus = null;
       if (isOnlineGame() && GS.online.solo) { // 单人同时操作幻身和篡者：切换视角要向服务器要另一份视图
         GS.online.role = GS.as.split(':')[1] || 's'; LS.set('gameOnline', GS.online); GS.view = null; connect();
       }
@@ -7794,9 +7825,18 @@ body[data-tab=game] main{max-width:1800px}
       if (t.dataset.k === '*') (v.log || []).filter(l => l.vis === 'gm' && TODO_RE.test(l.text)).forEach(l => { done[todoKey(l)] = 1; });
       else done[t.dataset.k] = 1;
       const keys = Object.keys(done); if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(k => delete done[k]);
-      LS.set('gmDone', done); rerender();
+      LS.set('gmDone', done);
+      if (GS.gmFocus && (t.dataset.k === '*' || t.dataset.k === GS.gmFocus.key)) { A.gas({ dataset: { k: 'gm' } }); return; } // 处理完回到GM视角
+      rerender();
     },
     gtodoAll() { GS.gmTodoAll = !GS.gmTodoAll; rerender(); },
+    // 点待办：切到那一组的视角（在战斗中就是那场战斗的画面），顶上留着这条待办
+    gtodoGo(t) {
+      const i = t.dataset.k.indexOf('|'); const gid = t.dataset.k.slice(0, i), key = t.dataset.k.slice(i + 1);
+      const v = viewAs(); const g = v.groups.find(x => x.id === gid); if (!g) return;
+      GS.gmFocus = { gid, key };
+      A.gas({ dataset: { k: gid + ':' + (g.units.s.dead && !g.units.u.dead ? 'u' : 's') } });
+    },
     gmtools(t, e) { if (e) e.preventDefault(); GS.gmTools = !GS.gmTools; rerender(); },
   };
   const ON = {
@@ -7826,14 +7866,30 @@ body[data-tab=game] main{max-width:1800px}
       if (g.phase === 'end') { try { Gm.act(g, { gm: true }, { type: 'advance' }); saveLocal(); rerender(); } catch (e) { /* */ } }
     }, delay != null ? delay : 350);
   }
+  // 悬停提示：带 data-tip 的元素（能力名）显示效果文本
+  (() => {
+    let tipEl = null, cur = null;
+    const hide = () => { if (tipEl) tipEl.remove(); tipEl = null; cur = null; };
+    document.addEventListener('mouseover', e => {
+      const t = e.target.closest && e.target.closest('[data-tip]');
+      if (t === cur) return; hide(); if (!t) return;
+      cur = t; tipEl = document.createElement('div'); tipEl.className = 'hovtip'; tipEl.innerHTML = fmtBody(t.dataset.tip); document.body.appendChild(tipEl);
+      const r = t.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+      let x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left)); let y = r.bottom + 6; if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 6);
+      tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+    });
+    document.addEventListener('scroll', hide, true); document.addEventListener('click', hide, true);
+  })();
   // 给动画层的上下文
   function fxInfo() {
     const v = viewAs(); if (!v) return null;
     const names = {}; (v.groups || []).forEach(g => names[g.id] = g.name);
+    // 移动动画用职阶图标（只给看得到职阶的组）
+    const icons = {}; (v.groups || []).forEach(g => { const c = (g.units && g.units.s && g.units.s.cls) || g.cls; const src = c && window.SGClassIcon(c); if (src) icons[g.id] = src; });
     const key = (isOnlineGame() ? GS.online.game : (GS.local && GS.local.id)) + ':' + (isOnlineGame() && !GS.online.gm ? GS.online.group + ':' + GS.online.role : GS.as);
     let view = v;
     if (v.gm) view = Object.assign({}, v, { fx: (v.fx || []).filter(e => ['round', 'death', 'move', 'battleStart', 'battleEnd'].includes(e.type)) });
-    return { view, ctx: { key, me: v.gm ? null : v.me, names, cn: X.cn, gm: !!v.gm } };
+    return { view, ctx: { key, me: v.gm ? null : v.me, names, icons, cn: X.cn, gm: !!v.gm } };
   }
   // 把「我」拖到地点上
   let suppressClick = false;
