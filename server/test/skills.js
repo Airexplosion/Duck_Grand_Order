@@ -167,22 +167,22 @@ console.log('✓ [白] 到期、MP上限恢复；[临时]光与暗消失');
   assert.ok(g3.log.some(l => /侦查/.test(l.text) && /进入：Y/.test(l.text) && /已离开/.test(l.text)), '日志写明离开与进入');
   console.log('✓ 侦查：同一行动点里离开、进入目标地点的组都能看到');
 }
-// 令咒（秘钥）：开局三划，主动使用一划要写明用途，只有自己组和GM看到
+// 令咒（秘钥）：开局两枚，主动使用一划要写明用途，只有自己组和GM看到
 {
   const g4 = Gm.newGame({ seed: 3, mapId: 'chains', groups: ['P', 'Q'].map(n => ({ name: n, start: '', servant: sv([]), usurper: { name: 'u' } })) });
   Gm.act(g4, GM, { type: 'start' });
   const P = g4.groups[0]; const us = P.units.u;
-  assert.strictEqual(us.keys, 3, '篡者开局三划秘钥');
+  assert.strictEqual(us.keys, 2, '篡者开局两枚秘钥（规则书1.6）');
   assert.throws(() => Gm.act(g4, { group: P.id, role: 'u' }, { type: 'useKey', note: '  ' }), /用来做什么/);
   Gm.act(g4, { group: P.id, role: 'u' }, { type: 'useKey', note: '命令幻身全力攻击' });
-  assert.strictEqual(us.keys, 2, '用掉一划');
+  assert.strictEqual(us.keys, 1, '用掉一枚');
   const vq = Gm.viewFor(g4, g4.groups[1].id);
   assert.ok(!vq.log.some(l => /命令幻身全力攻击/.test(l.text)), '其他组看不到令咒用途');
   const vp = Gm.viewFor(g4, P.id);
   assert.ok(vp.log.some(l => /命令幻身全力攻击/.test(l.text)), '自己组看得到');
   us.keys = 0;
   assert.throws(() => Gm.act(g4, { group: P.id, role: 'u' }, { type: 'useKey', note: 'x' }), /没有秘钥/);
-  console.log('✓ 令咒：开局三划、写明用途才能用、用途不外泄、用完不能再用');
+  console.log('✓ 令咒：开局两枚、写明用途才能用、用途不外泄、用完不能再用');
 }
 // 职介志愿：按志愿顺序逐轮分配，撞车roll点，没中顺延
 {
