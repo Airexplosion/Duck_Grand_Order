@@ -244,4 +244,25 @@ function nextRound(g) {
   assert.deepStrictEqual(q.strongholds, [], '拆掉了已知据点');
   console.log('✓ 拆除已知据点：要先侦查到；拆除后从已知信息里移除');
 }
+{
+  // 见面信息：人造物范型组合见过面后一直展示；人理的重压在手里时对见到的组明牌
+  const g = mk(['A', 'B', 'C'], { A: { arch: '人造物', artPick: [6, 8] }, B: { arch: '人理救世者' } });
+  const [a, b, c] = g.groups;
+  const nodes = Gm.mapOf(g).nodes.map(n => n.id);
+  const pub = (me, o) => Gm.viewFor(g, me.id, 'u').groups.find(x => x.id === o.id);
+  [a, b].forEach(x => Gm.act(g, GM, { type: 'group', group: x.id, field: 'loc', value: nodes[0] }));
+  Gm.act(g, GM, { type: 'group', group: c.id, field: 'loc', value: nodes[1] });
+  assert.ok(!pub(c, a).art, '没见过面看不到人造物范型');
+  const bu = b.units.u; const bid = [...bu.deck, ...bu.hand].find(id => g.cards[id].kind === 'burden');
+  bu.deck = bu.deck.filter(x => x !== bid); if (!bu.hand.includes(bid)) bu.hand.push(bid);
+  assert.ok(!pub(c, b).revealed, '不在同一地点看不到揭示牌');
+  assert.ok(pub(a, b).revealed.some(x => x.name === '人理的重压'), '同一地点看得到揭示的人理的重压');
+  [0, 1, 2].forEach(i => Gm.act(g, P(g, i), { type: 'submit', action: { kind: 'pass' } }));
+  assert.strictEqual(g.phase, 'encounter');
+  assert.ok(pub(b, a).art && pub(b, a).art.length === 2, '遭遇时看到人造物范型');
+  Gm.act(g, GM, { type: 'group', group: b.id, field: 'loc', value: nodes[2] });
+  assert.ok(pub(b, a).art, '见过面之后一直看得到');
+  assert.ok(!pub(c, a).art, '没见过的组还是看不到');
+  console.log('✓ 见面信息：人造物范型组合持续展示、人理的重压明牌');
+}
 console.log('全部通过');

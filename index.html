@@ -874,6 +874,7 @@ body[data-tab=game] main{max-width:1800px}
 .tnHelp{margin-bottom:10px;line-height:1.6}
 .tnl{display:flex;flex-direction:column;gap:8px}
 .tnrow{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:rgba(236,228,214,.03)}
+.meetinfo{color:var(--gilt);margin:3px 0}
 .tnrow.ok{border-color:rgba(198,160,75,.55);background:rgba(198,160,75,.06)}
 .tnwrong{color:var(--muted);margin-bottom:6px}.tnwrong s{color:var(--err)}
 .tnh{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:6px}
@@ -3084,6 +3085,7 @@ body[data-tab=game] main{max-width:1800px}
       const free = here.filter(x => !x.engaged);
       if (!free.length) continue;
       any = true;
+      markMet(here);
       for (const grp of free) {
         grp.encounter = { loc, others: here.filter(o => o.id !== grp.id).map(o => o.id), decided: false, targets: [] };
         fx(g, { type: 'encounter', loc }, [grp.id]);
@@ -3221,6 +3223,10 @@ body[data-tab=game] main{max-width:1800px}
     pu.status = 'done';
     maybeEndAnswer(g);
   }
+  // 见过面的组（遭遇或同场战斗）：用于持续展示见面信息（人造物的范型组合等）
+  function markMet(list) {
+    for (const a of list) for (const b of list) if (a !== b) { a.met = a.met || {}; a.met[b.id] = true; }
+  }
   function joinBattle(g, loc, gids, declarer, forced) {
     let b = g.battles.find(x => x.loc === loc && !x.over);
     if (!b) { b = { id: 'b' + (g.nextId++), loc, groups: [], declarer, forced: !!forced, started: false, over: false, round: 0, order: [], cur: 0, actionsLeft: 0, damaged: false, pending: null, rolls: {}, post: {}, log: [] }; g.battles.push(b); }
@@ -3228,6 +3234,7 @@ body[data-tab=game] main{max-width:1800px}
       if (!b.groups.includes(id)) b.groups.push(id); const grp = G(g, id); grp.engaged = true; grp.battle = b.id; grp.ap = 0; grp.absorb = 0;
       const pr = g.akasha && g.akasha.progress; if (pr && pr[id]) { delete pr[id]; log(g, '进入战斗，对阿克夏之钥输入魔力中止，进度清零', [id]); }
     }
+    markMet(b.groups.map(id => G(g, id)));
     return b;
   }
   function nextStepOrPhase(g) {
@@ -4355,6 +4362,15 @@ body[data-tab=game] main{max-width:1800px}
       if (sameBattle.includes(o.id) || (me.encounter && me.encounter.others.includes(o.id))) {
         pub.units = {};
         for (const k of ['s', 'u']) { const u = o.units[k]; pub.units[k] = { ref: u.ref, role: u.role, name: k === 's' ? (u.cls || '幻身') : '篡者', cls: u.cls, dead: u.dead, status: u.status, statuses: clone(u.statuses || {}) }; } // HP、AC、手牌数对其他组保密
+      }
+      // 人造物：范型组合是见面信息，见过一次之后一直能看到
+      const ou = o.units.u;
+      if (ou.arch === '人造物' && (ou.artPick || []).length && (pub.units || (me.met && me.met[o.id]))) pub.art = ou.artPick.map(n => RULES.artificial[n - 1]);
+      // 揭示的牌：在手里时对见到的组明牌展示
+      if (seen || pub.units) {
+        const rv = [];
+        for (const k of ['s', 'u']) o.units[k].hand.forEach(id => { const c = g.cards[id]; if (c && c.reveal) rv.push({ id, name: c.name, kind: c.kind, color: c.color, owner: k }); });
+        if (rv.length) pub.revealed = rv;
       }
       return pub;
     });
@@ -6298,7 +6314,7 @@ body[data-tab=game] main{max-width:1800px}
     const gname = id => (v.groups.find(g => g.id === id) || {}).name || '—';
     const foeCard = o => {
       const us = o.units ? ['s', 'u'].map(k => o.units[k]).filter(Boolean) : [];
-      return `<div class="wfoe">${classIcon(us[0] && us[0].cls)}<div><b>${esc(o.name)}</b>${o.reveal ? `<span class="tnTag">真名 ${esc(o.reveal.trueName)}</span>` : ''}${us.map(u => `<div class="small">${u.role === 'servant' ? esc(u.cls || '幻身') : '篡者'}${u.dead ? '（退场）' : ''}${Object.keys(u.statuses || {}).length ? '　' + Object.entries(u.statuses).map(([k, s]) => `[${esc(k)}]${s.n}`).join(' ') : ''}</div>`).join('')}</div></div>`;
+      return `<div class="wfoe">${classIcon(us[0] && us[0].cls)}<div><b>${esc(o.name)}</b>${o.reveal ? `<span class="tnTag">真名 ${esc(o.reveal.trueName)}</span>` : ''}${meetInfo(o)}${us.map(u => `<div class="small">${u.role === 'servant' ? esc(u.cls || '幻身') : '篡者'}${u.dead ? '（退场）' : ''}${Object.keys(u.statuses || {}).length ? '　' + Object.entries(u.statuses).map(([k, s]) => `[${esc(k)}]${s.n}`).join(' ') : ''}</div>`).join('')}</div></div>`;
     };
     let key = '', body = '';
     if (v.phase === 'encounter' && me.encounter && !me.encounter.decided) {
@@ -6512,6 +6528,13 @@ body[data-tab=game] main{max-width:1800px}
       <div class="tnTac"><div class="tnBar">${['r', 'g', 'b'].map(c => t[c] ? `<i style="flex:${t[c]};background:${TAC_BG[c]}"></i>` : '').join('')}</div>
         <div class="small">${['r', 'g', 'b'].map(c => `<span class="${COLCLS[c]}t">${CN[c]} ${t[c]}</span>`).join('　')}</div></div>`;
   }
+  // 见面信息：人造物的范型组合、揭示中的手牌
+  function meetInfo(o) {
+    let h = '';
+    if (o.art && o.art.length) h += `<div class="small meetinfo">人造物范型：${o.art.map(t => esc(String(t).replace(/。$/, ''))).join('　+　')}</div>`;
+    if (o.revealed && o.revealed.length) h += `<div class="small meetinfo">揭示的牌：${o.revealed.map(c => `<span class="tnTag">${esc(c.name)}</span>${c.owner === 's' ? '（幻身）' : '（篡者）'}`).join(' ')}</div>`;
+    return h;
+  }
   function tnHTML(v, me) {
     const tn = me.tn || {};
     const others = v.groups.filter(o => o.id !== me.id);
@@ -6521,7 +6544,7 @@ body[data-tab=game] main{max-width:1800px}
       <div class="tnl">${others.map(o => {
         const r = tn[o.id];
         const ok = r && r.ok;
-        const head = `<div class="tnh">${classIcon(o.cls, 'sm')}<b>${esc(o.name)}</b>${o.alive === false ? '<span class="dim small">已退场</span>' : ''}<span class="sp"></span>${ok ? '<span class="tnok">已看破</span>' : ''}</div>`;
+        const head = `<div class="tnh">${classIcon(o.cls, 'sm')}<b>${esc(o.name)}</b>${o.alive === false ? '<span class="dim small">已退场</span>' : ''}<span class="sp"></span>${ok ? '<span class="tnok">已看破</span>' : ''}</div>${meetInfo(o)}`;
         if (ok && o.reveal) return `<div class="tnrow ok">${head}${revealHTML(o.reveal)}</div>`;
         const wrong = (r && r.wrong) || [];
         return `<div class="tnrow">${head}${wrong.length ? `<div class="small tnwrong">猜过（不对）：${wrong.map(x => `<s>${esc(x)}</s>`).join('、')}</div>` : ''}<div class="row tnin"><input type="text" placeholder="输入真名" maxlength="40" value="${esc((GS.tnIn || {})[o.id] || '')}" data-on="gtnIn" data-k="${o.id}"><button class="btn sm" data-a="gtn" data-k="${o.id}">看破</button></div></div>`;
@@ -6578,6 +6601,7 @@ body[data-tab=game] main{max-width:1800px}
         const others = me.encounter.others.map(id => v.groups.find(g => g.id === id));
         return `<div class="prompt hot"><b>遭遇！${esc(me.encounter.loc)}</b>　选择宣战对象：${others.map(o => `<label class="chk" style="margin:0 10px"><input type="checkbox" data-on="gdeclT" data-k="${o.id}" ${(GS.f.decl || []).includes(o.id) ? 'checked' : ''}> ${esc(o.name)}</label>`).join('')}
           <button class="btn pri sm" data-a="gdeclare" ${(GS.f.decl || []).length ? '' : 'disabled'}>宣战</button><button class="btn sm" data-a="gnodeclare">不宣战</button>
+          ${others.map(o => meetInfo(o) ? `<div><b class="small">${esc(o.name)}</b>${meetInfo(o)}</div>` : '').join('')}
           <div class="small muted">连续两个行动点都没人宣战，会被强制互相宣战。</div></div>`;
       }
       case 'answer': {
@@ -6809,7 +6833,7 @@ body[data-tab=game] main{max-width:1800px}
         ${u.status ? `<div class="small muted">${esc(u.status)}</div>` : ''}${stChips(v, u, ref, false)}
         ${tsel.includes(ref) ? '<div class="tmark">目标</div>' : ''}</div>`;
     };
-    const foesHTML = foes.map(o => `<div class="fgroup ${o.id === curId ? 'cur' : ''}"><div class="fname">${esc(o.name)}${o.reveal ? `<span class="tnTag">${esc(o.reveal.trueName)}</span>` : ''}${o.id === curId ? '<span class="turnmark">行动中</span>' : ''}</div><div class="fseats">${seat(o, 's')}${seat(o, 'u')}</div></div>`).join('');
+    const foesHTML = foes.map(o => `<div class="fgroup ${o.id === curId ? 'cur' : ''}"><div class="fname">${esc(o.name)}${o.reveal ? `<span class="tnTag">${esc(o.reveal.trueName)}</span>` : ''}${o.id === curId ? '<span class="turnmark">行动中</span>' : ''}</div>${meetInfo(o)}<div class="fseats">${seat(o, 's')}${seat(o, 'u')}</div></div>`).join('');
     let center = '', controls = '';
     if (p && p.type === 'respond') {
       const tref = p.queue[p.idx]; const [tg, tk] = tref.split(':');
