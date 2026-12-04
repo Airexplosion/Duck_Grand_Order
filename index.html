@@ -585,11 +585,14 @@ pre.out{white-space:pre-wrap;background:var(--table2);padding:14px 16px;font-fam
 .sealsvg .sst.on{filter:drop-shadow(0 0 4px rgba(255,60,70,.75))}
 .sealsvg .sst.off{fill:rgba(150,30,42,.16);stroke:rgba(214,120,120,.4);stroke-width:1.2;stroke-dasharray:3 3}
 .sealsvg .sextra{font:700 14px var(--serif);fill:#ff8a8f}
-.sealp{display:inline-flex;align-items:center;justify-content:center;margin:8px 0;padding:6px;border:1px solid rgba(216,33,47,.35);background:radial-gradient(circle,rgba(125,10,22,.28),transparent 72%);border-radius:50%;cursor:pointer;color:inherit;font:inherit;transition:border-color .2s,transform .2s}
-.sealp:hover,.sealp:focus-visible{border-color:rgba(255,80,90,.8);transform:scale(1.05);outline:none}
-.sealp.locked{border-style:dashed}
+.myplay.hasseal{position:relative}
+.myplay.hasseal>.mph{padding-right:72px}
+.myplay>.sealp{position:absolute;top:4px;right:8px;z-index:2}
+.sealp{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:2px;border:1px solid transparent;background:radial-gradient(circle,rgba(125,10,22,.3),transparent 72%);border-radius:50%;cursor:pointer;color:inherit;font:inherit;transition:border-color .2s,transform .2s}
+.sealp:hover,.sealp:focus-visible{border-color:rgba(255,80,90,.8);transform:scale(1.06);outline:none}
+.sealp.locked{border-color:rgba(216,33,47,.5);border-style:dashed}
 .sealbig .sealsvg{width:64px;height:64px}
-.sealp .sealsvg{width:74px;height:74px;flex:none;animation:sealpulse 3.2s ease-in-out infinite}
+.sealp .sealsvg{width:58px;height:58px;flex:none;animation:sealpulse 3.2s ease-in-out infinite}
 .sealp.empty .sealsvg{animation:none;opacity:.6}
 .sealp .sealt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sealp .sealt>.row b{font:900 16px var(--serif);letter-spacing:3px;color:#ff7b80}
@@ -6358,15 +6361,14 @@ body[data-tab=game] main{max-width:1800px}
     if (!mine) return `<div class="unit ${u.dead ? 'deadu' : ''}" data-unit="${u.ref}"><div class="uh">${isS ? classIcon(u.cls, 'sm') : ''}<b>${isS ? esc(u.cls || '幻身') : '篡者'}</b></div>
       <div class="ust">HP ${u.hp}/${u.hpMax} ${bar(u.hp, u.hpMax, '', u.ref)}${u.ac ? `　AC ${u.ac}` : ''}　手牌 ${u.handCount}</div>${stChips(v, u, u.ref, false)}${u.status ? `<div class="small muted">${esc(u.status)}</div>` : ''}</div>`;
     const ref = u.ref;
-    return `<div class="myplay ${u.dead ? 'deadu' : ''} ${GS.medit ? 'edit' : ''}" data-unit="${ref}">
+    return `<div class="myplay ${u.dead ? 'deadu' : ''} ${GS.medit ? 'edit' : ''} ${isS ? '' : 'hasseal'}" data-unit="${ref}">${isS ? '' : sealPanel(v, grp, u)}
       <div class="mph">${isS ? classIcon(u.cls, 'sm') : ''}<b>${isS ? esc(u.cls || '幻身') : '篡者'}</b>${u.name && u.name !== '篡者' && u.name !== '幻身' ? `<span class="muted">${esc(u.name)}</span>` : ''}${!isS && u.arch ? `<span class="abtag" title="${esc(archTip(grp))}">${esc(u.arch)}</span>` : ''}${u.dead ? '<span class="err small">已退场</span>' : ''}
         <span class="stat">HP <b>${u.hp}</b>/${u.hpMax} ${bar(u.hp, u.hpMax, 'big', ref)}</span>
         <span class="stat">MP <b>${u.mp}</b>/${u.mpMax}${u.extraMp ? `<i class="ex">+${u.extraMp}</i>` : ''}<button class="tiny" data-a="gself" data-k="${ref}|mp|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|mp|1">＋</button></span>
         <span class="stat">AC <b>${u.ac}</b><button class="tiny" data-a="gself" data-k="${ref}|ac|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|ac|1">＋</button></span>
         <span class="stat">减伤 <b>${u.dr}</b><button class="tiny" data-a="gself" data-k="${ref}|dr|-1">−</button><button class="tiny" data-a="gself" data-k="${ref}|dr|1">＋</button></span>
-        <span class="stat">伤害 <b>${u.dmg}</b>${u.bonus ? `<i class="ex">增伤${u.bonus}</i>` : ''}</span>${isS ? `<span class="stat">动作 <b>${u.actions}</b></span>` : `<span class="stat">秘钥 <b>${u.keys}</b></span><span class="stat">风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || u.style)}</b>${u.styleUsed ? '<i class="ex">已用</i>' : ''}</span>`}<span class="stat">手牌上限 <b>${u.handLimit}</b></span><button class="btn sm ghost medit" data-a="gmedit">${GS.medit ? '完成' : '调整'}</button>
+        <span class="stat">伤害 <b>${u.dmg}</b>${u.bonus ? `<i class="ex">增伤${u.bonus}</i>` : ''}</span>${isS ? `<span class="stat">动作 <b>${u.actions}</b></span>` : `<span class="stat">风格 <b class="${COLCLS[u.style]}t">${esc(CN[u.style] || u.style)}</b>${u.styleUsed ? '<i class="ex">已用</i>' : ''}</span>`}<span class="stat">手牌上限 <b>${u.handLimit}</b></span><button class="btn sm ghost medit" data-a="gmedit">${GS.medit ? '完成' : '调整'}</button>
       </div>${stChips(v, u, ref, true)}
-      ${isS ? '' : sealPanel(v, grp, u)}
       ${handFan(v, u, { act: 'gpick', sel: GS.sel, big: true })}
       <div class="row small mpa">${GS.sel.some(id => u.hand.includes(id)) ? `<button class="btn sm" data-a="gdiscardSel" data-k="${k}">弃置选中的牌</button><button class="btn sm ghost" data-a="gclearSel">取消选择</button>` : '<span class="dim">点手牌可以选中（用于消耗、弃置）</span>'}<span class="sp"></span><button class="btn sm ghost" data-a="gdraw" data-k="${k}">摸一张（能力效果）</button></div>
     </div>`;
