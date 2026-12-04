@@ -119,14 +119,14 @@ console.log('✓ [白] 到期、MP上限恢复；[临时]光与暗消失');
   assert.strictEqual(st.pending.color, 'rb', '同时持有红宝石与蓝宝石：红蓝双色');
   assert.throws(() => Gm.act(g2, GM, { type: 'advance' }), /没结算完/);
   assert.throws(() => Gm.act(g2, { group: 'g1', role: 's' }, { type: 'ready' }), /先处理/);
-  // 第一个目标承受，第二个目标也承受
-  Gm.act(g2, { group: 'g1', role: st.pending.queue[0].split(':')[1] }, { type: 'respond', take: true });
-  Gm.act(g2, { group: 'g1', role: st.pending.queue[1].split(':')[1] }, { type: 'respond', take: true });
+  // 范围攻击：同组只响应一次——幻身承受，篡者随之一起承受
+  assert.strictEqual(st.pending.queue[0], 'g1:s', '同组幻身排在篡者前面');
+  Gm.act(g2, { group: 'g1', role: 's' }, { type: 'respond', take: true });
   assert.ok(!g2.strikes.length, '结算完攻击移除');
   assert.strictEqual(hpS - jS.hp, Math.max(0, sI.dmg * 2), '幻身受到 伤害基准×2');
   assert.ok(hpU - jU.hp > 0, '篡者也受到伤害');
   Gm.act(g2, { group: 'g1', role: 's' }, { type: 'ready' });
-  console.log('✓ 战斗外范围攻击：只打同地点、动态响应难度2、红蓝双色、逐个承受、结算前不能推进');
+  console.log('✓ 战斗外范围攻击：只打同地点、动态响应难度2、红蓝双色、同组只响应一次、结算前不能推进');
   // AI 被战斗外攻击时自己响应/承受，不会卡住
   J.bot = { s: true, u: true }; ab.cdLeft = 0; sI.mp = 9;
   Gm.act(g2, { group: 'g0', role: 's' }, { type: 'useAbility', unit: 's', abilityId: ab.id, seg: 0, mp: 3, attack: { loc: I.loc } });

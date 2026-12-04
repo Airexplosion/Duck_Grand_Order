@@ -178,4 +178,70 @@ function nextRound(g) {
   assert.ok(!W.units.u.styleUsed, '武术家用了一次风格后还能再用');
   console.log('✓ 篡者范型：数值、移动次数、侦查范围、独立动作、据点上限、秘钥、人理的重压、伽蓝的丝线、圣堂反制');
 }
+// ---------- 第三档：范围攻击同组只响应一次、逃离后追击、拆除已知据点、据点移动先结算 ----------
+{
+  // 范围攻击：幻身响应成功，篡者跟着成功
+  const g = mk(['P', 'Q', 'R']);
+  const [p, q] = g.groups;
+  Gm.act(g, GM, { type: 'group', group: q.id, field: 'loc', value: p.loc });
+  const atkCard = p.units.s.hand.find(id => g.cards[id].kind === 'base');
+  Gm.act(g, { group: p.id, role: 's' }, { type: 'attack', unit: 's', card: atkCard, loc: p.loc, mpCost: 0 });
+  const st = g.strikes[0];
+  assert.ok(st.pending.aoe && st.pending.queue.length === 2, '指定地点的攻击是范围攻击，打到幻身和篡者');
+  const rc = q.units.s.hand.find(id => g.cards[id].kind === 'base');
+  const hpU = q.units.u.hp;
+  Gm.act(g, { group: q.id, role: 's' }, { type: 'respond', unit: 's', cards: [rc], override: true });
+  assert.ok(!g.strikes.length, '一次响应结算完整个范围攻击');
+  assert.strictEqual(q.units.u.hp, hpU, '篡者随幻身一起响应成功');
+  // 单独分开指定不算：逐个响应
+  const atk2 = p.units.s.hand.find(id => g.cards[id].kind === 'base');
+  Gm.act(g, { group: p.id, role: 's' }, { type: 'attack', unit: 's', card: atk2, targets: [q.units.s.ref, q.units.u.ref], mpCost: 0 });
+  Gm.act(g, { group: q.id, role: 's' }, { type: 'respond', take: true });
+  assert.ok(g.strikes.length && g.strikes[0].pending.queue[g.strikes[0].pending.idx] === q.units.u.ref, '分开指定：篡者还要自己响应');
+  Gm.act(g, { group: q.id, role: 'u' }, { type: 'respond', take: true });
+  console.log('✓ 范围攻击：同组幻身和篡者只响应一次（分开指定的不算）');
+}
+{
+  // 逃离后追击：宣战方移动一次，对新地点的组宣战，对方不能逃
+  const g = mk(['P', 'Q', 'R']);
+  const [p, q, r] = g.groups;
+  const nodes = Gm.mapOf(g).nodes.map(n => n.id);
+  const L = nodes.find(l => Gm.adjMoves(g, l).length); const dest = Gm.adjMoves(g, L)[0].to;
+  const far = nodes.find(l => l !== L && l !== dest);
+  [p, q].forEach(x => Gm.act(g, GM, { type: 'group', group: x.id, field: 'loc', value: L }));
+  Gm.act(g, GM, { type: 'group', group: r.id, field: 'loc', value: dest });
+  // Q 手里只留一张 far 的地点牌，用来逃
+  const fc = q.units.u.deck.concat(q.units.u.hand).find(id => g.cards[id].kind === 'loc' && g.cards[id].loc === far);
+  q.units.u.deck = q.units.u.deck.filter(x => x !== fc); q.units.u.hand = q.units.u.hand.filter(id => g.cards[id].kind !== 'loc').concat(fc);
+  // 结算一个行动点 → 遭遇
+  [p, q, r].forEach((x, i) => Gm.act(g, P(g, i), { type: 'submit', action: { kind: 'pass' } }));
+  assert.strictEqual(g.phase, 'encounter');
+  Gm.act(g, P(g, 0), { type: 'declare', targets: [q.id] }); Gm.act(g, P(g, 1), { type: 'declare', targets: [] });
+  assert.strictEqual(g.phase, 'answer');
+  Gm.act(g, P(g, 1), { type: 'answer', choice: 'flee', to: far });
+  assert.strictEqual(g.phase, 'answer', '等宣战方决定是否追击');
+  const vp = Gm.viewFor(g, p.id, 'u');
+  assert.ok(vp.pursuit && vp.pursueWays.some(w => w.to === dest), '可以追击');
+  Gm.act(g, P(g, 0), { type: 'pursue', to: dest });
+  assert.strictEqual(p.loc, dest); assert.ok(p.adjMoved, '追击用掉了相邻移动');
+  Gm.act(g, P(g, 0), { type: 'pursue', targets: [r.id] });
+  assert.ok(p.engaged && r.engaged, '追击宣战直接进入战斗（对方不能逃）');
+  assert.notStrictEqual(g.phase, 'answer');
+  console.log('✓ 逃离后追击：宣战方移动一次、对新地点宣战、对方不能逃离');
+}
+{
+  // 拆除已知据点 + 据点移动先于能力
+  const g = mk(['P', 'Q']);
+  const [p, q] = g.groups;
+  const nodes = Gm.mapOf(g).nodes.map(n => n.id);
+  q.strongholds = [nodes[3]]; p.strongholds = [nodes[5]];
+  Gm.act(g, GM, { type: 'group', group: p.id, field: 'loc', value: nodes[3] });
+  Gm.act(g, GM, { type: 'group', group: q.id, field: 'loc', value: nodes[7] });
+  assert.throws(() => Gm.act(g, P(g, 0), { type: 'submit', action: { kind: 'destroy', targets: [q.id] } }), /侦查到过/);
+  Gm.act(g, P(g, 0), { type: 'submit', action: { kind: 'scout', target: nodes[3] } }); Gm.act(g, P(g, 1), { type: 'submit', action: { kind: 'pass' } });
+  assert.ok(p.known[q.id + '@' + nodes[3]], '侦查到了据点');
+  Gm.act(g, P(g, 0), { type: 'submit', action: { kind: 'destroy', targets: [q.id] } }); Gm.act(g, P(g, 1), { type: 'submit', action: { kind: 'pass' } });
+  assert.deepStrictEqual(q.strongholds, [], '拆掉了已知据点');
+  console.log('✓ 拆除已知据点：要先侦查到；拆除后从已知信息里移除');
+}
 console.log('全部通过');
